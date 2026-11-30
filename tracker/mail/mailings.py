@@ -91,14 +91,16 @@ def _send_each(
     return MailingResult(sent, failures)
 
 
-def send_weekly(conn: Connection, settings: Settings, today: date, now: datetime) -> MailingResult:
-    """Send this ISO week's summary of the newest session; nothing when no data is published."""
+def weekly_context(
+    conn: Connection, settings: Settings, today: date, now: datetime
+) -> dict[str, object] | None:
+    """Context for the weekly summary of the newest session; None when nothing is published."""
     status = queries.site_status(conn)
     if status is None:
-        return MailingResult(0, 0)
+        return None
     stats = queries.stats(conn, status.session, None)
     if stats is None:
-        return MailingResult(0, 0)
+        return None
     week = next(
         (
             d
@@ -119,7 +121,7 @@ def send_weekly(conn: Connection, settings: Settings, today: date, now: datetime
             (status.session,),
         )
     ]
-    context = dict(
+    return dict(
         status=status,
         stats=stats,
         week=week,
@@ -128,6 +130,13 @@ def send_weekly(conn: Connection, settings: Settings, today: date, now: datetime
         week_of=today,
         dashboard_url=settings.site_link(url_for("dashboard.index")),
     )
+
+
+def send_weekly(conn: Connection, settings: Settings, today: date, now: datetime) -> MailingResult:
+    """Send this ISO week's summary of the newest session; nothing when no data is published."""
+    context = weekly_context(conn, settings, today, now)
+    if context is None:
+        return MailingResult(0, 0)
     kinds = frozenset({EmailKind.WEEKLY_SUMMARY})
     return _send_each(
         conn,

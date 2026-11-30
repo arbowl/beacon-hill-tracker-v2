@@ -1,0 +1,10 @@
+{% extends "email/_layout.html" %}
+{% import "email/_macros.html" as e %}
+{% block preheader %}Confirm your address to create your account. The link expires in {{ minutes }} minutes.{% endblock %}
+{% block kicker %}Create an account{% endblock %}
+{% block heading %}Confirm your address{% endblock %}
+{% block content %}
+<p style="margin:0;">Use this link to confirm your address and create your account on the Beacon Hill Compliance Tracker.</p>
+{{ e.button(url, "Confirm and create account") }}
+{{ e.note("The link works once and expires in " ~ minutes ~ " minutes. No account is created until it is used. If you did not ask for an account, you can ignore this email.") }}
+{% endblock %}

@@ -5,6 +5,7 @@ import json
 import os
 from collections.abc import Iterator
 from datetime import UTC, datetime
+from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -87,6 +88,14 @@ def app(settings: Settings, db: Connection) -> Iterator[Flask]:
 @pytest.fixture
 def client(app: Flask) -> FlaskClient:
     return app.test_client()
+
+
+def email_part(message: EmailMessage, subtype: str) -> str:
+    """The plain or html alternative of a sent email."""
+    assert message.get_content_type() == "multipart/alternative"
+    part = message.get_body((subtype,))
+    assert part is not None and part.get_content_subtype() == subtype
+    return part.get_content()
 
 
 def make_user(conn: Connection, email: str, role: UserRole) -> int:

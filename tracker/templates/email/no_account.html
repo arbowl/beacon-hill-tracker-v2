@@ -1,0 +1,10 @@
+{% extends "email/_layout.html" %}
+{% import "email/_macros.html" as e %}
+{% block preheader %}This address has no account on the Tracker. You can create one.{% endblock %}
+{% block kicker %}Sign in{% endblock %}
+{% block heading %}This address has no account{% endblock %}
+{% block content %}
+<p style="margin:0;">Someone asked to sign in to the Beacon Hill Compliance Tracker with this address, but it has no account. To create one:</p>
+{{ e.button(signup_url, "Create an account") }}
+{{ e.note("If you did not ask to sign in, you can ignore this email.") }}
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "email/_layout.html" %}
+{% import "email/_macros.html" as e %}
+{% block preheader %}{{ announcement.body | truncate(140) }}{% endblock %}
+{% block kicker %}Announcement{% endblock %}
+{% block heading %}{{ announcement.subject }}{% endblock %}
+{% block content %}
+{% for paragraph in announcement.body.split("\n\n") if paragraph.strip() %}
+<p style="margin:{{ '0' if loop.first else '16px 0 0' }};">{% for line in paragraph.strip().splitlines() %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</p>
+{% endfor %}
+{% endblock %}

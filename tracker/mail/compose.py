@@ -1,4 +1,4 @@
-"""Build messages from text templates whose first line is the subject."""
+"""Build plain-text and HTML messages from email templates; the text's first line is the subject."""
 
 from dataclasses import dataclass
 from email.message import EmailMessage
@@ -38,11 +38,17 @@ def compose(
     links: SubscriberLinks | None = None,
     **context: object,
 ) -> EmailMessage:
-    """Render email/<template>.txt; with links, add RFC 8058 one-click unsubscribe headers."""
+    """Render email/<template>.txt and email/<template>.html as plain-text and preferred HTML
+    alternatives; with links, add RFC 8058 one-click unsubscribe headers."""
     text = render_template(f"email/{template}.txt", links=links, **context)
     subject, _, body = text.partition("\n\n")
+    subject = subject.strip()
+    home_url = settings.site_link(url_for("dashboard.index"))
+    html = render_template(
+        f"email/{template}.html", subject=subject, home_url=home_url, links=links, **context
+    )
     message = EmailMessage()
-    message["Subject"] = subject.strip()
+    message["Subject"] = subject
     message["From"] = settings.mail_from
     message["To"] = to
     message["Auto-Submitted"] = "auto-generated"
@@ -50,4 +56,5 @@ def compose(
         message["List-Unsubscribe"] = f"<{links.unsubscribe}>"
         message["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
     message.set_content(body.lstrip())
+    message.add_alternative(html, subtype="html")
     return message

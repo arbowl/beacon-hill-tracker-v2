@@ -1,0 +1,26 @@
+{% extends "email/_layout.html" %}
+{% import "email/_macros.html" as e %}
+{% block preheader %}{% with s = segments[0] %}{{ s.bill_id }}, {{ s.committee_name }}{% if s.lines %}: {{ s.lines[0] }}{% endif %}{% endwith %}{% if total > 1 %} And {{ total - 1 }} more.{% endif %}{% endblock %}
+{% block kicker %}Watchlist updates{% endblock %}
+{% block heading %}Updates on {{ total }} bill segment{{ 's' if total != 1 }} you watch{% endblock %}
+{% block content %}
+<p style="margin:0 0 8px;">What changed on the bills and committees you watch since the last email:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+{% for s in segments %}
+<tr><td style="padding:16px 0 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td style="padding:2px 0 2px 16px;border-left:3px solid {{ e.c.accent }};font-family:{{ e.sans }};color:{{ e.c.text }};">
+<p style="margin:0;font-size:15px;font-weight:600;line-height:1.4;">{{ s.bill_id }}{% if s.title %}<span style="font-weight:400;">: {{ s.title }}</span>{% endif %}</p>
+<p style="margin:2px 0 8px;font-size:13px;line-height:1.4;color:{{ e.c.muted }};">{{ s.committee_name }} ({{ s.committee_id }})</p>
+{% for line in s.lines %}<p style="margin:0 0 4px;font-size:14px;line-height:1.5;">{{ line }}</p>
+{% endfor %}
+<p style="margin:6px 0 0;font-size:13px;line-height:1.4;"><a href="{{ s.url }}" style="color:{{ e.c.link }};text-decoration:underline;">View segment</a></p>
+</td></tr>
+</table>
+</td></tr>
+{% endfor %}
+</table>
+{% if hidden %}
+<p style="margin:24px 0 0;padding-top:16px;border-top:1px solid {{ e.c.rule }};font-size:14px;">And {{ hidden }} more. <a href="{{ links.preferences }}" style="color:{{ e.c.link }};text-decoration:underline;">Your watchlist has the full list</a>.</p>
+{% endif %}
+{% endblock %}

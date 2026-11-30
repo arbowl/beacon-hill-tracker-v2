@@ -1,0 +1,10 @@
+{% extends "email/_layout.html" %}
+{% import "email/_macros.html" as e %}
+{% block preheader %}Your sign-in link expires in {{ minutes }} minutes.{% endblock %}
+{% block kicker %}Sign in{% endblock %}
+{% block heading %}Your sign-in link{% endblock %}
+{% block content %}
+<p style="margin:0;">{% if already_registered %}Someone asked to create an account with this address, which already has one. {% endif %}Use this link to sign in to the Beacon Hill Compliance Tracker.</p>
+{{ e.button(url, "Sign in") }}
+{{ e.note("The link works once and expires in " ~ minutes ~ " minutes. If you did not ask to sign in, you can ignore this email.") }}
+{% endblock %}

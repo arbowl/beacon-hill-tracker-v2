@@ -4,6 +4,7 @@ import copy
 import re
 from datetime import date, datetime, timedelta
 from email.message import EmailMessage
+from html import escape
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -13,7 +14,7 @@ from flask import Flask
 from flask.testing import FlaskClient
 
 from beacon_contract import v1
-from tests.conftest import Pusher, bundle_dict
+from tests.conftest import Pusher, bundle_dict, email_part
 from tracker.alerts import digest
 from tracker.auth import accounts
 from tracker.config import Settings
@@ -113,15 +114,20 @@ def test_status_change_reaches_a_watcher_once(
     pusher.push({"J19": _rerun(j19)})
     assert "sent 1 digests" in _run(app, "alerts", "send")
     (message,) = outbox
-    body = message.get_content()
+    body = email_part(message, "plain")
     assert message["To"] == "bill@example.org"
-    assert "updates on 1 bill segment you watch" in message["Subject"]
+    assert "Updates on 1 bill segment you watch" in message["Subject"]
     assert body.count("/bills/194/H10#") == 1 and "Joint Committee on the Judiciary (J19)" in body
     assert "Changed from" not in body, "H10 has other Unmet requirements, so its label holds"
     assert "Reported out: Pending to Not shown." in body
     assert "Reported out was due 2026-01-03; the public record does not show it." in body
     assert "https://tracker.example.org/bills/194/H10#seg-j19" in body
     assert "may differ from what a committee did" in body
+    html = email_part(message, "html")
+    assert 'href="https://tracker.example.org/bills/194/H10#seg-j19"' in html
+    assert "Reported out: Pending to Not shown." in html
+    assert "Joint Committee on the Judiciary" in html
+    assert f'href="{escape(message["List-Unsubscribe"].strip("<>"))}"' in html
     _unsubscribe_path(message)
 
     assert "sent 0 digests" in _run(app, "alerts", "send")
@@ -201,7 +207,7 @@ def test_deadline_scan_records_each_deadline_once(
     assert "0 new deadline reminders" in _run(app, "alerts", "scan")
     _run(app, "alerts", "send")
     (message,) = outbox
-    assert f"Reported out is due {due.isoformat()}." in message.get_content()
+    assert f"Reported out is due {due.isoformat()}." in email_part(message, "plain")
 
 
 def test_unsubscribe_takes_effect_immediately(
@@ -244,11 +250,18 @@ def test_weekly_summary_goes_once_per_week_to_those_who_asked(
     accounts.create(db, "alerts@example.org", UserRole.USER, ALL_WATCH)
     assert "sent 1;" in _run(app, "emails", "weekly")
     (message,) = outbox
-    body = message.get_content()
-    assert message["To"] == "weekly@example.org" and "weekly summary" in message["Subject"]
+    body = email_part(message, "plain")
+    html = email_part(message, "html")
+    assert message["To"] == "weekly@example.org" and "Weekly summary" in message["Subject"]
     assert "858 bill segments across 2 committees" in body
     assert "Violation detected:" in body and "Compliance rate:" in body
-    assert not re.search(r"\b(we|our|us|best|worst|rank)\b", body, re.I)
+    assert "858 bill segments across 2 committees" in html and "Violation detected" in html
+    unsubscribe = message["List-Unsubscribe"].strip("<>")
+    for link in (unsubscribe, "https://tracker.example.org/methodology"):
+        assert link in body and link.replace("&", "&amp;") in html
+    visible = re.sub(r"<style.*?</style>|<[^>]+>", " ", html, flags=re.S)
+    for text in (body, visible):
+        assert not re.search(r"\b(we|our|us|best|worst|rank)\b", text, re.I)
     assert "sent 0;" in _run(app, "emails", "weekly")
 
 
@@ -256,11 +269,17 @@ def test_announcements(app: Flask, db: Connection, outbox: list[EmailMessage], t
     accounts.create(db, "news@example.org", UserRole.USER, frozenset({EmailKind.ANNOUNCEMENTS}))
     accounts.create(db, "none@example.org", UserRole.USER, frozenset())
     notice = tmp_path / "2026-12-launch.txt"
-    notice.write_text("The Tracker has moved\n\nThe site now lives at a new address.\n")
+    notice.write_text(
+        "The Tracker has moved\n\nThe site now lives at a new address.\n\n"
+        "Bring questions to the Q&A <session>.\n"
+    )
     assert "to 1 accounts" in _run(app, "emails", "announce", str(notice), "--yes")
     (message,) = outbox
     assert message["Subject"] == "The Tracker has moved"
-    assert "a new address" in message.get_content() and message["List-Unsubscribe"]
+    assert "a new address" in email_part(message, "plain") and message["List-Unsubscribe"]
+    html = email_part(message, "html")
+    assert "a new address" in html and "the Q&amp;A &lt;session&gt;." in html
+    assert "<session>" not in html
     assert "to 0 accounts" in _run(app, "emails", "announce", str(notice), "--yes")
     assert len(outbox) == 1
     empty = tmp_path / "empty.txt"

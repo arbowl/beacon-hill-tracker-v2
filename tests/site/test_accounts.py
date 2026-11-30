@@ -2,13 +2,13 @@
 
 import re
 from email.message import EmailMessage
-from html import unescape
+from html import escape, unescape
 
 import pytest
 from flask import Flask
 from flask.testing import FlaskClient
 
-from tests.conftest import Pusher, bundle_dict, make_user
+from tests.conftest import Pusher, bundle_dict, email_part, make_user
 from tracker.auth import accounts
 from tracker.auth.current import COOKIE, safe_next
 from tracker.config import Settings
@@ -47,10 +47,10 @@ def _csrf(client: FlaskClient, url: str = "/signin") -> str:
 
 
 def _link(message: EmailMessage) -> str:
-    match = re.search(
-        r"https://tracker\.example\.org(/signin/verify\?t=\S+)", message.get_content()
-    )
-    assert match, message.get_content()
+    body = email_part(message, "plain")
+    match = re.search(r"https://tracker\.example\.org(/signin/verify\?t=\S+)", body)
+    assert match, body
+    assert f'href="{escape(match[0])}"' in email_part(message, "html")
     return match[1]
 
 
@@ -138,9 +138,10 @@ def test_sign_in_replies_the_same_whether_or_not_an_account_exists(
         bodies.append(response.get_data(as_text=True))
     assert bodies[0] == bodies[1]
     known, unknown = outbox
-    assert "/signin/verify?t=" in known.get_content()
-    assert "has no account" in unknown.get_content()
-    assert "https://tracker.example.org/signup" in unknown.get_content()
+    assert "/signin/verify?t=" in email_part(known, "plain")
+    for subtype in ("plain", "html"):
+        assert "has no account" in email_part(unknown, subtype)
+        assert "https://tracker.example.org/signup" in email_part(unknown, subtype)
     assert db.execute("SELECT count(*) AS n FROM login_tokens").fetchone()["n"] == 1
 
 
@@ -150,7 +151,8 @@ def test_sign_up_for_an_existing_account_sends_a_sign_in_link(
     user_id = make_user(db, "known@example.org", UserRole.USER)
     accounts.set_email_prefs(db, user_id, frozenset({EmailKind.WEEKLY_SUMMARY}))
     link = _sign_up(client, outbox, "known@example.org", ["announcements"])
-    assert "already has one" in outbox[-1].get_content()
+    for subtype in ("plain", "html"):
+        assert "already has one" in email_part(outbox[-1], subtype)
     assert _follow(client, link).status_code == 303
     assert accounts.email_prefs(db, user_id) == {EmailKind.WEEKLY_SUMMARY}
 

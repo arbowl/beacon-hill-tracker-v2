@@ -2,12 +2,13 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
 import click
-from flask import Flask, current_app
+from flask import Flask, current_app, url_for
 from flask.cli import AppGroup
 
 from tracker.alerts import events
@@ -18,7 +19,14 @@ from tracker.config import Settings
 from tracker.db import Connection, connect, migrate, pool
 from tracker.display import LEGISLATURE_TZ
 from tracker.enums import EmailKind, KeyScope, UserRole
-from tracker.mail.mailings import Announcement, recipients, send_announcement, send_weekly
+from tracker.mail.compose import compose, subscriber_links
+from tracker.mail.mailings import (
+    Announcement,
+    recipients,
+    send_announcement,
+    send_weekly,
+    weekly_context,
+)
 from tracker.publish import dumps
 from tracker.publish.lifecycle import RollbackError, prune, rollback
 
@@ -231,6 +239,45 @@ def emails_weekly() -> None:
     click.echo(f"sent {result.sent}; {result.failures} failed")
     if result.failures:
         raise SystemExit(1)
+
+
+@emails_cli.command("preview")
+@click.argument("out", type=click.Path(dir_okay=False, path_type=Path))
+@click.option(
+    "--site-url",
+    default="http://127.0.0.1:5000",
+    show_default=True,
+    help="Link host when SITE_URL is unset",
+)
+def emails_preview(out: Path, site_url: str) -> None:
+    """Render this week's summary from current data to OUT (HTML) and OUT.txt, sending nothing.
+
+    The unsubscribe link carries no valid token, so opening it changes nothing.
+    """
+    settings = _settings()
+    settings = settings.model_copy(
+        update={
+            "site_url": settings.site_url or site_url,
+            "mail_from": settings.mail_from or "preview@localhost",
+        }
+    )
+    now = _today()
+    with current_app.test_request_context(), pool().connection() as conn:
+        context = weekly_context(conn, settings, now.date(), now.astimezone(UTC))
+        if context is None:
+            raise click.ClickException("No published data to summarize")
+        links = replace(
+            subscriber_links(settings, 1, frozenset({EmailKind.WEEKLY_SUMMARY})),
+            unsubscribe=settings.site_link(url_for("email.unsubscribe", t="preview")),
+        )
+        message = compose(settings, "preview@localhost", "weekly", links=links, **context)
+    html, text = message.get_body(("html",)), message.get_body(("plain",))
+    if html is None or text is None:
+        raise click.ClickException("The weekly summary has no HTML or text part")
+    out.write_text(html.get_content(), encoding="utf-8")
+    text_out = out.with_name(out.name + ".txt")
+    text_out.write_text(text.get_content(), encoding="utf-8")
+    click.echo(f"{message['Subject']!r}\nwrote {out} and {text_out}")
 
 
 @emails_cli.command("announce")
