@@ -19,4 +19,4 @@ That's the headline from the [End-of-Session Report](/documents/end-of-session-r
 
 The Tracker will keep running through the 194th session -- and if the 195th adopts new rules, then too.
 
-This report builds on the [August report](/documents/compliance_with_the_joint_rules.pdf) and my [testimony at the Joint Hearing on Rules](https://malegislature.gov/Events/Hearings/Detail/5809) last month. Questions, corrections, and reports are welcome through the [contact form](/contact).
+This report builds on the [August report](/documents/compliance_with_the_joint_rules.pdf) and my [testimony at the Joint Hearing on Rules (~14:15)](https://malegislature.gov/Events/Hearings/Detail/5809) last month. Questions, corrections, and reports are welcome through the [contact form](/contact).
