@@ -1,0 +1,7 @@
+{{ update.meta.title }}
+
+{{ update.meta.summary }}
+
+Read it on the site: {{ post_url }}
+
+{% include "email/_footer.txt" %}

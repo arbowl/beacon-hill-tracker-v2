@@ -1,0 +1,9 @@
+{% extends "email/_layout.html" %}
+{% import "email/_macros.html" as e %}
+{% block preheader %}{{ update.meta.summary | truncate(140) }}{% endblock %}
+{% block kicker %}Announcement{% endblock %}
+{% block heading %}{{ update.meta.title }}{% endblock %}
+{% block content %}
+<p style="margin:0;">{{ update.meta.summary }}</p>
+{{ e.button(post_url, "Read the announcement") }}
+{% endblock %}

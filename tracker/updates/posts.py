@@ -24,6 +24,7 @@ from pydantic import (
 
 CONTENT_DIR = Path(__file__).resolve().parent / "content"
 NOTICE_DAYS = 14
+EMAIL_DAYS = 3
 _CONFIG_KEY = "TRACKER_UPDATES"
 _SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _FRONT_MATTER = re.compile(r"\A\+\+\+\n(.*?)\n\+\+\+\n(.*)\Z", re.S)
@@ -144,3 +145,13 @@ def recent(today: date) -> Update | None:
     if newest is None or newest.meta.published <= today - timedelta(days=NOTICE_DAYS):
         return None
     return newest
+
+
+def to_email(today: date) -> tuple[Update, ...]:
+    """Announcements published in the last EMAIL_DAYS days, through today, newest first."""
+    earliest = today - timedelta(days=EMAIL_DAYS)
+    return tuple(
+        u
+        for u in published()
+        if u.meta.category is UpdateCategory.ANNOUNCEMENT and earliest < u.meta.published <= today
+    )

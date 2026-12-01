@@ -24,11 +24,13 @@ from tracker.mail.mailings import (
     Announcement,
     recipients,
     send_announcement,
+    send_update,
     send_weekly,
     weekly_context,
 )
 from tracker.publish import dumps
 from tracker.publish.lifecycle import RollbackError, prune, rollback
+from tracker.updates import posts
 
 db_cli = AppGroup("db", help="Schema migrations.")
 users_cli = AppGroup("users", help="Accounts and roles.")
@@ -216,17 +218,23 @@ def alerts_scan() -> None:
 
 @alerts_cli.command("send")
 def alerts_send() -> None:
-    """Email each watcher a digest of what they have not been sent (hourly)."""
+    """Email each watcher a digest of what they have not been sent, and each opted-in account
+    any announcement post from the last few days it has not been sent (hourly)."""
     with _mailer() as conn:
         try:
             result = send_digests(conn, _settings())
         except DigestBusy as exc:
             raise click.ClickException(str(exc)) from exc
-    click.echo(
-        f"sent {result.emails_sent} digests with {result.events_delivered} events;"
-        f" {result.failures} failed"
-    )
-    if result.failures:
+        click.echo(
+            f"sent {result.emails_sent} digests with {result.events_delivered} events;"
+            f" {result.failures} failed"
+        )
+        failures = result.failures
+        for update in posts.to_email(_today().date()):
+            sent = send_update(conn, _settings(), update)
+            click.echo(f"sent {update.slug} to {sent.sent}; {sent.failures} failed")
+            failures += sent.failures
+    if failures:
         raise SystemExit(1)
 
 

@@ -1,7 +1,8 @@
-"""Site-wide mailings: the weekly summary and announcements.
+"""Site-wide mailings: the weekly summary, announcement files, and announcement posts.
 
-Each recipient is recorded in email_sends under a key (the ISO week, or the announcement's
-name) in the same transaction as their send, so rerunning a mailing reaches only those it missed.
+Each recipient is recorded in email_sends under a key (the ISO week, the announcement file's
+name, or the post's slug) in the same transaction as their send, so rerunning a mailing reaches
+only those it missed.
 Run on an autocommit connection, inside an app request context.
 """
 
@@ -20,8 +21,11 @@ from tracker.db import Connection
 from tracker.enums import EmailKind
 from tracker.mail import MailNotConfigured, send
 from tracker.mail.compose import compose, subscriber_links
+from tracker.updates.posts import Update
 
 log = logging.getLogger(__name__)
+
+UPDATE_KEY_PREFIX = "update:"
 
 
 @dataclass(frozen=True)
@@ -164,5 +168,25 @@ def send_announcement(
             "announcement",
             links=subscriber_links(settings, user_id, kinds),
             announcement=announcement,
+        ),
+    )
+
+
+def send_update(conn: Connection, settings: Settings, update: Update) -> MailingResult:
+    """Email an announcement post's title and summary, linking to the post on the site."""
+    kinds = frozenset({EmailKind.ANNOUNCEMENTS})
+    post_url = settings.site_link(url_for("updates.show", slug=update.slug))
+    return _send_each(
+        conn,
+        settings,
+        EmailKind.ANNOUNCEMENTS,
+        UPDATE_KEY_PREFIX + update.slug,
+        lambda user_id, email: compose(
+            settings,
+            email,
+            "update",
+            links=subscriber_links(settings, user_id, kinds),
+            update=update,
+            post_url=post_url,
         ),
     )

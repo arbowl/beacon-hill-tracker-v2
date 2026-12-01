@@ -23,6 +23,7 @@ from tracker.display import LEGISLATURE_TZ
 from tracker.enums import AlertKind, EmailKind, UserRole, WatchKind
 from tracker.mail.mailings import week_key
 from tracker.publish.lifecycle import rollback
+from tracker.updates import posts
 from tracker.watch import queries as watches
 from tracker.watch.queries import WatchTarget
 
@@ -286,6 +287,37 @@ def test_announcements(app: Flask, db: Connection, outbox: list[EmailMessage], t
     empty.write_text("Subject only\n")
     result = app.test_cli_runner().invoke(args=["emails", "announce", str(empty), "--yes"])
     assert result.exit_code != 0 and "needs a subject line and a body" in result.output
+
+
+def _post(slug: str, category: str, published: date) -> str:
+    return (
+        f'+++\ntitle = "Title of {slug}"\npublished = {published.isoformat()}\n'
+        f'category = "{category}"\nsummary = "Summary of {slug}."\n+++\n\nBody.\n'
+    )
+
+
+def test_hourly_job_emails_recent_announcement_posts(
+    app: Flask, db: Connection, outbox: list[EmailMessage], tmp_path: Path
+):
+    today = datetime.now(LEGISLATURE_TZ).date()
+    files = {
+        "fresh": ("announcement", today),
+        "tomorrow": ("announcement", today + timedelta(days=1)),
+        "stale": ("announcement", today - timedelta(days=posts.EMAIL_DAYS)),
+        "essay": ("analysis", today),
+    }
+    for slug, (category, published) in files.items():
+        (tmp_path / f"{slug}.md").write_text(_post(slug, category, published), encoding="utf-8")
+    posts.install(app, posts.load(tmp_path))
+    accounts.create(db, "news@example.org", UserRole.USER, frozenset({EmailKind.ANNOUNCEMENTS}))
+    accounts.create(db, "none@example.org", UserRole.USER, frozenset())
+    assert "sent fresh to 1; 0 failed" in _run(app, "alerts", "send")
+    (message,) = outbox
+    assert message["Subject"] == "Title of fresh" and message["To"] == "news@example.org"
+    assert "https://tracker.example.org/updates/fresh" in email_part(message, "plain")
+    assert "Summary of fresh." in email_part(message, "html") and message["List-Unsubscribe"]
+    assert "sent fresh to 0; 0 failed" in _run(app, "alerts", "send")
+    assert len(outbox) == 1
 
 
 def test_mail_jobs_need_mail_settings(app: Flask):

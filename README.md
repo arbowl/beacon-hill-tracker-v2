@@ -103,7 +103,7 @@ nothing new to do changes nothing and sends nothing.
 | Command | Schedule | What it does |
 |---|---|---|
 | `flask --app tracker alerts scan` | daily | Records reminders for deadlines 7 days out |
-| `flask --app tracker alerts send` | hourly | Emails each watcher one digest of what they have not been sent |
+| `flask --app tracker alerts send` | hourly | Emails each watcher one digest of what they have not been sent, and emails announcement posts from the last 3 days |
 | `flask --app tracker emails weekly` | weekly | Sends the weekly summary, at most once per account per ISO week |
 | `flask --app tracker runs prune` | daily | Deletes detail no longer retained and abandons stale pushes |
 | `flask --app tracker dumps rebuild` | every 10 minutes | Rebuilds the downloads when the live data has changed |
@@ -114,7 +114,9 @@ as the web service. `alerts send`, `emails weekly` and `emails announce` also ne
 the downloads, so without `dumps rebuild` they stay at the last data they were built from;
 before the first publish it exits with "No data has been published".
 
-Announcements are sent by hand:
+Posts in `tracker/updates/content/` with `category = "announcement"` are emailed by the hourly
+`alerts send` once their `published` date arrives, to accounts that opted in to announcements,
+once each. Posts more than 3 days old are never sent. Other announcements can be sent by hand:
 
 ```
 uv run flask --app tracker emails announce notes/launch.txt  # subject on line 1; sent once per file name
