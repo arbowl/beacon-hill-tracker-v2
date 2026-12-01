@@ -1,5 +1,5 @@
 +++
-title = "End-of-Session Report for the 194th General Court"
+title = "End-of-Session Report"
 published = 2026-12-01
 category = "announcement"
 summary = "A summary of what a year's worth of tracked data tells us about the Joint Rules in the 194th session of the Massachusetts General Court."
