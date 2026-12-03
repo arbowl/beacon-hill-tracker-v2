@@ -29,6 +29,7 @@ _REQUIREMENT_ORDER = {r: i for i, r in enumerate(RequirementId)}
 class BillRef:
     session: int
     bill_id: str
+    as_of: datetime
 
 
 @dataclass(frozen=True)
@@ -100,15 +101,20 @@ class Audit:
 
 
 def live_bills(conn: Connection) -> list[BillRef]:
-    """Every bill that has a page: one with live segments or referrals that owed nothing."""
+    """Every bill that has a page: one with live segments or referrals that owed nothing.
+
+    as_of is the newest data date among the committees the bill's page draws on.
+    """
     rows = conn.execute(
-        "SELECT session, bill_id FROM current_tenures"
-        " UNION SELECT cc.session, n.bill_id FROM committee_current cc"
-        " JOIN no_requirement_tenures n"
-        "   ON n.run_id = cc.run_id AND n.committee_id = cc.committee_id"
-        " ORDER BY session, bill_id"
+        "SELECT session, bill_id, max(as_of) AS as_of FROM ("
+        "  SELECT t.session, t.bill_id, cc.as_of FROM current_tenures t"
+        "  JOIN committee_current cc USING (session, committee_id)"
+        "  UNION ALL SELECT cc.session, n.bill_id, cc.as_of FROM committee_current cc"
+        "  JOIN no_requirement_tenures n"
+        "    ON n.run_id = cc.run_id AND n.committee_id = cc.committee_id"
+        ") b GROUP BY session, bill_id ORDER BY session, bill_id"
     ).fetchall()
-    return [BillRef(r["session"], r["bill_id"]) for r in rows]
+    return [BillRef(r["session"], r["bill_id"], r["as_of"]) for r in rows]
 
 
 def bill_segments(conn: Connection, session: int, bill_id: str) -> list[dict[str, Any]]:

@@ -1,5 +1,7 @@
-"""robots.txt and the sitemap."""
+"""robots.txt, the sitemap, canonical links, and structured data."""
 
+import json
+import re
 from datetime import date
 from xml.etree import ElementTree
 
@@ -87,3 +89,54 @@ def test_sitemap_dates_updates(client: FlaskClient, app: Flask):
     found = _sitemap(client)
     assert found["http://localhost/updates/a-post"] == date(2026, 2, 3).isoformat()
     assert found["http://localhost/"] is None
+
+
+def test_sitemap_lists_committee_and_chamber_views_with_dates(client: FlaskClient, pusher: Pusher):
+    pusher.push({"J19": bundle_dict("J19"), "J45": bundle_dict("J45")})
+    found = _sitemap(client)
+    views = {u: d for u, d in found.items() if "?committee=" in u}
+    assert set(views) == {
+        "http://localhost/?committee=J",
+        "http://localhost/?committee=J19",
+        "http://localhost/?committee=J45",
+    }
+    dated = {u: d for u, d in found.items() if "/bills/" in u or "?committee=" in u}
+    assert dated and all(d and date.fromisoformat(d) for d in dated.values())
+
+
+def _structured_data(html: str) -> list[dict]:
+    blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+    return [json.loads(b) for b in blocks]
+
+
+def test_home_describes_the_site_and_dataset(client: FlaskClient, pusher: Pusher):
+    pusher.push({"J19": bundle_dict("J19")})
+    html = client.get("/").get_data(as_text=True)
+    assert "<title>Beacon Hill Compliance Tracker: Is the Massachusetts Legislature" in html
+    types = {d["@type"]: d for d in _structured_data(html)}
+    assert set(types) == {"WebSite", "Dataset"}
+    assert types["Dataset"]["url"] == "http://localhost/"
+    assert types["Dataset"]["dateModified"]
+    assert _structured_data(client.get("/?committee=J19").get_data(as_text=True)) == []
+
+
+def test_committee_view_is_its_own_canonical_and_title(client: FlaskClient, pusher: Pusher):
+    pusher.push({"J19": bundle_dict("J19")})
+    html = client.get("/?committee=J19&status=compliant&sort=bill").get_data(as_text=True)
+    assert '<link rel="canonical" href="http://localhost/?committee=J19">' in html
+    assert re.search(r"<title>Joint Committee on [^<|]+: Joint Rules Compliance \|", html)
+    assert '<link rel="canonical" href="http://localhost/">' in client.get(
+        "/?status=compliant"
+    ).get_data(as_text=True)
+
+
+def test_update_post_is_an_article(client: FlaskClient, app: Flask):
+    text = (
+        '+++\ntitle = "A post"\npublished = 2026-01-02\n'
+        'category = "announcement"\nsummary = "Summary"\n+++\nBody\n'
+    )
+    posts.install(app, (posts.parse("a-post", text),))
+    (article,) = _structured_data(client.get("/updates/a-post").get_data(as_text=True))
+    assert article["@type"] == "Article" and article["headline"] == "A post"
+    assert article["url"] == "http://localhost/updates/a-post"
+    assert article["datePublished"] == article["dateModified"] == "2026-01-02"

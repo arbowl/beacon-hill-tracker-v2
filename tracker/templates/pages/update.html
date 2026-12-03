@@ -5,6 +5,21 @@
 {% if update.meta.updated %}<meta property="article:modified_time" content="{{ update.meta.updated.isoformat() }}">
 {% endif %}{% endblock %}
 {% block description %}{{ update.meta.summary }}{% endblock %}
+{% block structured_data %}
+{% set tracker = {"@type": "Organization", "name": "Beacon Hill Compliance Tracker", "url": site_url(url_for('dashboard.index'))} %}
+<script type="application/ld+json">{{ {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": update.meta.title,
+  "description": update.meta.summary,
+  "url": self.canonical(),
+  "image": self.og_image(),
+  "datePublished": update.meta.published.isoformat(),
+  "dateModified": (update.meta.updated or update.meta.published).isoformat(),
+  "author": tracker,
+  "publisher": tracker,
+} | tojson }}</script>
+{% endblock %}
 {% block main %}
 <header class="page-head">
   <p class="kicker"><a href="{{ url_for('updates.index', category=update.meta.category.value) }}">{{ update.meta.category | category_text }}</a></p>
