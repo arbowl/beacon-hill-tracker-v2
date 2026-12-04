@@ -152,9 +152,9 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; line-height: 1.25
 
 /* Insights */
 .insights { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px 40px; }
-.insights li { border-left: 3px solid var(--c-accent); padding: 2px 0 2px 16px; }
+.insights li { border-left: 3px solid var(--c-accent); padding: 2px 0 2px 16px; display: flex; flex-direction: column; }
 .insights p { font-family: var(--font-serif); font-size: 16px; line-height: 1.65; margin: 0 0 6px; }
-.insights a { font-size: 13px; font-weight: 500; }
+.insights a { font-size: 13px; font-weight: 500; margin-top: auto; align-self: flex-start; }
 
 /* Chart row */
 .chart-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
