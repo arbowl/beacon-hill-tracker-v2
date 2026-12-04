@@ -51,8 +51,12 @@ class HeroNotice:
     href: str
 
 
-def _hero_notices(release: ShownRelease | None, update: posts.Update | None) -> list[HeroNotice]:
-    """Recent methods release and site update, oldest first."""
+def _hero_notices(
+    release: ShownRelease | None,
+    update: posts.Update | None,
+    featured: posts.Update | None = None,
+) -> list[HeroNotice]:
+    """The pinned post, then the recent methods release and site update, oldest first."""
     found = []
     if release is not None:
         href = url_for("changes.index", _anchor=f"v{release.version}")
@@ -61,7 +65,11 @@ def _hero_notices(release: ShownRelease | None, update: posts.Update | None) -> 
     if update is not None:
         href = url_for("updates.show", slug=update.slug)
         found.append(HeroNotice("Site update", update.meta.published, update.meta.title, href))
-    return sorted(found, key=lambda n: n.day)
+    found.sort(key=lambda n: n.day)
+    if featured is not None:
+        href = url_for("updates.show", slug=featured.slug)
+        found.insert(0, HeroNotice("Pinned", featured.meta.published, featured.meta.title, href))
+    return found
 
 
 def _cached(as_of: datetime, key: str) -> tuple[str, bool]:
@@ -152,8 +160,7 @@ def index() -> Response:
             insights=conn.execute(
                 "SELECT * FROM insights WHERE session = %s ORDER BY position", (session,)
             ).fetchall(),
-            featured=featured,
-            notices=_hero_notices(notice, update),
+            notices=_hero_notices(notice, update, featured),
             owed_nothing=bill_queries.committee_owed_nothing(conn, session, filters.committee_id)
             if filters.committee_id
             else {},

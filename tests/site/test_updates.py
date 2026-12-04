@@ -195,7 +195,9 @@ def test_dashboard_features_pinned_post(
     )
     first = client.get("/")
     html = first.get_data(as_text=True)
-    assert '<aside class="featured">' in html and 'href="/updates/report">The report</a>' in html
+    assert '<aside class="latest"' in html and "Pinned</strong>" in html
+    assert html.index('href="/updates/report">The report</a>') < html.index('href="/updates/note">')
+    assert html.index('<aside class="latest"') < html.index("<h1>")
     assert 'href="/updates/note">A note</a>' in html
     (tmp_path / "note.md").unlink()
     _install(app, tmp_path)
@@ -212,3 +214,21 @@ def test_hero_notices_are_oldest_first(app: Flask):
         ):
             release = ShownRelease("2.0.0", "h", TODAY - timedelta(days=gap), (), None)
             assert [n.label for n in _hero_notices(release, update)] == labels
+
+
+def test_pinned_post_leads_hero_notices(app: Flask):
+    pinned = posts.parse(*_post("report", "Report", published=TODAY - timedelta(days=30)))
+    update = posts.parse(*_post("post", "Post", published=TODAY))
+    release = ShownRelease("2.0.0", "h", TODAY - timedelta(days=1), (), None)
+    with app.test_request_context():
+        labels = [n.label for n in _hero_notices(release, update, pinned)]
+    assert labels == ["Pinned", "Methods update", "Site update"]
+
+
+def test_nav_links_updates_and_footer_links_contact(client: FlaskClient, pusher: Pusher):
+    pusher.push({"J19": bundle_dict("J19")})
+    html = client.get("/about").get_data(as_text=True)
+    nav = html.split('aria-label="Main"')[1].split("</nav>")[0]
+    assert 'href="/updates"' in nav and "Contact" not in nav
+    footer = html.split('aria-label="Footer"')[1].split("</nav>")[0]
+    assert 'href="/contact"' in footer

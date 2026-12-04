@@ -37,9 +37,10 @@
   <div class="container">
     <a class="wordmark" href="{{ url_for('dashboard.index') }}">Beacon Hill <span>Compliance Tracker</span></a>
     <nav class="nav" aria-label="Main">
-      {% for endpoint, text in [('dashboard.index', 'Dashboard'), ('pages.methodology', 'Methodology'), ('pages.about', 'About'), ('pages.contact', 'Contact')] %}
+      {% for endpoint, text in [('dashboard.index', 'Dashboard'), ('pages.methodology', 'Methodology'), ('pages.about', 'About')] %}
       <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ text }}</a>
       {% endfor %}
+      <a href="{{ url_for('updates.index') }}"{% if request.endpoint in ('updates.index', 'updates.show') %} aria-current="page"{% endif %}>Updates</a>
     </nav>
     {% if current_user() %}
     <a class="nav-account" href="{{ url_for('watch.index') }}"{% if request.endpoint == 'watch.index' %} aria-current="page"{% endif %}>Watchlist</a>
@@ -56,7 +57,7 @@
 <footer class="site-footer">
   <div class="container">
     <nav aria-label="Footer">
-      {% for endpoint, text in [('pages.about', 'About'), ('pages.methodology', 'Methodology'), ('pages.press', 'Press'), ('updates.index', 'Updates'), ('changes.index', 'Changes'), ('pages.privacy', 'Privacy'), ('pages.terms', 'Terms')] %}
+      {% for endpoint, text in [('pages.about', 'About'), ('pages.methodology', 'Methodology'), ('pages.press', 'Press'), ('updates.index', 'Updates'), ('changes.index', 'Changes'), ('pages.contact', 'Contact'), ('pages.privacy', 'Privacy'), ('pages.terms', 'Terms')] %}
       <a href="{{ url_for(endpoint) }}">{{ text }}</a>
       {% endfor %}
     </nav>

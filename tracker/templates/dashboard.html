@@ -25,30 +25,23 @@
 } | tojson }}</script>{% endif %}
 {% endif %}{% endblock %}
 {% block main %}
-<section class="hero{{ ' split' if featured or notices }}">
-  <div class="hero-text">
+{% if notices %}
+{% macro notice(n) %}<li><strong>{{ n.label }}</strong><time datetime="{{ n.day.isoformat() }}">{{ n.day | long_day }}</time><a href="{{ n.href }}">{{ n.text }}</a></li>{% endmacro %}
+{# On narrow screens only the first notice shows; the rest fold into a native toggle. Wide screens show all. #}
+<aside class="latest" aria-label="Latest updates">
+  <ul>{{ notice(notices[0]) }}</ul>
+  {% if notices | length > 1 %}
+  <details>
+    <summary>{{ notices | length - 1 }} more</summary>
+    <ul>{% for n in notices[1:] %}{{ notice(n) }}{% endfor %}</ul>
+  </details>
+  {% endif %}
+</aside>
+{% endif %}
+<section class="hero">
   <p class="kicker">{{ session | ordinal }} General Court</p>
   <h1>Is Beacon Hill Following Its Own Rules?</h1>
   <p class="lede">The Massachusetts Legislature is bound by joint rules to announce hearings in advance, post summaries and votes, and act within set deadlines. The Tracker scans the public record every day to see if they are.</p>
-  </div>
-  {% if featured or notices %}
-  <div class="hero-side">
-  {% if featured %}
-  <aside class="featured">
-    <p class="kicker"><span class="pin">Pinned</span>{{ featured.meta.category | category_text }} &middot; <time datetime="{{ featured.meta.published.isoformat() }}">{{ featured.meta.published | long_day }}</time></p>
-    <h2><a href="{{ url_for('updates.show', slug=featured.slug) }}">{{ featured.meta.title }}</a></h2>
-    <p>{{ featured.meta.summary }}</p>
-  </aside>
-  {% endif %}
-  {% if notices %}
-  <ul class="notices">
-    {% for n in notices %}
-    <li><strong>{{ n.label }}</strong><time datetime="{{ n.day.isoformat() }}">{{ n.day | long_day }}</time><a href="{{ n.href }}">{{ n.text }}</a></li>
-    {% endfor %}
-  </ul>
-  {% endif %}
-  </div>
-  {% endif %}
 </section>
 
 {% include "partials/_figures.html" %}
