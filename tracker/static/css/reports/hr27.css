@@ -4,7 +4,8 @@
 .hr27 .select { width: auto; }
 .hr27 .actions { display: flex; gap: 8px; }
 
-.hr27 .data-table { max-width: 720px; }
+.hr27 .data-table td:first-child, .hr27 .data-table td:nth-child(3), .hr27 .data-table .day { white-space: nowrap; }
+.hr27 .data-table .title { font-family: var(--font-serif); font-size: 14px; line-height: 1.5; min-width: 280px; }
 .hr27 .data-table td { padding: 8px 12px 8px 0; }
 .hr27 .data-table th button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .hr27 .data-table th button:hover { color: var(--c-text); }

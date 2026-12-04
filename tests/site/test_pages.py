@@ -312,12 +312,19 @@ def test_timeline_uses_site_layout(client: FlaskClient):
 def test_hr27_lists_every_row_of_the_dataset(client: FlaskClient):
     html = _text(client, "/reports/hr27")
     assert 'class="site-header"' in html
-    rows = re.findall(r'<tr data-bill="(H\d+)" data-order="(H\d+)" data-day="([\d-]+)"', html)
+    rows = re.findall(
+        r'<tr data-bill="(H\d+)" data-title="([^"]+)" data-order="(H\d+)" data-day="([\d-]+)"', html
+    )
     csv_href = re.search(r'href="(/documents/hr27-list_[\d-]+\.csv)"', html)
     assert csv_href is not None
     data = client.get(csv_href.group(1)).get_data(as_text=True).splitlines()
     assert len(rows) == len(data) - 1 > 1000
-    assert rows[0] == ("H114", "H5241", "2026-03-16")
+    assert rows[0] == (
+        "H114",
+        "An Act to promote economic opportunities for cottage food entrepreneurs",
+        "H5241",
+        "2026-03-16",
+    )
     for asset in re.findall(r'(?:href|src)="(/static/(?:css|js)/reports/hr27\.[a-z]+)\?', html):
         assert client.get(asset).status_code == 200, asset
 

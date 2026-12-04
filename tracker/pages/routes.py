@@ -120,6 +120,7 @@ class Hr27Row(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     bill: Annotated[str, StringConstraints(pattern=r"^H\d+$")]
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
     chamber: str
     day: date = Field(alias="date")
     count: int

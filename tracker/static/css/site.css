@@ -103,6 +103,7 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; line-height: 1.25
 .notices li { display: contents; }
 .notices strong { color: var(--c-accent); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .notices a { color: var(--c-text); font-weight: 500; }
+.hero .notices { max-width: 120ch; }
 @media (max-width: 520px) {
   .notices { grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; }
   .notices a { grid-column: 1 / -1; margin-bottom: 6px; }

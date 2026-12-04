@@ -8,10 +8,10 @@
 <header class="page-head">
   <p class="kicker">Dataset &middot; 194th General Court</p>
   <h1>Bills sent to study under House Rule 27</h1>
-  <p class="dek">{{ rows | length | number }} House bills whose history shows them accompanying a study order under House Rule 27, across {{ orders | length }} study orders. Search by bill number, filter by study order or date, and download any slice as CSV.</p>
+  <p class="dek">{{ rows | length | number }} House bills whose history shows them accompanying a study order under House Rule 27, across {{ orders | length }} study orders. Search by bill number or title, filter by study order or date, and download any slice as CSV.</p>
 </header>
 <form class="controls" id="controls" role="search">
-  <div class="field grow"><label for="q">Bill number</label><input class="input" id="q" name="q" type="search" placeholder="e.g. H114 or 52" autocomplete="off"></div>
+  <div class="field grow"><label for="q">Search</label><input class="input" id="q" name="q" type="search" placeholder="Bill number or words from the title, e.g. H114 or cottage food" autocomplete="off"></div>
   <div class="field"><label for="order">Study order</label><select class="select" id="order" name="order">
     <option value="">All study orders</option>
     {% for order, n in orders | dictsort %}<option value="{{ order }}">{{ order }} ({{ n }})</option>{% endfor %}
@@ -30,12 +30,14 @@
 <table class="data-table" id="table">
   <thead><tr>
     <th scope="col" aria-sort="ascending"><button type="button" data-key="bill">Bill</button></th>
+    <th scope="col"><button type="button" data-key="title">Title</button></th>
     <th scope="col"><button type="button" data-key="order">Study order</button></th>
     <th scope="col"><button type="button" data-key="day">Date</button></th>
   </tr></thead>
   <tbody>
-  {% for r in rows %}<tr data-bill="{{ r.bill }}" data-order="{{ r.study_order }}" data-day="{{ r.day | day }}" data-chamber="{{ r.chamber }}" data-count="{{ r.count }}" data-text="{{ r.text }}" data-link="{{ r.link }}">
+  {% for r in rows %}<tr data-bill="{{ r.bill }}" data-title="{{ r.title }}" data-order="{{ r.study_order }}" data-day="{{ r.day | day }}" data-chamber="{{ r.chamber }}" data-count="{{ r.count }}" data-text="{{ r.text }}" data-link="{{ r.link }}">
     <td><a class="mono" href="{{ r.link }}" rel="noopener">{{ r.bill }}</a></td>
+    <td class="title">{{ r.title }}</td>
     <td><a class="mono" href="https://malegislature.gov/Bills/194/{{ r.study_order }}" rel="noopener">{{ r.study_order }}</a></td>
     <td class="day">{{ r.day | day }}</td>
   </tr>{% endfor %}
@@ -45,8 +47,8 @@
 <p class="empty" id="empty" hidden>No bills match these filters.</p>
 <div class="notes">
   <p><a class="btn small" href="{{ url_for('pages.document', filename=csv_name) }}" download>Download the full dataset (CSV)</a></p>
-  <p>Each row is one bill and the date its history shows it accompanying a study order "under House Rule 27". The CSV also carries the chamber, an action count, the history's action text and a link to the bill on malegislature.gov.</p>
-  <p>Compiled December 3, 2026 from bill histories on malegislature.gov. The data was compiled by searching for all bills whose history text display "Accompanied a study order" and "(House Rule 27)".</p>
+  <p>Each row is one bill, its title and the date its history shows it accompanying a study order "under House Rule 27". The CSV also carries the chamber, an action count, the history's action text and a link to the bill on malegislature.gov.</p>
+  <p>Compiled December 3, 2026 from bill histories on malegislature.gov. The data was compiled by searching for all bills whose history text displays "Accompanied a study order" and "(House Rule 27)".</p>
 </div>
 </div>
 {% endblock %}

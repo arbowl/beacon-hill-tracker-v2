@@ -5,21 +5,26 @@
   const rows = Array.from(body.rows);
   const heads = Array.from($("table").tHead.rows[0].cells);
   const FIELDS = ["q", "order", "day"];
-  const COLUMNS = ["bill", "chamber", "date", "count", "text", "link"];
+  const COLUMNS = ["bill", "title", "chamber", "date", "count", "text", "link"];
+  const fold = (s) =>
+    s.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, "-");
+  const haystack = new Map();
   const num = (n) => n.toLocaleString("en-US");
   const billNumber = (s) => Number(s.slice(1));
   const COMPARE = {
     bill: (a, b) => billNumber(a.dataset.bill) - billNumber(b.dataset.bill),
     order: (a, b) => billNumber(a.dataset.order) - billNumber(b.dataset.order),
     day: (a, b) => a.dataset.day.localeCompare(b.dataset.day),
+    title: (a, b) => a.dataset.title.localeCompare(b.dataset.title, "en-US"),
   };
   const sort = { key: "bill", dir: 1 };
   let shown = rows;
 
-  // Matches "H114", "h114" or a bare "114" against the bill or its study order.
-  const query = () => $("q").value.trim().toUpperCase().replace(/^H/, "");
+  rows.forEach((r) => haystack.set(r, fold(`${r.dataset.bill} ${r.dataset.order} ${r.dataset.title}`)));
+  // Every word must appear in the bill number, study order number or title.
+  const query = () => fold($("q").value).split(/\s+/).filter(Boolean);
   const matches = (r, q, order, day) =>
-    (!q || r.dataset.bill.slice(1).includes(q) || r.dataset.order.slice(1).includes(q)) &&
+    q.every((w) => haystack.get(r).includes(w)) &&
     (!order || r.dataset.order === order) &&
     (!day || r.dataset.day === day);
 
@@ -62,7 +67,7 @@
   const cell = (v) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   function exportCsv() {
     const lines = shown.map((r) =>
-      [r.dataset.bill, r.dataset.chamber, r.dataset.day, r.dataset.count, r.dataset.text, r.dataset.link]
+      [r.dataset.bill, r.dataset.title, r.dataset.chamber, r.dataset.day, r.dataset.count, r.dataset.text, r.dataset.link]
         .map(cell).join(",")
     );
     const blob = new Blob([[COLUMNS.join(","), ...lines].join("\r\n") + "\r\n"], { type: "text/csv" });
