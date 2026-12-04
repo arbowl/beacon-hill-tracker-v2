@@ -47,7 +47,10 @@ CATEGORY_TEXT = {
 
 
 class UpdateMeta(BaseModel):
-    """Front matter. In the News posts name the outlet and link to the coverage; others do not."""
+    """Front matter. In the News posts name the outlet and link to the coverage; others do not.
+
+    pinned_until keeps a post featured on the dashboard through that date, inclusive.
+    """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -56,6 +59,7 @@ class UpdateMeta(BaseModel):
     category: UpdateCategory
     summary: Text
     updated: date | None = None
+    pinned_until: date | None = None
     source: Text | None = None
     url: HttpUrl | None = None
 
@@ -68,7 +72,12 @@ class UpdateMeta(BaseModel):
             raise ValueError("only in_the_news posts take source and url")
         if self.updated is not None and self.updated < self.published:
             raise ValueError("updated is before published")
+        if self.pinned_until is not None and self.pinned_until < self.published:
+            raise ValueError("pinned_until is before published")
         return self
+
+    def pinned_on(self, today: date) -> bool:
+        return self.pinned_until is not None and today <= self.pinned_until
 
 
 @dataclass(frozen=True)
@@ -139,9 +148,14 @@ def latest() -> Update | None:
     return updates[0] if updates else None
 
 
+def pinned(today: date) -> Update | None:
+    """The newest update still pinned today."""
+    return next((u for u in published() if u.meta.pinned_on(today)), None)
+
+
 def recent(today: date) -> Update | None:
-    """The newest update if it was published within the last NOTICE_DAYS days."""
-    newest = latest()
+    """The newest unpinned update if it was published within the last NOTICE_DAYS days."""
+    newest = next((u for u in published() if not u.meta.pinned_on(today)), None)
     if newest is None or newest.meta.published <= today - timedelta(days=NOTICE_DAYS):
         return None
     return newest

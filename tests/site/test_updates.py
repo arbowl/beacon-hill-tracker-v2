@@ -18,11 +18,18 @@ TODAY = datetime.now(LEGISLATURE_TZ).date()
 
 
 def _post(
-    slug: str, title: str, category: str = "announcement", published: date = TODAY, **extra: str
+    slug: str,
+    title: str,
+    category: str = "announcement",
+    published: date = TODAY,
+    **extra: str | date,
 ) -> tuple[str, str]:
     lines = [f'title = "{title}"', f"published = {published.isoformat()}"]
     lines += [f'category = "{category}"', f'summary = "Summary of {title}."']
-    lines += [f'{k} = "{v}"' for k, v in extra.items()]
+    lines += [
+        f"{k} = {v.isoformat()}" if isinstance(v, date) else f'{k} = "{v}"'
+        for k, v in extra.items()
+    ]
     return slug, "+++\n" + "\n".join(lines) + f"\n+++\n\nBody of {title} with *emphasis*.\n"
 
 
@@ -67,6 +74,7 @@ def test_committed_updates_load():
         (_post("x", "X", "in_the_news")[1], "source and url"),
         (_post("x", "X", source="Paper", url="https://example.org")[1], "only in_the_news"),
         (_post("x", "X", typo="y")[1], "typo"),
+        (_post("x", "X", pinned_until=TODAY - timedelta(days=1))[1], "pinned_until"),
         ('+++\ntitle = "X"\n+++\n\nBody\n', "published"),
         (_post("x", "X")[1].split("\n+++\n")[0] + "\n+++\n\n   \n", "body is empty"),
     ],
@@ -151,6 +159,46 @@ def test_dashboard_notice_only_while_recent(
     stale = TODAY - timedelta(days=posts.NOTICE_DAYS)
     (tmp_path / "fresh.md").unlink()
     _install(app, tmp_path, _post("stale", "Stale post", published=stale))
+    second = client.get("/", headers={"If-None-Match": first.headers["ETag"]})
+    assert second.status_code == 200 and "Site update" not in second.get_data(as_text=True)
+
+
+def test_pinned_post_stays_featured_beside_newer_posts(app: Flask, tmp_path: Path):
+    _install(
+        app,
+        tmp_path,
+        _post("report", "Report", published=TODAY - timedelta(days=30), pinned_until=TODAY),
+        _post(
+            "expired",
+            "Expired",
+            published=TODAY - timedelta(days=3),
+            pinned_until=TODAY - timedelta(days=1),
+        ),
+        _post("note", "Note", "analysis", TODAY - timedelta(days=5)),
+    )
+    with app.app_context():
+        assert posts.pinned(TODAY).slug == "report"
+        assert posts.recent(TODAY).slug == "expired"
+        assert posts.pinned(TODAY + timedelta(days=1)) is None
+        assert posts.recent(TODAY + timedelta(days=1)).slug == "expired"
+
+
+def test_dashboard_features_pinned_post(
+    client: FlaskClient, app: Flask, tmp_path: Path, pusher: Pusher
+):
+    pusher.push({"J19": bundle_dict("J19")})
+    _install(
+        app,
+        tmp_path,
+        _post("report", "The report", published=TODAY - timedelta(days=30), pinned_until=TODAY),
+        _post("note", "A note", "analysis", TODAY - timedelta(days=1)),
+    )
+    first = client.get("/")
+    html = first.get_data(as_text=True)
+    assert '<aside class="featured">' in html and 'href="/updates/report">The report</a>' in html
+    assert 'href="/updates/note">A note</a>' in html
+    (tmp_path / "note.md").unlink()
+    _install(app, tmp_path)
     second = client.get("/", headers={"If-None-Match": first.headers["ETag"]})
     assert second.status_code == 200 and "Site update" not in second.get_data(as_text=True)
 

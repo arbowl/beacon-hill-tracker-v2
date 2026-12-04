@@ -297,6 +297,31 @@ def test_documents_served_under_site_csp(client: FlaskClient):
     assert client.get("/documents/nope.pdf").status_code == 404
 
 
+def test_timeline_uses_site_layout(client: FlaskClient):
+    page = client.get("/reports/timeline")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    assert 'class="site-header"' in html and 'href="/methodology"' in html
+    assert '<script type="application/json" id="data">{' in html
+    for asset in re.findall(r'(?:href|src)="(/static/(?:css|js)/reports/timeline\.[a-z]+)\?', html):
+        assert client.get(asset).status_code == 200, asset
+    old = client.get("/documents/timeline.html")
+    assert old.status_code == 301 and old.headers["Location"].endswith("/reports/timeline")
+
+
+def test_hr27_lists_every_row_of_the_dataset(client: FlaskClient):
+    html = _text(client, "/reports/hr27")
+    assert 'class="site-header"' in html
+    rows = re.findall(r'<tr data-bill="(H\d+)" data-order="(H\d+)" data-day="([\d-]+)"', html)
+    csv_href = re.search(r'href="(/documents/hr27-list_[\d-]+\.csv)"', html)
+    assert csv_href is not None
+    data = client.get(csv_href.group(1)).get_data(as_text=True).splitlines()
+    assert len(rows) == len(data) - 1 > 1000
+    assert rows[0] == ("H114", "H5241", "2026-03-16")
+    for asset in re.findall(r'(?:href|src)="(/static/(?:css|js)/reports/hr27\.[a-z]+)\?', html):
+        assert client.get(asset).status_code == 200, asset
+
+
 def _with_owed_nothing() -> dict:
     bundle = bundle_dict("J45")
     bundle["bills"].append(

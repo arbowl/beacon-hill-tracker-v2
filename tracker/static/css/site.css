@@ -94,6 +94,11 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; line-height: 1.25
 .hero { padding: 48px 0 40px; }
 .hero h1 { font-size: clamp(32px, 4.4vw, 52px); font-weight: 900; letter-spacing: -.015em; max-width: 22ch; }
 .hero .lede { font-family: var(--font-serif); font-size: clamp(17px, 1.6vw, 20px); line-height: 1.65; color: var(--c-muted); max-width: 62ch; margin: 20px 0 0; }
+.featured { max-width: 72ch; margin: 28px 0 0; padding: 18px 22px; background: var(--c-surface); border: 1px solid var(--c-rule); border-left: 3px solid var(--c-accent); }
+.featured .kicker { margin: 0 0 6px; }
+.featured h2 { font-size: 22px; font-weight: 700; margin: 0; }
+.featured h2 a { color: var(--c-text); }
+.featured p:last-child { font-family: var(--font-serif); color: var(--c-muted); margin: 8px 0 0; }
 .notices { list-style: none; display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: 6px 16px; align-items: baseline; max-width: 72ch; margin: 20px 0 0; padding: 2px 0 2px 12px; border-left: 3px solid var(--c-accent); font-size: 13px; color: var(--c-muted); }
 .notices li { display: contents; }
 .notices strong { color: var(--c-accent); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }

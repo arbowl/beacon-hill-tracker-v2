@@ -1,0 +1,17 @@
+.hr27 .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; padding: 20px; background: var(--c-surface); border: 1px solid var(--c-rule); margin: 24px 0; }
+.hr27 .field { margin: 0; }
+.hr27 .field.grow { flex: 1 1 220px; }
+.hr27 .select { width: auto; }
+.hr27 .actions { display: flex; gap: 8px; }
+
+.hr27 .data-table { max-width: 720px; }
+.hr27 .data-table td { padding: 8px 12px 8px 0; }
+.hr27 .data-table th button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.hr27 .data-table th button:hover { color: var(--c-text); }
+.hr27 .data-table th[aria-sort] button { color: var(--c-text); }
+.hr27 .data-table th[aria-sort="ascending"] button::after { content: " \2191"; }
+.hr27 .data-table th[aria-sort="descending"] button::after { content: " \2193"; }
+.hr27 .data-table .mono { font-family: var(--font-mono); font-size: 14px; }
+.hr27 .data-table .day { font-variant-numeric: tabular-nums; color: var(--c-muted); }
+
+.hr27 .notes { margin-top: 32px; font-size: 13px; color: var(--c-muted); max-width: 80ch; }

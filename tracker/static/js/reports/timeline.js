@@ -45,7 +45,7 @@
     el.innerHTML = sums
       .map((v, i) => {
         const segs = ORDER.map((k) => `<span class="${CLASS[k]}" data-h="${(100 * v[k]) / peak}"></span>`).join("");
-        return `<div class="col${i === state.i ? " on" : ""}" data-i="${i}" data-tip="${i}">${segs}</div>`;
+        return `<div class="col${i === state.i ? " on" : ""}" data-i="${i}" data-hint="${i}">${segs}</div>`;
       })
       .join("");
     el.querySelectorAll("span[data-h]").forEach((s) => { s.style.height = `${s.dataset.h}%`; });
@@ -64,7 +64,7 @@
     // Provisional moving either way is neither good nor bad news.
     const good = k === 0 ? rounded > 0 : rounded < 0;
     const cls = rounded === 0 || k === 2 ? "flat" : good ? "up" : "down";
-    const sign = rounded > 0 ? "+" : rounded < 0 ? "−" : "±";
+    const sign = rounded > 0 ? "+" : rounded < 0 ? "\u2212" : "\u00b1";
     return `<div class="delta"><div class="${cls}">${sign}${Math.abs(rounded).toFixed(1)} pts</div>` +
       `<div class="period">since ${day(i - 1)}</div></div>`;
   }
@@ -79,7 +79,7 @@
       $(`card-${k}`).innerHTML =
         delta(k, i) +
         `<p class="card-label"><span class="card-marker ${CLASS[k]}"></span>${names()[k]}</p>` +
-        `<p class="card-value">${t ? pct(v[k], t) : "—"}</p>` +
+        `<p class="card-value">${t ? pct(v[k], t) : "\u2014"}</p>` +
         `<p class="card-sub">${num(v[k])} ${unit()}</p>`;
     });
   }
@@ -115,7 +115,7 @@
           const k = +s.dataset.k;
           s.hidden = !v[k];
           s.style.width = base ? `${(100 * v[k]) / base}%` : "0%";
-          s.dataset.tip = `${c.id}|${k}`;
+          s.dataset.hint = `${c.id}|${k}`;
           s.classList.toggle("first", s === on[0]);
           s.classList.toggle("last", s === on[on.length - 1]);
         });
@@ -137,7 +137,7 @@
         s.firstChild.textContent = px >= LABEL_MIN_PX ? pct(v[k], total(v)) : "";
       });
     });
-    $("list-meta").textContent = `${sorted.length} committees · share with no violation detected, of ${unit()} judged on ${day(i)}`;
+    $("list-meta").textContent = `${sorted.length} committees \u00b7 share with no violation detected, of ${unit()} judged on ${day(i)}`;
     $("table").innerHTML =
       `<thead><tr><th>Committee</th>${ORDER.map((k) => `<th>${names()[k]}</th>`).join("")}<th>Total</th></tr></thead><tbody>` +
       sorted
@@ -203,17 +203,17 @@
   // Tooltip
   const tip = $("tip");
   document.addEventListener("pointermove", (e) => {
-    const el = e.target.closest("[data-tip]");
+    const el = e.target.closest("[data-hint]");
     if (!el) { tip.style.display = "none"; return; }
     let html;
     if (el.classList.contains("col")) {
-      const i = +el.dataset.tip;
+      const i = +el.dataset.hint;
       const v = ov._sums[i];
       const t = total(v);
       html = `<div class="t">${day(i)}</div>` +
         ORDER.map((k) => `${names()[k]}: ${num(v[k])} (${pct(v[k], t)})`).join("<br>");
     } else {
-      const [id, k] = el.dataset.tip.split("|");
+      const [id, k] = el.dataset.hint.split("|");
       const c = D.committees.find((x) => x.id === id);
       const v = series(c)[state.i];
       html = `<div class="t">${c.id} ${c.name}</div>${names()[k]}: ${num(v[k])} of ${num(total(v))} ` +

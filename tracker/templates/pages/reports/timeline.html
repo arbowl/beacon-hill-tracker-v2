@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Compliance over time | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}Every committee's record in the 194th General Court, re-judged week by week under one ruleset from June 26, 2025 to December 1, 2026.{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports/timeline.css', v=config.TRACKER_BUILD) }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/reports/timeline.js', v=config.TRACKER_BUILD) }}" defer></script>{% endblock %}
+{% block main %}
+<div class="timeline">
+<header class="page-head">
+  <p class="kicker">Compliance over time &middot; 194th General Court</p>
+  <h1>How compliance shifted</h1>
+  <p class="dek">Every committee's record, re-judged week by week from June 26, 2025, when the new joint rules took effect, to December 1, 2026.</p>
+  <p class="notices"><strong>Estimate</strong>Each date applies today's rules engine to today's record, cut to what had happened by then. Actions count from the dates the bill history gives them. A summary or vote record on the site now is taken to have been posted when due unless its own date says later, so past figures lean favorable. Not an audit of any past day.</p>
+</header>
+<div class="controls">
+  <div class="field"><label for="req">Rule</label><select class="select" id="req"></select></div>
+  <div class="field"><label for="chamber">Chamber</label><select class="select" id="chamber"><option value="">All chambers</option><option>House</option><option>Joint</option><option>Senate</option></select></div>
+  <div class="field"><label for="sort">Sort</label><select class="select" id="sort"><option value="id">Committee</option><option value="rate">Fewest violations</option><option value="bad">Most violations</option></select></div>
+  <div class="field"><label for="scale">Bars</label><select class="select" id="scale"><option value="share">Share</option><option value="count">Count</option></select></div>
+</div>
+<div class="scorecard" aria-live="polite">
+  <div class="card"><p class="card-label">As of</p><p class="card-value date" id="when"></p><p class="card-sub" id="judged"></p></div>
+  <div class="card" id="card-0"></div>
+  <div class="card" id="card-2"></div>
+  <div class="card" id="card-1"></div>
+</div>
+<section class="section flush">
+  <div class="panel">
+    <h3>Every date</h3>
+    <p class="caption">All bill segments judged on each date, for the rule and chamber chosen. Click or drag across the columns to move through the session.</p>
+    <div class="scrub"><button class="btn primary" id="play" type="button">Play</button><input id="slider" type="range" min="0" step="1" aria-label="Date"></div>
+    <div class="overview" id="overview" aria-hidden="true"></div>
+    <div class="axis" id="axis"></div>
+  </div>
+</section>
+<section>
+  <div class="list-head"><h2>By committee</h2><span class="meta" id="list-meta"></span></div>
+  <ul class="legend" id="legend"></ul>
+  <div class="rows" id="rows"></div>
+  <details class="table-view"><summary>View as table</summary><table id="table"></table></details>
+</section>
+<p class="footnote">Generated December 1, 2026 by the compliance checker, ruleset {{ data.ruleset }}. A bill segment counts from its referral; one that owes nothing yet is not counted.</p>
+<div class="tip" id="tip"></div>
+<script type="application/json" id="data">{{ data | tojson }}</script>
+</div>
+{% endblock %}

@@ -1,6 +1,7 @@
 +++
 title = "End-of-Session Report"
 published = 2026-12-01
+pinned_until = 2027-01-31
 category = "announcement"
 summary = "A summary of what a year's worth of tracked data tells us about the Joint Rules in the 194th session of the Massachusetts General Court."
 +++
@@ -15,7 +16,7 @@ That's the headline from the [End-of-Session Report](/documents/end-of-session-r
 - Late or past-due reports were the most common possible violation: 6,853 segments, or 77.6% of applicable cases.
 - Many documents carry dates well before they appeared on the Legislature's website. In some committees, reporting dates trail vote timestamps by up to 30 days, so some "late" findings may reflect how the record is kept rather than when the work was done.
 
-**On methodology:** The Tracker's method improved over the session, which means its numbers sometimes changed even when the Legislature's record didn't. To separate the two, I recomputed every daily snapshot under the current ruleset. The [interactive timeline](/documents/timeline.html) shows what the session looks like measured one way throughout. The aforementioned report itself breaks down each revision and how it affected the rate.
+**On methodology:** The Tracker's method improved over the session, which means its numbers sometimes changed even when the Legislature's record didn't. To separate the two, I recomputed every daily snapshot under the current ruleset. The [interactive timeline](/reports/timeline) shows what the session looks like measured one way throughout. The aforementioned report itself breaks down each revision and how it affected the rate.
 
 The Tracker will keep running through the 194th session -- and if the 195th adopts new rules, then too.
 

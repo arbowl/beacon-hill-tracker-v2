@@ -1,12 +1,35 @@
 """Static pages and the contact form."""
 
+import csv
+import json
 import logging
+import re
+from collections import Counter
+from datetime import date
 from email.message import EmailMessage
+from functools import cache
 from pathlib import Path
-from typing import Annotated, cast
+from typing import Annotated, Any, cast
 
-from flask import Blueprint, Response, current_app, render_template, request, send_from_directory
-from pydantic import BaseModel, ConfigDict, EmailStr, StringConstraints, ValidationError
+from flask import (
+    Blueprint,
+    Response,
+    current_app,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    url_for,
+)
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    HttpUrl,
+    StringConstraints,
+    ValidationError,
+)
 
 from tracker import csrf
 from tracker.config import Settings
@@ -66,6 +89,66 @@ DOCUMENTS_DIR = Path(__file__).resolve().parent.parent / "static" / "documents"
 @bp.get("/documents/<path:filename>")
 def document(filename: str) -> Response:
     return send_from_directory(DOCUMENTS_DIR, filename, max_age=86400)
+
+
+TIMELINE_DATA = Path(__file__).resolve().parent / "data" / "timeline-194.json"
+
+
+@cache
+def _timeline_data() -> dict[str, Any]:
+    """Weekly re-judged compliance counts for the 194th session, from the compliance checker."""
+    return cast(dict[str, Any], json.loads(TIMELINE_DATA.read_text(encoding="utf-8")))
+
+
+@bp.get("/reports/timeline")
+def timeline() -> str:
+    return render_template("pages/reports/timeline.html", data=_timeline_data())
+
+
+@bp.get("/documents/timeline.html")
+def timeline_document() -> Response:
+    return redirect(url_for("pages.timeline"), 301)
+
+
+HR27_CSV = "hr27-list_2026-12-03.csv"
+STUDY_ORDER_TEXT = re.compile(r"^Accompanied a study order, see (H\d+) \(under House Rule 27\)$")
+
+
+class Hr27Row(BaseModel):
+    """One bill sent to study under House Rule 27, as published in the HR27 dataset."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    bill: Annotated[str, StringConstraints(pattern=r"^H\d+$")]
+    chamber: str
+    day: date = Field(alias="date")
+    count: int
+    text: Annotated[str, StringConstraints(pattern=STUDY_ORDER_TEXT.pattern)]
+    link: HttpUrl
+
+    @property
+    def study_order(self) -> str:
+        """The study order bill the action text names."""
+        return cast(re.Match[str], STUDY_ORDER_TEXT.match(self.text)).group(1)
+
+
+@cache
+def _hr27_rows() -> tuple[Hr27Row, ...]:
+    with (DOCUMENTS_DIR / HR27_CSV).open(encoding="utf-8", newline="") as f:
+        rows = [Hr27Row.model_validate(r) for r in csv.DictReader(f)]
+    return tuple(sorted(rows, key=lambda r: int(r.bill[1:])))
+
+
+@bp.get("/reports/hr27")
+def hr27() -> str:
+    rows = _hr27_rows()
+    return render_template(
+        "pages/reports/hr27.html",
+        rows=rows,
+        csv_name=HR27_CSV,
+        orders=Counter(r.study_order for r in rows),
+        dates=Counter(r.day for r in rows),
+    )
 
 
 class ContactForm(BaseModel):

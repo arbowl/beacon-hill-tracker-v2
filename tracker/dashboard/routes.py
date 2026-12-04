@@ -113,8 +113,15 @@ def index() -> Response:
     today = datetime.now(LEGISLATURE_TZ).date()
     with pool().connection() as conn:
         notice = changes.notice(conn, today)
+    featured = posts.pinned(today)
     update = posts.recent(today)
-    notice_key = f"{notice.content_hash if notice else ''}|{update.slug if update else ''}"
+    notice_key = "|".join(
+        (
+            notice.content_hash if notice else "",
+            featured.slug if featured else "",
+            update.slug if update else "",
+        )
+    )
     etag, fresh = _cached(status.as_of, f"{filters.query_string(after=filters.after)}|{notice_key}")
     if fresh:
         return Response(status=304, headers={"ETag": f'"{etag}"'})
@@ -145,6 +152,7 @@ def index() -> Response:
             insights=conn.execute(
                 "SELECT * FROM insights WHERE session = %s ORDER BY position", (session,)
             ).fetchall(),
+            featured=featured,
             notices=_hero_notices(notice, update),
             owed_nothing=bill_queries.committee_owed_nothing(conn, session, filters.committee_id)
             if filters.committee_id

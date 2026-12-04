@@ -29,6 +29,13 @@
   <p class="kicker">{{ session | ordinal }} General Court</p>
   <h1>Is Beacon Hill Following Its Own Rules?</h1>
   <p class="lede">The Massachusetts Legislature is bound by joint rules to announce hearings in advance, post summaries and votes, and act within set deadlines. The Tracker scans the public record every day to see if they are.</p>
+  {% if featured %}
+  <aside class="featured">
+    <p class="kicker">{{ featured.meta.category | category_text }} &middot; <time datetime="{{ featured.meta.published.isoformat() }}">{{ featured.meta.published | long_day }}</time></p>
+    <h2><a href="{{ url_for('updates.show', slug=featured.slug) }}">{{ featured.meta.title }}</a></h2>
+    <p>{{ featured.meta.summary }}</p>
+  </aside>
+  {% endif %}
   {% if notices %}
   <ul class="notices">
     {% for n in notices %}
