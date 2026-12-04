@@ -17,6 +17,6 @@ Under House Rule 27, House-member-filed legislation referred to joint standing c
 
 Unlike a conventional committee disposition, the House Rule 27 timeout mechanism does not require a poll of committee members. Consequently, the public may see that a bill was sent to study without seeing how individual committee members would have voted on its merits.
 
-The Boston Globe explored this phenomenon in its May 5, 2026 investigation, headlined ["The bloodless murder of legislation."](bostonglobe), where data from the Tracker identified examples of House Rule 27 through April 2026.
+The Boston Globe explored this phenomenon in its May 5, 2026 investigation, headlined ["The bloodless murder of legislation"](https://www.bostonglobe.com/2026/05/05/metro/legislature-transparency-loophole-committee-votes/), where data from the Tracker identified examples of House Rule 27 through April 2026.
 
 Rather than focusing on individual controversies, the analysis makes it possible to examine the broader pattern: which committees used the mechanism, which bills were affected, when the study orders were filed, and what legislation disappeared from the active legislative process.
