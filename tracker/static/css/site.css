@@ -96,6 +96,7 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; line-height: 1.25
 .hero .lede { font-family: var(--font-serif); font-size: clamp(17px, 1.6vw, 20px); line-height: 1.65; color: var(--c-muted); max-width: 62ch; margin: 20px 0 0; }
 .featured { max-width: 72ch; margin: 28px 0 0; padding: 18px 22px; background: var(--c-surface); border: 1px solid var(--c-rule); border-left: 3px solid var(--c-accent); }
 .featured .kicker { margin: 0 0 6px; }
+.featured .pin { display: inline-block; margin-right: 10px; padding: 2px 6px 1px; border-radius: 3px; background: var(--c-accent); color: var(--c-bg); font-size: 11px; letter-spacing: .08em; vertical-align: 1px; }
 .featured h2 { font-size: 22px; font-weight: 700; margin: 0; }
 .featured h2 a { color: var(--c-text); }
 .featured p:last-child { font-family: var(--font-serif); color: var(--c-muted); margin: 8px 0 0; }

@@ -35,7 +35,7 @@
   <div class="hero-side">
   {% if featured %}
   <aside class="featured">
-    <p class="kicker">{{ featured.meta.category | category_text }} &middot; <time datetime="{{ featured.meta.published.isoformat() }}">{{ featured.meta.published | long_day }}</time></p>
+    <p class="kicker"><span class="pin">Pinned</span>{{ featured.meta.category | category_text }} &middot; <time datetime="{{ featured.meta.published.isoformat() }}">{{ featured.meta.published | long_day }}</time></p>
     <h2><a href="{{ url_for('updates.show', slug=featured.slug) }}">{{ featured.meta.title }}</a></h2>
     <p>{{ featured.meta.summary }}</p>
   </aside>
