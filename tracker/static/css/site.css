@@ -104,6 +104,15 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; line-height: 1.25
 .notices strong { color: var(--c-accent); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .notices a { color: var(--c-text); font-weight: 500; }
 .hero .notices { max-width: 120ch; }
+@media (min-width: 1100px) {
+  .hero.split { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); column-gap: 56px; align-items: start; }
+  .hero.split .hero-text { display: contents; }
+  .hero.split .hero-text > * { grid-column: 1; }
+  .hero-side { grid-column: 2; grid-row: 2 / span 2; }
+  .hero-side > :first-child { margin-top: 0; }
+  .hero-side .notices { grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; }
+  .hero-side .notices a { grid-column: 1 / -1; margin-bottom: 6px; }
+}
 @media (max-width: 520px) {
   .notices { grid-template-columns: max-content minmax(0, 1fr); gap: 2px 12px; }
   .notices a { grid-column: 1 / -1; margin-bottom: 6px; }

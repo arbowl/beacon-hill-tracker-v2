@@ -25,10 +25,14 @@
 } | tojson }}</script>{% endif %}
 {% endif %}{% endblock %}
 {% block main %}
-<section class="hero">
+<section class="hero{{ ' split' if featured or notices }}">
+  <div class="hero-text">
   <p class="kicker">{{ session | ordinal }} General Court</p>
   <h1>Is Beacon Hill Following Its Own Rules?</h1>
   <p class="lede">The Massachusetts Legislature is bound by joint rules to announce hearings in advance, post summaries and votes, and act within set deadlines. The Tracker scans the public record every day to see if they are.</p>
+  </div>
+  {% if featured or notices %}
+  <div class="hero-side">
   {% if featured %}
   <aside class="featured">
     <p class="kicker">{{ featured.meta.category | category_text }} &middot; <time datetime="{{ featured.meta.published.isoformat() }}">{{ featured.meta.published | long_day }}</time></p>
@@ -42,6 +46,8 @@
     <li><strong>{{ n.label }}</strong><time datetime="{{ n.day.isoformat() }}">{{ n.day | long_day }}</time><a href="{{ n.href }}">{{ n.text }}</a></li>
     {% endfor %}
   </ul>
+  {% endif %}
+  </div>
   {% endif %}
 </section>
 
