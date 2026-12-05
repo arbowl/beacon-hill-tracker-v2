@@ -1,5 +1,5 @@
 +++
-title = "The Tracker is now in the Legislature's record"
+title = "The Tracker Is Now in the Legislature’s Record"
 published = 2026-12-05
 category = "in_the_news"
 source = "Joint Committee on Rules"
