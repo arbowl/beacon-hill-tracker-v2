@@ -7,7 +7,7 @@ url = "https://malegislature.gov/Reports/56169/JR%20Written%20Testimony%20Redact
 summary = "The Tracker's data was cited in 24 out of 39 testimonies given at the hearing on the Joint Rules."
 +++
 
-**The Joint Committee on Rules has published written testimony from its November 17 hearing reviewing the 2025-2026 Joint Rules. Of the 39 submissions besides the Tracker's own, 24 referenced Tracker compliance data, including testimony from Progressive Massachusetts, Act on Mass, and Sierra Club Massachusetts.**
+**The Joint Committee on Rules has published written testimony from its November 17 hearing reviewing the 2025-2026 Joint Rules. Of the 39 submissions besides the Tracker's own, 24 referenced Tracker compliance data, including testimony from Progressive Massachusetts and Sierra Club Massachusetts.**
 
 [Read the full testimony packet here.](https://malegislature.gov/Reports/56169/JR%20Written%20Testimony%20Redacted%2011.18.26.pdf.pdf)
 
