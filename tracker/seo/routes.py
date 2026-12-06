@@ -9,9 +9,10 @@ from flask import Blueprint, Response, url_for
 
 from tracker.bills import queries as bills
 from tracker.bills.routes import range_path
+from tracker.committees import queries as committee_queries
+from tracker.committees.routes import committee_path
 from tracker.dashboard import queries as dashboard
 from tracker.dashboard.filters import CHAMBERS
-from tracker.dashboard.routes import committee_path
 from tracker.db import pool
 from tracker.display import LEGISLATURE_TZ
 from tracker.updates import posts
@@ -22,7 +23,6 @@ bp = Blueprint("seo", __name__)
 _NAMESPACE = "http://www.sitemaps.org/schemas/sitemap/0.9"
 _PAGES = (
     "dashboard.index",
-    "dashboard.committees",
     "pages.methodology",
     "pages.about",
     "pages.contact",
@@ -56,6 +56,11 @@ def _entries() -> Iterator[SitemapEntry]:
         status = dashboard.site_status(conn)
         committees = dashboard.committees(conn, status.session) if status else []
         refs = bills.live_bills(conn)
+        committee_index = [
+            (s, rows)
+            for s in sorted({ref.session for ref in refs})
+            if (rows := committee_queries.session_table(conn, s))
+        ]
         bill_index = [
             (s, bills.bill_ranges(conn, s)) for s in sorted({ref.session for ref in refs})
         ]
@@ -63,9 +68,13 @@ def _entries() -> Iterator[SitemapEntry]:
     for letter in CHAMBERS:
         in_chamber = [c["as_of"] for c in committees if c["committee_id"][0] == letter]
         if in_chamber:
-            yield SitemapEntry(committee_path(letter), _day(max(in_chamber)))
-    for c in committees:
-        yield SitemapEntry(committee_path(c["committee_id"]), _day(c["as_of"]))
+            yield SitemapEntry(url_for("dashboard.index", committee=letter), _day(max(in_chamber)))
+    for session, rows in committee_index:
+        yield SitemapEntry(
+            url_for("committees.index", session=session), _day(max(r["as_of"] for r in rows))
+        )
+        for r in rows:
+            yield SitemapEntry(committee_path(r["committee_id"], session), _day(r["as_of"]))
     for ref in refs:
         yield SitemapEntry(
             url_for("bills.bill", session=ref.session, bill_id=ref.bill_id), _day(ref.as_of)

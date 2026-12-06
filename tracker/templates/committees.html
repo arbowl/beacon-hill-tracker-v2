@@ -1,8 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Committees | Beacon Hill Compliance Tracker{% endblock %}
-{% block description %}Every Massachusetts legislative committee with published data: bill segments, detected violations, and the share with no violation detected.{% endblock %}
+{% block title %}Committees, {{ session | ordinal }} General Court | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}Every Massachusetts legislative committee with published data in the {{ session | ordinal }} General Court: bill segments, detected violations, and the share with no violation detected.{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('Committees, ' ~ session | ordinal ~ ' General Court', url_for('committees.index', session=session)))) }}{% endblock %}
 {% block main %}
+<p class="crumbs"><a href="{{ url_for('dashboard.index') }}">Dashboard</a> <span class="muted">/ Committees, {{ session | ordinal }} General Court</span></p>
 <header class="page-head">
+  <p class="kicker">{{ session | ordinal }} General Court</p>
   <h1>Committees</h1>
   <p class="dek">Every committee with published data, in alphabetical order. Counts are bill segments. The determined measure leaves provisional segments out; it is the figure the committee range on the dashboard plots.</p>
 </header>
@@ -14,7 +17,7 @@
     <tbody>
       {% for c in rows %}
       <tr>
-        <td><a href="{{ committee_path(c.committee_id) }}">{{ c.name }}</a> <span class="muted mono">{{ c.committee_id }}</span></td>
+        <td><a href="{{ committee_path(c.committee_id, session) }}">{{ c.name }}</a> <span class="muted mono">{{ c.committee_id }}</span></td>
         <td class="num">{{ c.total | number }}</td>
         <td class="num">{{ c.compliant | number }}</td>
         <td class="num">{{ c.provisional | number }}</td>

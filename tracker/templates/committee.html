@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ record.name }}, {{ session | ordinal }} General Court | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}What the public record shows for the {{ record.bills | number }} bill{{ 's' if record.bills != 1 }} referred to the {{ record.name }} in the {{ session | ordinal }} General Court: hearing notice, summaries, votes, and reporting deadlines, bill by bill.{% endblock %}
+{% block og_image %}{% if current %}{{ card_url('cards.committee', committee_id=record.committee_id) or super() }}{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block og_image_alt %}{{ record.name }}, {{ session | ordinal }} General Court{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('Committees, ' ~ session | ordinal ~ ' General Court', url_for('committees.index', session=session)), (record.name, list_url))) }}{% endblock %}
+{% block main %}
+<p class="crumbs"><a href="{{ url_for('dashboard.index') }}">Dashboard</a> / <a href="{{ url_for('committees.index', session=session) }}">Committees, {{ session | ordinal }} General Court</a> <span class="muted">/ {{ record.committee_id }}</span></p>
+<header class="page-head committee-head">
+  <p class="kicker">{{ session | ordinal }} General Court &middot; {{ chamber }} committee</p>
+  <h1>{{ record.name }}</h1>
+  <p class="dek">{{ record.bills | number }} bill{{ 's' if record.bills != 1 }} referred{% if record.first_referral and record.first_referral != record.last_referral %} between {{ record.first_referral | long_day }} and {{ record.last_referral | long_day }}{% elif record.first_referral %} on {{ record.first_referral | long_day }}{% endif %}. Data as of {{ record.as_of | long_day }}.</p>
+  {% set others = sessions | reject('equalto', session) | list %}
+  {% if others %}<p class="committee-sessions">Also: {% for s in others %}<a href="{{ committee_path(record.committee_id, s) }}">{{ s | ordinal }} General Court</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  <div class="actions">
+    {% if watch %}{% include "partials/_watch.html" %}{% endif %}
+    {% if current %}<a class="btn" href="{{ url_for('embed.builder', kind='committee', committee=record.committee_id) }}">Embed</a>{% endif %}
+    <a class="btn" href="{{ record.url }}">Committee page on malegislature.gov</a>
+  </div>
+</header>
+
+<section class="section flush" aria-labelledby="record-head">
+  <div class="section-head"><h2 id="record-head">What the record shows</h2><a class="aside" href="{{ url_for('pages.methodology') }}#requirements">How these are determined</a></div>
+  <p class="committee-counts">
+    <span>{{ record.segments | number }} bill segment{{ 's' if record.segments != 1 }}:</span>
+    {% for css, label, value in [('compliant', 'No violation detected', record.compliant), ('provisional', 'Provisional', record.provisional), ('noncompliant', 'Violation detected', record.non_compliant)] %}
+    <span><span class="card-marker {{ css }}"></span>{{ value | number }} {{ label }}</span>
+    {% endfor %}
+  </p>
+  {% if requirements.checked %}
+  <div class="table-scroll">
+    <table class="data-table requirement-table">
+      <caption>Each requirement across the {{ requirements.checked | number }} bill segment{{ 's' if requirements.checked != 1 }} whose referral appears in the bill history</caption>
+      <thead><tr><th scope="col">Requirement</th>{% for s in status_order %}<th scope="col" class="num">{{ status_text[s] }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in requirements.rows %}
+        <tr><th scope="row">{{ requirement_text[row.requirement] }}</th>{% for n in row.counts %}<td class="num">{{ n | number }}</td>{% endfor %}</tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+  {% if requirements.unobserved %}
+  <p class="seg-note">{{ requirements.unobserved | number }} bill segment{{ 's' if requirements.unobserved != 1 }} whose referral is not yet found in the bill history {{ 'are' if requirements.unobserved != 1 else 'is' }} not checked against the requirements.</p>
+  {% endif %}
+</section>
+
+{% if due and due.total %}
+<section class="section" aria-labelledby="due-head">
+  <div class="section-head"><h2 id="due-head">Coming due</h2><a class="aside" href="{{ list_url }}?sort=due">All by next deadline</a></div>
+  <p class="seg-note">{{ due.total | number }} bill segment{{ 's' if due.total != 1 }} {{ 'have' if due.total != 1 else 'has' }} a pending requirement due in the next {{ due_days }} days{% if due.total > due.rows | length %}; the first {{ due.rows | length }} are shown{% endif %}.</p>
+  <ul class="due-list">
+    {% for d in due.rows %}
+    <li><time datetime="{{ d.next_due.isoformat() }}">{{ d.next_due | long_day }}</time><a class="mono" href="{{ url_for('bills.bill', session=session, bill_id=d.bill_id) }}">{{ d.bill_id }}</a><span>{{ d.title or '' }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="section dash" aria-label="Bill segments">
+  <aside class="filters" aria-label="Query filters">
+    <form id="filter-form" action="{{ list_url }}" method="get"
+          hx-get="{{ list_url }}" hx-target="#results" hx-swap="outerHTML" hx-push-url="true"
+          hx-trigger="change, input changed delay:300ms from:#q, submit">
+      <div class="filters-head"><h2>Query filters</h2><a href="{{ list_url }}">Reset all</a></div>
+      <div class="field">
+        <label for="q">Bill ID or keyword</label>
+        <input class="input" id="q" name="q" type="search" value="{{ filters.q }}" maxlength="100" placeholder="e.g. H10 or nondisclosure" autocomplete="off">
+      </div>
+      <fieldset class="field">
+        <legend>Compliance status</legend>
+        {% include "partials/_status_radios.html" %}
+      </fieldset>
+      <noscript><button class="btn small" type="submit">Apply filters</button></noscript>
+    </form>
+  </aside>
+  {% include "partials/_results.html" %}
+</section>
+{% endblock %}

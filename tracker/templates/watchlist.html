@@ -36,7 +36,7 @@
                 <span class="muted watch-sub">{% if w.segments %}{{ w.title or 'Bill' }}, {{ w.segments | length }} segment{{ 's' if w.segments | length != 1 }}{% else %}No longer in the published data{% endif %}</span></td>
               <td><div class="watch-labels">{% for s in w.segments or [] %}{% set lab = s.label | label_view %}<span class="label {{ lab.css }}">{{ s.committee_id }}: {{ lab.text }}</span>{% endfor %}</div></td>
               {% else %}
-              <td><a href="{{ committee_path(w.target_id) }}">{{ w.committee_name or w.target_id }} ({{ w.target_id }})</a><br>
+              <td><a href="{{ committee_path(w.target_id, w.session) }}">{{ w.committee_name or w.target_id }} ({{ w.target_id }})</a><br>
                 <span class="muted watch-sub">{% if w.total is not none %}Committee, {{ w.total | number }} bill segments{% else %}No longer in the published data{% endif %}</span></td>
               <td>{% if w.compliance_rate is not none %}<span class="mono">{{ '%.1f' | format(w.compliance_rate) }}%</span> <span class="muted watch-sub">compliance rate</span>{% endif %}</td>
               {% endif %}

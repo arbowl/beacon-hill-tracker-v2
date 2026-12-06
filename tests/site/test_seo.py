@@ -92,16 +92,18 @@ def test_sitemap_dates_updates(client: FlaskClient, app: Flask):
     assert found["http://localhost/"] is None
 
 
-def test_sitemap_lists_committee_and_chamber_views_with_dates(client: FlaskClient, pusher: Pusher):
+def test_sitemap_lists_committee_pages_and_chamber_views_with_dates(
+    client: FlaskClient, pusher: Pusher
+):
     pusher.push({"J19": bundle_dict("J19"), "J45": bundle_dict("J45")})
     found = _sitemap(client)
-    views = {u: d for u, d in found.items() if "?committee=" in u}
-    assert set(views) == {
-        "http://localhost/?committee=J",
-        "http://localhost/?committee=J19",
-        "http://localhost/?committee=J45",
+    assert {u for u in found if "?committee=" in u} == {"http://localhost/?committee=J"}
+    assert {u for u in found if "/committees/" in u} == {
+        "http://localhost/committees/194",
+        "http://localhost/committees/194/J19",
+        "http://localhost/committees/194/J45",
     }
-    dated = {u: d for u, d in found.items() if _BILL_PAGE.search(u) or "?committee=" in u}
+    dated = {u: d for u, d in found.items() if _BILL_PAGE.search(u) or "committee" in u.lower()}
     assert dated and all(d and date.fromisoformat(d) for d in dated.values())
 
 
@@ -155,24 +157,22 @@ def test_home_describes_the_site_and_dataset(client: FlaskClient, pusher: Pusher
     assert "distribution" not in dataset
 
 
-def test_committee_view_has_breadcrumbs_and_no_dataset(client: FlaskClient, pusher: Pusher):
+def test_committee_view_has_no_dataset(client: FlaskClient, pusher: Pusher):
     pusher.push({"J19": bundle_dict("J19")})
     html = client.get("/?committee=J19").get_data(as_text=True)
-    assert set(_by_type(html)) == {"Organization", "BreadcrumbList"}
-    (home, committees, committee) = _crumbs(html)
-    assert home == ("Dashboard", "http://localhost/")
-    assert committees == ("Committees", "http://localhost/committees")
-    assert committee[0].startswith("Joint Committee on ")
-    assert committee[1] == "http://localhost/?committee=J19"
+    assert set(_by_type(html)) == {"Organization"}
 
 
 def test_committee_view_is_its_own_canonical_and_title(client: FlaskClient, pusher: Pusher):
     pusher.push({"J19": bundle_dict("J19")})
     html = client.get("/?committee=J19&status=compliant&sort=bill").get_data(as_text=True)
-    assert '<link rel="canonical" href="http://localhost/?committee=J19">' in html
+    assert '<link rel="canonical" href="http://localhost/committees/194/J19">' in html
     assert re.search(r"<title>Joint Committee on [^<|]+: Joint Rules Compliance \|", html)
     assert '<link rel="canonical" href="http://localhost/">' in client.get(
         "/?status=compliant"
+    ).get_data(as_text=True)
+    assert '<link rel="canonical" href="http://localhost/?committee=J">' in client.get(
+        "/?committee=J&sort=bill"
     ).get_data(as_text=True)
 
 

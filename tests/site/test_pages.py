@@ -148,7 +148,8 @@ def test_bill_page_and_audit(client: FlaskClient, published: None):
         "/privacy",
         "/terms",
         "/contact",
-        "/committees",
+        "/committees/194",
+        "/committees/194/J19",
         "/changes",
     ],
 )
@@ -168,7 +169,8 @@ def _meta(html: str, attr: str, key: str) -> str | None:
         ("/", "Beacon Hill Compliance Tracker", "/cards/site.png?v="),
         ("/methodology", "Methodology", "/static/og/default.png"),
         ("/press", "Press", "/static/og/default.png"),
-        ("/committees", "Committees", "/static/og/default.png"),
+        ("/committees/194", "Committees", "/static/og/default.png"),
+        ("/committees/194/J19", "Joint Committee on ", "/cards/committee/J19.png?v="),
         ("/bills/194/H10", "H10: ", "/cards/bill/194/H10.png?v="),
     ],
 )
@@ -188,7 +190,7 @@ def test_link_preview_tags(client: FlaskClient, published: None, path: str, titl
 
 def test_committee_view_previews_its_committee(client: FlaskClient, published: None):
     html = _text(client, "/?committee=J19&sort=bill")
-    assert _meta(html, "property", "og:url") == "http://localhost/?committee=J19"
+    assert _meta(html, "property", "og:url") == "http://localhost/committees/194/J19"
     assert (_meta(html, "property", "og:image") or "").startswith(
         "http://localhost/cards/committee/J19.png?v="
     )
@@ -235,7 +237,15 @@ def test_cards_before_any_data(client: FlaskClient):
 
 def test_public_pages_have_their_own_description(client: FlaskClient, published: None):
     default = _meta(_text(client, "/"), "name", "description")
-    for path in ("/methodology", "/about", "/press", "/committees", "/contact", "/bills/194/H10"):
+    for path in (
+        "/methodology",
+        "/about",
+        "/press",
+        "/committees/194",
+        "/committees/194/J19",
+        "/contact",
+        "/bills/194/H10",
+    ):
         assert _meta(_text(client, path), "name", "description") != default, path
 
 
@@ -420,12 +430,12 @@ def test_committee_names_link_to_committee_pages(client: FlaskClient, pusher: Pu
     without_page["bills"] = [b for b in without_page["bills"] if b["bill_id"] == "H9999"]
     pusher.push({"J19": bundle_dict("J19"), "J45": without_page})
     bill_id = bundle_dict("J19")["tenures"][0]["bill_id"]
-    assert '<a href="/?committee=J19">' in _text(client, f"/bills/194/{bill_id}")
+    assert '<a href="/committees/194/J19">' in _text(client, f"/bills/194/{bill_id}")
     html = _text(client, "/bills/194/H9999")
-    assert "No applicable requirements" in html and "?committee=J45" not in html
+    assert "No applicable requirements" in html and "/committees/194/J45" not in html
 
     pusher.push({"J45": _with_owed_nothing()})
-    assert '<a href="/?committee=J45">' in _text(client, "/bills/194/H9999")
+    assert '<a href="/committees/194/J45">' in _text(client, "/bills/194/H9999")
 
 
 def test_bill_index_lists_every_bill_once(client: FlaskClient, pusher: Pusher):

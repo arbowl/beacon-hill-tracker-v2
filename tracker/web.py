@@ -1,11 +1,12 @@
 """Template filters, per-request site status, security headers, and error pages."""
 
 import hashlib
+from datetime import datetime
 from pathlib import Path
 from typing import cast
 from urllib.parse import urlsplit
 
-from flask import Flask, Response, current_app, g, render_template, request
+from flask import Flask, Response, current_app, g, make_response, render_template, request
 from werkzeug.exceptions import HTTPException
 
 from beacon_contract.v1 import ComplianceLabel, ErrorBody, ErrorInfo
@@ -43,6 +44,26 @@ def site_status() -> SiteStatus | None:
         with pool().connection() as conn:
             g.site_status = query_site_status(conn)
     return g.site_status
+
+
+def page_etag(as_of: datetime, key: str) -> tuple[str, bool]:
+    """ETag for this data version, build, and request; True if a signed-out client has it."""
+    build = current_app.config["TRACKER_BUILD"]
+    digest = hashlib.sha256(f"{build}|{key}|{request.headers.get('HX-Request', '')}".encode())
+    etag = f"{int(as_of.timestamp())}-{digest.hexdigest()[:16]}"
+    return etag, current_user() is None and etag in request.if_none_match
+
+
+def respond_cacheable(body: str, etag: str) -> Response:
+    """Signed-out pages are shared and cacheable; signed-in pages carry per-user controls."""
+    response = make_response(body)
+    if current_user() is None:
+        response.set_etag(etag)
+        response.headers["Cache-Control"] = "public, max-age=60"
+    else:
+        response.headers["Cache-Control"] = "private, no-cache"
+    response.headers["Vary"] = "HX-Request, Cookie"
+    return response
 
 
 def site_url(path: str) -> str:

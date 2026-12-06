@@ -12,9 +12,10 @@ from tracker.bills.routes import bp as bills_bp
 from tracker.cards.routes import bp as cards_bp
 from tracker.cards.routes import card_url
 from tracker.changes.routes import bp as changes_bp
+from tracker.committees.routes import bp as committees_bp
+from tracker.committees.routes import committee_path
 from tracker.config import Settings
 from tracker.dashboard.routes import bp as dashboard_bp
-from tracker.dashboard.routes import committee_path
 from tracker.db import init_pool, pool
 from tracker.embed.routes import bp as embed_bp
 from tracker.ingest.routes import bp as ingest_bp
@@ -57,6 +58,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         ingest_bp,
         api_bp,
         dashboard_bp,
+        committees_bp,
         bills_bp,
         changes_bp,
         pages_bp,

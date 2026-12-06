@@ -13,9 +13,9 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError
 
 from beacon_contract import v1
 from tracker.bills import queries as bills
+from tracker.committees.routes import committee_path
 from tracker.dashboard import queries
 from tracker.dashboard.filters import CHAMBERS, normalize_bill_id
-from tracker.dashboard.routes import committee_path
 from tracker.db import pool
 from tracker.web import content_security_policy, site_status, site_url
 
@@ -127,7 +127,7 @@ def committee(committee_id: str) -> Response:
         as_of=info["as_of"],
         stats=stats,
         bar=_bar(stats),
-        link=site_url(committee_path(committee_id)),
+        link=site_url(committee_path(committee_id, status.session)),
     )
 
 
@@ -162,7 +162,9 @@ def chamber(letter: str) -> Response:
     letter = letter.upper()
     if letter not in CHAMBERS:
         return _missing(_theme(), f"The Tracker has no chamber {letter}.")
-    return _aggregate(letter, f"{CHAMBERS[letter]} committees", committee_path(letter))
+    return _aggregate(
+        letter, f"{CHAMBERS[letter]} committees", url_for("dashboard.index", committee=letter)
+    )
 
 
 @bp.get("/bill/<int:session>/<bill_id>")

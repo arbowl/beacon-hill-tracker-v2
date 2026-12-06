@@ -1,6 +1,5 @@
 """Dashboard and committee table."""
 
-import hashlib
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
@@ -9,8 +8,8 @@ from flask import (
     Blueprint,
     Response,
     abort,
-    current_app,
     make_response,
+    redirect,
     render_template,
     request,
     url_for,
@@ -18,7 +17,6 @@ from flask import (
 from pydantic import ValidationError
 
 from beacon_contract.v1 import ComplianceLabel
-from tracker.auth.current import current_user
 from tracker.bills import queries as bill_queries
 from tracker.changes import queries as changes
 from tracker.changes.queries import ShownRelease
@@ -29,14 +27,9 @@ from tracker.display import LABEL_FILTER, LEGISLATURE_TZ
 from tracker.enums import WatchKind
 from tracker.updates import posts
 from tracker.watch.button import watch_button
-from tracker.web import site_status
+from tracker.web import page_etag, respond_cacheable, site_status
 
 bp = Blueprint("dashboard", __name__)
-
-
-def committee_path(committee_id: str) -> str:
-    """Path of the page for a committee, or for a chamber's committees by its letter."""
-    return url_for("dashboard.index", committee=committee_id)
 
 
 STATUS_OPTIONS = [
@@ -78,26 +71,6 @@ def _hero_notices(
     return found
 
 
-def _cached(as_of: datetime, key: str) -> tuple[str, bool]:
-    """ETag for this data version, build, and request; True if a signed-out client has it."""
-    build = current_app.config["TRACKER_BUILD"]
-    digest = hashlib.sha256(f"{build}|{key}|{request.headers.get('HX-Request', '')}".encode())
-    etag = f"{int(as_of.timestamp())}-{digest.hexdigest()[:16]}"
-    return etag, current_user() is None and etag in request.if_none_match
-
-
-def _respond(body: str, etag: str) -> Response:
-    """Signed-out pages are shared and cacheable; signed-in pages carry per-user controls."""
-    response = make_response(body)
-    if current_user() is None:
-        response.set_etag(etag)
-        response.headers["Cache-Control"] = "public, max-age=60"
-    else:
-        response.headers["Cache-Control"] = "private, no-cache"
-    response.headers["Vary"] = "HX-Request, Cookie"
-    return response
-
-
 def _selection(
     committee_rows: list[dict[str, Any]], filters: DashboardFilters
 ) -> dict[str, Any] | None:
@@ -136,7 +109,9 @@ def index() -> Response:
             update.slug if update else "",
         )
     )
-    etag, fresh = _cached(status.as_of, f"{filters.query_string(after=filters.after)}|{notice_key}")
+    etag, fresh = page_etag(
+        status.as_of, f"{filters.query_string(after=filters.after)}|{notice_key}"
+    )
     if fresh:
         return Response(status=304, headers={"ETag": f'"{etag}"'})
     session = status.session
@@ -182,13 +157,14 @@ def index() -> Response:
             status_options=STATUS_OPTIONS,
             sort_options=list(SORT_TEXT.items()),
             page_size=PAGE_SIZE,
+            list_url=url_for("dashboard.index"),
             share_url=request.url_root.rstrip("/") + "/?" + filters.query_string()
             if filters.query_string()
             else request.url_root,
         )
     if not request.headers.get("HX-Request"):
-        return _respond(render_template("dashboard.html", **context), etag)
-    response = _respond(render_template("partials/_fragment.html", **context), etag)
+        return respond_cacheable(render_template("dashboard.html", **context), etag)
+    response = respond_cacheable(render_template("partials/_fragment.html", **context), etag)
     query = filters.query_string(after=filters.after)
     response.headers["HX-Push-Url"] = f"/?{query}" if query else "/"
     return response
@@ -196,20 +172,11 @@ def index() -> Response:
 
 @bp.get("/committees")
 def committees() -> Response:
+    """The current session's committee table, whose URL moves with each session."""
     status = site_status()
     if status is None:
         return make_response(render_template("empty.html"))
-    with pool().connection() as conn:
-        rows = conn.execute(
-            "SELECT s.*, c.name FROM committee_stats s"
-            " JOIN committees c USING (session, committee_id)"
-            " WHERE s.session = %s ORDER BY c.name, s.committee_id",
-            (status.session,),
-        ).fetchall()
-    etag, fresh = _cached(status.as_of, "committees")
-    if fresh:
-        return Response(status=304, headers={"ETag": f'"{etag}"'})
-    return _respond(render_template("committees.html", rows=rows), etag)
+    return redirect(url_for("committees.index", session=status.session), 302)
 
 
 def _describe(exc: ValidationError) -> str:

@@ -32,7 +32,7 @@
 
     <article class="panel">
       <h3>Range across committees</h3>
-      <p class="caption">Each dot is one committee: the share of its determined bill segments with every applicable requirement met. Hover or focus a dot for its name. <a href="{{ url_for('dashboard.committees') }}">All committees, A to Z</a></p>
+      <p class="caption">Each dot is one committee: the share of its determined bill segments with every applicable requirement met. Hover or focus a dot for its name. <a href="{{ url_for('committees.index', session=session) }}">All committees, A to Z</a></p>
       {% if strip %}
       <div class="strip-wrap"><svg class="strip" viewBox="0 0 360 126" role="img" aria-label="{{ strip.dots | length }} committees, from {{ '%.0f' | format(strip.low) }}% to {{ '%.0f' | format(strip.high) }}%, median {{ '%.0f' | format(strip.median) }}%">
         <g class="axis"><line x1="12" y1="101" x2="348" y2="101"/>{% for t, x in strip.ticks %}<line x1="{{ x }}" y1="101" x2="{{ x }}" y2="105"/><text x="{{ x }}" y="118">{{ t }}%</text>{% endfor %}</g>
