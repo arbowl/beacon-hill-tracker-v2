@@ -38,13 +38,10 @@ def committee_path(committee_id: str, session: int) -> str:
 
 @bp.get("")
 def current() -> Response:
-    """The current session's table, or with ?committee= that committee's current page."""
+    """The current session's committee table, whose URL moves with each session."""
     status = site_status()
     if status is None:
         return make_response(render_template("empty.html"))
-    committee_id = request.args.get("committee", "")
-    if COMMITTEE_ID.fullmatch(committee_id):
-        return redirect(committee_path(committee_id, status.session), 302)
     return redirect(url_for("committees.index", session=status.session), 302)
 
 

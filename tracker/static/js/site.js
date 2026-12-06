@@ -172,16 +172,7 @@
     sync();
   }
 
-  function initSubmitOnChange() {
-    document.querySelectorAll("select[data-submit-on-change]").forEach(function (select) {
-      select.addEventListener("change", function () {
-        if (select.value) select.form.submit();
-      });
-    });
-  }
-
   document.addEventListener("DOMContentLoaded", initEmbedBuilder);
-  document.addEventListener("DOMContentLoaded", initSubmitOnChange);
   document.addEventListener("DOMContentLoaded", initCharts);
   document.addEventListener("DOMContentLoaded", initToc);
   document.addEventListener("htmx:load", function (event) {

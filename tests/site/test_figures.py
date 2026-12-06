@@ -86,7 +86,7 @@ def test_insights_are_backed_and_neutral(published: None, client: FlaskClient, d
     j19 = db.execute("SELECT * FROM committee_stats WHERE committee_id = 'J19'").fetchone()
     deadline = next(r for r in rows if r["kind"] == "deadline_count")
     assert deadline["body"].startswith(f"{j19['report_out_unmet']} bill segments in the Joint")
-    assert deadline["href"] == "/committees/194/J19?status=non-compliant"
+    assert deadline["href"] == "/?committee=J19&status=non-compliant"
     for r in rows:
         assert not BANNED.search(r["body"]), r["body"]
         assert client.get(r["href"]).status_code == 200

@@ -11,6 +11,8 @@ from tracker.bills import queries as bills
 from tracker.bills.routes import range_path
 from tracker.committees import queries as committee_queries
 from tracker.committees.routes import committee_path
+from tracker.dashboard import queries as dashboard
+from tracker.dashboard.filters import CHAMBERS
 from tracker.db import pool
 from tracker.display import LEGISLATURE_TZ
 from tracker.updates import posts
@@ -51,6 +53,8 @@ def _entries() -> Iterator[SitemapEntry]:
             update.meta.updated or update.meta.published,
         )
     with pool().connection() as conn:
+        status = dashboard.site_status(conn)
+        committees = dashboard.committees(conn, status.session) if status else []
         refs = bills.live_bills(conn)
         committee_index = [
             (s, rows)
@@ -60,6 +64,11 @@ def _entries() -> Iterator[SitemapEntry]:
         bill_index = [
             (s, bills.bill_ranges(conn, s)) for s in sorted({ref.session for ref in refs})
         ]
+    # The dashboard's view of each chamber and committee, at the URL it gives as canonical.
+    for letter in CHAMBERS:
+        in_chamber = [c["as_of"] for c in committees if c["committee_id"][0] == letter]
+        if in_chamber:
+            yield SitemapEntry(url_for("dashboard.index", committee=letter), _day(max(in_chamber)))
     for session, rows in committee_index:
         yield SitemapEntry(
             url_for("committees.index", session=session), _day(max(r["as_of"] for r in rows))

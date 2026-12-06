@@ -9,7 +9,6 @@ from flask import (
     Response,
     abort,
     make_response,
-    redirect,
     render_template,
     request,
     url_for,
@@ -17,19 +16,19 @@ from flask import (
 from pydantic import ValidationError
 
 from beacon_contract.v1 import ComplianceLabel
+from tracker.bills import queries as bill_queries
 from tracker.changes import queries as changes
 from tracker.changes.queries import ShownRelease
 from tracker.dashboard import figures, queries
 from tracker.dashboard.filters import CHAMBERS, PAGE_SIZE, SORT_TEXT, DashboardFilters
 from tracker.db import pool
 from tracker.display import LABEL_FILTER, LEGISLATURE_TZ
+from tracker.enums import WatchKind
 from tracker.updates import posts
+from tracker.watch.button import watch_button
 from tracker.web import page_etag, respond_cacheable, site_status
 
 bp = Blueprint("dashboard", __name__)
-
-# Links to the dashboard's old committee view were all written about this session's data.
-LEGACY_COMMITTEE_SESSION = 194
 
 
 STATUS_OPTIONS = [
@@ -74,25 +73,18 @@ def _hero_notices(
 def _selection(
     committee_rows: list[dict[str, Any]], filters: DashboardFilters
 ) -> dict[str, Any] | None:
-    """A stand-in committee row for the selected chamber, if any."""
-    if (chamber := filters.chamber) is None:
-        return None
-    rows = [c for c in committee_rows if c["committee_id"][0] == chamber]
-    if not rows:
-        return None
-    name = CHAMBERS[chamber]
-    return {
-        "committee_id": name,
-        "name": f"{name} committees",
-        "as_of": max(c["as_of"] for c in rows),
-    }
-
-
-def _moved(location: str) -> Response:
-    """A permanent redirect; an HTMX request is sent to load the new page whole."""
-    if request.headers.get("HX-Request"):
-        return Response(status=200, headers={"HX-Redirect": location})
-    return redirect(location, 301)
+    """The selected committee row, or a stand-in row for a selected chamber."""
+    if chamber := filters.chamber:
+        rows = [c for c in committee_rows if c["committee_id"][0] == chamber]
+        if not rows:
+            return None
+        name = CHAMBERS[chamber]
+        return {
+            "committee_id": name,
+            "name": f"{name} committees",
+            "as_of": max(c["as_of"] for c in rows),
+        }
+    return next((c for c in committee_rows if c["committee_id"] == filters.committee), None)
 
 
 @bp.get("/")
@@ -101,12 +93,6 @@ def index() -> Response:
         filters = DashboardFilters.from_args(request.args.to_dict())
     except ValidationError as exc:
         abort(400, description=_describe(exc))
-    if filters.committee_id:
-        target = url_for(
-            "committees.show", session=LEGACY_COMMITTEE_SESSION, committee_id=filters.committee_id
-        )
-        query = filters.model_copy(update={"committee": None}).query_string(after=filters.after)
-        return _moved(f"{target}?{query}" if query else target)
     status = site_status()
     if status is None:
         return make_response(render_template("empty.html"))
@@ -156,6 +142,12 @@ def index() -> Response:
                 "SELECT * FROM insights WHERE session = %s ORDER BY position", (session,)
             ).fetchall(),
             notices=_hero_notices(notice, update, featured),
+            owed_nothing=bill_queries.committee_owed_nothing(conn, session, filters.committee_id)
+            if filters.committee_id
+            else {},
+            committee_watch=watch_button(WatchKind.COMMITTEE, session, filters.committee_id)
+            if filters.committee_id
+            else None,
             chambers=[
                 (letter, name)
                 for letter, name in CHAMBERS.items()

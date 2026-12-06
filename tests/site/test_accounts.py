@@ -358,12 +358,12 @@ def test_email_preferences_are_saved_with_provenance(
 def test_signed_in_pages_are_private(
     client: FlaskClient, db: Connection, outbox: list[EmailMessage], published: None
 ):
-    anonymous = client.get("/committees/194/J19")
+    anonymous = client.get("/?committee=J19")
     assert anonymous.headers["Cache-Control"] == "public, max-age=60"
     assert "Sign In" in anonymous.get_data(as_text=True)
     make_user(db, "known@example.org", UserRole.USER)
     _sign_in(client, outbox, "known@example.org")
-    mine = client.get("/committees/194/J19", headers={"If-None-Match": anonymous.headers["ETag"]})
+    mine = client.get("/?committee=J19", headers={"If-None-Match": anonymous.headers["ETag"]})
     assert mine.status_code == 200
     assert mine.headers["Cache-Control"] == "private, no-cache" and "ETag" not in mine.headers
     html = mine.get_data(as_text=True)
@@ -372,9 +372,8 @@ def test_signed_in_pages_are_private(
     start = html.index('<form id="filter-form"')
     filter_form = html[start : html.index("</form>", start)]
     assert "<form" not in filter_form[1:] and 'id="share"' not in filter_form
-    assert 'hx-post="/watchlist/watch" hx-target="this"' in html
-    fragment = client.get("/committees/194/J19", headers={"HX-Request": "true"})
-    assert fragment.headers["Cache-Control"] == "private, no-cache"
+    fragment = client.get("/?committee=J19", headers={"HX-Request": "true"}).get_data(as_text=True)
+    assert 'hx-post="/watchlist/watch" hx-target="this"' in fragment
 
 
 def test_sign_in_is_unavailable_without_mail(app: Flask, client: FlaskClient):

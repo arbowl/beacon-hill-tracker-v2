@@ -44,17 +44,17 @@ def test_dashboard_full_page(client: FlaskClient, published: None):
 def test_keyset_pages_cover_every_segment_once(client: FlaskClient, published: None):
     for sort in ("severity", "bill", "due"):
         seen: list[str] = []
-        url = f"/committees/194/J19?sort={sort}"
+        url = f"/?committee=J19&sort={sort}"
         while url:
             html = _text(client, url, headers={"HX-Request": "true"})
             seen += _segment_ids(html.split('id="status-radios"')[0])
             match = re.search(r'href="\?([^"]*after=[^"]+)"[^>]*>Next', html)
-            url = "/committees/194/J19?" + unescape(match[1]) if match else ""
+            url = "/?" + unescape(match[1]) if match else ""
         assert len(seen) == len(set(seen)) == 791, sort
 
 
 def test_filters(client: FlaskClient, published: None, db: Connection):
-    html = _text(client, "/committees/194/J45?status=compliant")
+    html = _text(client, "/?status=compliant&committee=J45")
     assert "Showing 34 of 34" in html
     html = _text(client, "/?q=h.4319")
     assert "194/H4319:J45:unobserved" in html
@@ -71,7 +71,7 @@ def test_filters(client: FlaskClient, published: None, db: Connection):
 
 def test_chamber_filter(client: FlaskClient, published: None):
     html = _text(client, "/")
-    assert '<option value="J">Joint committees</option>' in html
+    assert '<option value="J">All Joint committees</option>' in html
     assert '<option value="H">' not in html, "chambers without data are not offered"
     joint = _text(client, "/?committee=J")
     assert "Showing 50 of 858" in joint
@@ -99,8 +99,10 @@ def test_invalid_filters_are_400(client: FlaskClient, published: None, query: st
 
 
 def test_htmx_fragment_swaps_out_of_band(client: FlaskClient, published: None):
-    response = client.get("/?q=&status=&committee=J&sort=severity", headers={"HX-Request": "true"})
-    assert response.headers["HX-Push-Url"] == "/?committee=J"
+    response = client.get(
+        "/?q=&status=&committee=J45&sort=severity", headers={"HX-Request": "true"}
+    )
+    assert response.headers["HX-Push-Url"] == "/?committee=J45"
     html = response.get_data(as_text=True)
     assert html.lstrip().startswith('<div id="results">')
     assert html.count('hx-swap-oob="true"') == 4
@@ -108,17 +110,17 @@ def test_htmx_fragment_swaps_out_of_band(client: FlaskClient, published: None):
 
 
 def test_etag_and_cache_headers(client: FlaskClient, app, published: None):
-    first = client.get("/?committee=J")
+    first = client.get("/?committee=J19")
     assert first.headers["Cache-Control"] == "public, max-age=60"
     assert "frame-ancestors 'none'" in first.headers["Content-Security-Policy"]
-    again = client.get("/?committee=J", headers={"If-None-Match": first.headers["ETag"]})
+    again = client.get("/?committee=J19", headers={"If-None-Match": first.headers["ETag"]})
     assert again.status_code == 304
     other = client.get(
-        "/?committee=J", headers={"If-None-Match": first.headers["ETag"], "HX-Request": "true"}
+        "/?committee=J19", headers={"If-None-Match": first.headers["ETag"], "HX-Request": "true"}
     )
     assert other.status_code == 200
     app.config["TRACKER_BUILD"] = "redeployed"
-    redeployed = client.get("/?committee=J", headers={"If-None-Match": first.headers["ETag"]})
+    redeployed = client.get("/?committee=J19", headers={"If-None-Match": first.headers["ETag"]})
     assert redeployed.status_code == 200, "a new build must not revalidate pages from the old one"
 
 
@@ -186,16 +188,17 @@ def test_link_preview_tags(client: FlaskClient, published: None, path: str, titl
     assert _meta(html, "name", "robots") is None
 
 
-def test_old_committee_links_move_to_the_194th_committee_page(client: FlaskClient, published: None):
-    response = client.get("/?committee=J19&status=non-compliant&sort=bill")
-    assert response.status_code == 301
-    assert response.location == "/committees/194/J19?status=non-compliant&sort=bill"
-    assert client.get("/?committee=J45").location == "/committees/194/J45"
-    hx = client.get("/?committee=J19", headers={"HX-Request": "true"})
-    assert hx.status_code == 200 and hx.headers["HX-Redirect"] == "/committees/194/J19"
+def test_committee_view_previews_its_committee(client: FlaskClient, published: None):
+    html = _text(client, "/?committee=J19&sort=bill")
+    assert _meta(html, "property", "og:url") == "http://localhost/committees/194/J19"
+    assert (_meta(html, "property", "og:image") or "").startswith(
+        "http://localhost/cards/committee/J19.png?v="
+    )
+    description = _meta(html, "name", "description") or ""
+    assert re.match(r"\d+\.\d% of [\d,]+ bill segments in the Joint Committee on ", description)
     chamber = _text(client, "/?committee=J")
-    assert _meta(chamber, "property", "og:url") == "http://localhost/"
-    assert _meta(chamber, "name", "description") == _meta(_text(client, "/"), "name", "description")
+    assert "bill segments in Joint committees" in (_meta(chamber, "name", "description") or "")
+    assert "/cards/committee/J.png?v=" in (_meta(chamber, "property", "og:image") or "")
 
 
 def test_cards(client: FlaskClient, published: None):
@@ -372,7 +375,7 @@ def test_referral_owing_nothing_shows_without_a_status(
     assert "No applicable requirements" in html
     assert "Nothing is owed yet. A vote record will be due once the committee reports." in html
     assert "has no status" in html
-    assert "1 more referral to this committee owes nothing" in _text(client, "/committees/194/J45")
+    assert "1 more referral to this committee owes nothing" in _text(client, "/?committee=J45")
 
     rebuilt = dumps.bundle(db, run_id, "J45")
     (item,) = rebuilt.no_requirements
@@ -397,7 +400,7 @@ def test_carried_bill_points_to_the_document_checked(
     assert f'href="/bills/194/{carrier}"' in html
     assert "which is checked instead" in html
     assert "as part of a study order or new draft checked instead" in _text(
-        client, "/committees/194/J45"
+        client, "/?committee=J45"
     )
 
     (rebuilt,) = dumps.bundle(db, run_id, "J45").no_requirements
@@ -415,7 +418,7 @@ def test_record_gap_shows_its_note(client: FlaskClient, pusher: Pusher, db: Conn
     assert "Came before the committee" in html
     assert "does not show how this bill came before the committee" in html
     assert note in html
-    assert "where the legislative record does not show" in _text(client, "/committees/194/J45")
+    assert "where the legislative record does not show" in _text(client, "/?committee=J45")
 
     (rebuilt,) = dumps.bundle(db, run_id, "J45").no_requirements
     assert (rebuilt.reason.value, rebuilt.note) == ("record_incomplete", note)
