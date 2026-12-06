@@ -19,6 +19,7 @@ from tracker.dashboard.routes import bp as dashboard_bp
 from tracker.db import init_pool, pool
 from tracker.embed.routes import bp as embed_bp
 from tracker.ingest.routes import bp as ingest_bp
+from tracker.legacy.routes import bp as legacy_bp
 from tracker.mail.routes import bp as email_bp
 from tracker.pages import coverage
 from tracker.pages.routes import bp as pages_bp
@@ -71,6 +72,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         embed_bp,
         cards_bp,
         seo_bp,
+        legacy_bp,
     )
     for blueprint in blueprints:
         app.register_blueprint(blueprint)
