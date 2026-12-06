@@ -13,8 +13,10 @@
       <h2>Your snippet</h2>
       {% if error %}<div class="form-errors" role="alert">{{ error }}</div>{% endif %}
       {% if snippet_src %}
-      <div class="snippet" id="embed-code">&lt;iframe src="{{ snippet_src }}" width="{{ width }}" height="{{ height }}" title="Beacon Hill Compliance Tracker" loading="lazy" style="border:0;max-width:100%"&gt;&lt;/iframe&gt;</div>
+      <div class="snippet" id="embed-code">&lt;iframe src="{{ snippet_src }}" width="{{ width }}" height="{{ height }}" title="Beacon Hill Compliance Tracker" loading="lazy" style="border:0;max-width:100%"&gt;&lt;/iframe&gt;
+&lt;p&gt;&lt;a href="{{ credit_href }}"&gt;{{ credit_text }}&lt;/a&gt;&lt;/p&gt;</div>
       <button class="btn small" type="button" data-copy="embed-code">Copy</button>
+      <p class="muted snippet-note">The link under the widget lets readers open the full record, and works where frames are blocked.</p>
       <h2 class="preview-head">Preview</h2>
       <iframe class="embed-preview" src="{{ src }}" width="{{ width }}" height="{{ height }}" title="Widget preview"></iframe>
       {% else %}

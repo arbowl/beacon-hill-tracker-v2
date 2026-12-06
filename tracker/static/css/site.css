@@ -466,3 +466,4 @@ textarea.input { resize: vertical; font-family: var(--font-ui); }
 .due-list { list-style: none; padding: 0; margin: 12px 0 0; font-size: 15px; }
 .due-list li { display: grid; grid-template-columns: 16ch 8ch 1fr; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--c-rule); }
 .due-list time { color: var(--c-muted); font-variant-numeric: tabular-nums; }
+.snippet-note { font-size: 13px; margin: 8px 0 0; }

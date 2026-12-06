@@ -93,3 +93,37 @@ def test_builder_aggregates(client: FlaskClient, published: None):
     html = unescape(client.get("/embed?kind=all&theme=dark").get_data(as_text=True))
     assert '<iframe src="http://localhost/embed/all?theme=dark"' in html
     assert "could not be read" in client.get("/embed?kind=chamber&chamber=Q").get_data(as_text=True)
+
+
+def _credit(client: FlaskClient, url: str) -> tuple[str, str]:
+    """The plain link a builder snippet carries after its iframe."""
+    html = client.get(url).get_data(as_text=True)
+    snippet = re.search(r'<div class="snippet" id="embed-code">(.*?)</div>', html, re.S)
+    assert snippet is not None
+    text = unescape(snippet.group(1))
+    assert text.index("</iframe>") < text.index("<p><a href=")
+    link = re.search(r'<p><a href="([^"]+)">([^<]+)</a></p>', text)
+    assert link is not None
+    return link.group(1), link.group(2)
+
+
+def test_snippets_credit_the_page_they_show(client: FlaskClient, published: None, db: Connection):
+    name = db.execute("SELECT name FROM committees WHERE committee_id = 'J19'").fetchone()["name"]
+    assert _credit(client, "/embed?kind=committee&committee=J19") == (
+        "http://localhost/committees/194/J19",
+        f"{name} on the Beacon Hill Compliance Tracker",
+    )
+    assert _credit(client, "/embed?kind=bill&bill=h.10") == (
+        "http://localhost/bills/194/H10",
+        "H10 on the Beacon Hill Compliance Tracker",
+    )
+    assert _credit(client, "/embed?kind=chamber&chamber=J") == (
+        "http://localhost/?committee=J",
+        "Joint committees on the Beacon Hill Compliance Tracker",
+    )
+    assert _credit(client, "/embed?kind=all") == (
+        "http://localhost/",
+        "Beacon Hill Compliance Tracker",
+    )
+    for href in ("/committees/194/J19", "/bills/194/H10", "/?committee=J"):
+        assert client.get(href).status_code == 200, href

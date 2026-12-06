@@ -17,6 +17,7 @@ from tracker.committees.routes import committee_path
 from tracker.dashboard import queries
 from tracker.dashboard.filters import CHAMBERS, normalize_bill_id
 from tracker.db import pool
+from tracker.seo.structured import SITE_NAME
 from tracker.web import content_security_policy, site_status, site_url
 
 bp = Blueprint("embed", __name__, url_prefix="/embed")
@@ -195,6 +196,14 @@ def bill(session: int, bill_id: str) -> Response:
     )
 
 
+@dataclass(frozen=True)
+class Credit:
+    """The page a snippet's plain link points to, and the link's text."""
+
+    path: str
+    text: str
+
+
 @bp.get("")
 def builder() -> str:
     """Pick what to show, a theme, and a size; shows the snippet and a live preview."""
@@ -209,23 +218,37 @@ def builder() -> str:
         error = None
     with pool().connection() as conn:
         committees = queries.committees(conn, status.session) if status else []
-    src = None
+    src = credit = None
     if status is not None:
         if choice.kind == EmbedKind.COMMITTEE:
             committee_id = choice.committee or (
                 committees[0]["committee_id"] if committees else None
             )
+            name = next((c["name"] for c in committees if c["committee_id"] == committee_id), None)
             if committee_id:
                 src = url_for("embed.committee", committee_id=committee_id, theme=choice.theme)
+                credit = Credit(
+                    committee_path(committee_id, status.session),
+                    f"{name or committee_id} on the {SITE_NAME}",
+                )
         elif choice.kind == EmbedKind.CHAMBER:
             src = url_for("embed.chamber", letter=choice.chamber, theme=choice.theme)
+            credit = Credit(
+                url_for("dashboard.index", committee=choice.chamber),
+                f"{CHAMBERS[choice.chamber]} committees on the {SITE_NAME}",
+            )
         elif choice.kind == EmbedKind.ALL:
             src = url_for("embed.all_committees", theme=choice.theme)
+            credit = Credit(url_for("dashboard.index"), SITE_NAME)
         else:
             bill_id = normalize_bill_id(choice.bill)
             if bill_id:
                 src = url_for(
                     "embed.bill", session=status.session, bill_id=bill_id, theme=choice.theme
+                )
+                credit = Credit(
+                    url_for("bills.bill", session=status.session, bill_id=bill_id),
+                    f"{bill_id} on the {SITE_NAME}",
                 )
             elif choice.bill:
                 error = f"{choice.bill} is not a bill number, such as H10."
@@ -239,6 +262,8 @@ def builder() -> str:
         themes=list(Theme),
         src=src,
         snippet_src=site_url(src) if src else None,
+        credit_href=site_url(credit.path) if credit else None,
+        credit_text=credit.text if credit else None,
         width=width,
         height=height,
         error=error,
