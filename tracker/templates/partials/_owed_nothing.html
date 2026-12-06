@@ -3,7 +3,7 @@
   <div class="seg-main">
     <span class="seg-id">{{ row.committee_id }}</span>
     <div>
-      <h3 class="seg-title">{{ row.committee_name }}</h3>
+      <h3 class="seg-title">{% if row.committee_has_page %}<a href="{{ committee_path(row.committee_id) }}">{{ row.committee_name }}</a>{% else %}{{ row.committee_name }}{% endif %}</h3>
       {% if row.carried_by %}
       <p class="seg-meta">Came before the committee {{ row.referred_on | day }}</p>
       <p class="seg-note">It came before the committee only as part of <a class="mono" href="{{ url_for('bills.bill', session=session, bill_id=row.carried_by) }}">{{ row.carried_by }}</a>, a study order or new draft, which is checked instead.</p>

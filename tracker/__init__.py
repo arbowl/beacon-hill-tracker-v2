@@ -14,6 +14,7 @@ from tracker.cards.routes import card_url
 from tracker.changes.routes import bp as changes_bp
 from tracker.config import Settings
 from tracker.dashboard.routes import bp as dashboard_bp
+from tracker.dashboard.routes import committee_path
 from tracker.db import init_pool, pool
 from tracker.embed.routes import bp as embed_bp
 from tracker.ingest.routes import bp as ingest_bp
@@ -72,6 +73,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     web.register(app)
     app.add_template_global(csrf.token, "csrf_token")
     app.add_template_global(card_url)
+    app.add_template_global(committee_path)
     app.add_template_global(structured, "ld")
     cli.register(app)
 

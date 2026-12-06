@@ -329,19 +329,19 @@ def test_hr27_lists_every_row_of_the_dataset(client: FlaskClient):
         assert client.get(asset).status_code == 200, asset
 
 
-def _with_owed_nothing() -> dict:
+def _with_owed_nothing(bill_id: str = "H9999") -> dict:
     bundle = bundle_dict("J45")
     bundle["bills"].append(
         {
-            "bill_id": "H9999",
+            "bill_id": bill_id,
             "title": "An Act owing nothing",
-            "url": "https://malegislature.gov/Bills/194/H9999",
+            "url": f"https://malegislature.gov/Bills/194/{bill_id}",
         }
     )
     bundle["no_requirements"] = [
         {
-            "tenure_id": "194/H9999:J45:2025-03-01",
-            "bill_id": "H9999",
+            "tenure_id": f"194/{bill_id}:J45:2025-03-01",
+            "bill_id": bill_id,
             "committee_id": "J45",
             "referred_on": "2025-03-01",
             "reason": "none_yet",
@@ -412,3 +412,72 @@ def test_record_gap_shows_its_note(client: FlaskClient, pusher: Pusher, db: Conn
 
     (rebuilt,) = dumps.bundle(db, run_id, "J45").no_requirements
     assert (rebuilt.reason.value, rebuilt.note) == ("record_incomplete", note)
+
+
+def test_committee_names_link_to_committee_pages(client: FlaskClient, pusher: Pusher):
+    without_page = _with_owed_nothing()
+    without_page["tenures"] = []
+    without_page["bills"] = [b for b in without_page["bills"] if b["bill_id"] == "H9999"]
+    pusher.push({"J19": bundle_dict("J19"), "J45": without_page})
+    bill_id = bundle_dict("J19")["tenures"][0]["bill_id"]
+    assert '<a href="/?committee=J19">' in _text(client, f"/bills/194/{bill_id}")
+    html = _text(client, "/bills/194/H9999")
+    assert "No applicable requirements" in html and "?committee=J45" not in html
+
+    pusher.push({"J45": _with_owed_nothing()})
+    assert '<a href="/?committee=J45">' in _text(client, "/bills/194/H9999")
+
+
+def test_bill_index_lists_every_bill_once(client: FlaskClient, pusher: Pusher):
+    owed = _with_owed_nothing()
+    pusher.push({"J19": bundle_dict("J19"), "J45": owed})
+    expected = {
+        t["bill_id"]
+        for b in (bundle_dict("J19"), owed)
+        for t in [*b["tenures"], *b.get("no_requirements", [])]
+    }
+    ranges = re.findall(
+        r'<a class="mono" href="(/bills/194/(?:house|senate)/(\d+)-(\d+))">',
+        _text(client, "/bills/194"),
+    )
+    assert ranges
+    seen: list[str] = []
+    for path, start, end in ranges:
+        assert int(start) % 500 == 1 and int(end) == int(start) + 499, path
+        bills = re.findall(r'<a class="mono" href="/bills/194/([HS]\d+)">', _text(client, path))
+        assert bills and all(int(start) <= int(b[1:]) <= int(end) for b in bills), path
+        seen += bills
+    assert len(seen) == len(set(seen)) and set(seen) == expected
+    crumbs = re.search(r'<p class="crumbs">.*?</p>', _text(client, "/bills/194/H9999"))
+    assert crumbs is not None and 'href="/bills/194">194th session bills</a>' in crumbs.group(0)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/bills/193",
+        "/bills/194/house/2-501",
+        "/bills/194/house/1-499",
+        "/bills/194/house/99501-100000",
+        "/bills/194/joint/1-500",
+    ],
+)
+def test_bill_index_refuses_other_ranges(client: FlaskClient, published: None, path: str):
+    _text(client, path, status=404)
+
+
+def test_hr27_links_tracked_bills_to_their_pages(client: FlaskClient, pusher: Pusher):
+    pusher.push({"J45": bundle_dict("J45")})
+    tracked = {t["bill_id"] for t in bundle_dict("J45")["tenures"]}
+    rows = re.findall(
+        r'<tr data-bill="(H\d+)" data-title="[^"]*" data-order="(H\d+)"(.*?)</tr>',
+        _text(client, "/reports/hr27"),
+        re.S,
+    )
+    assert "H114" in tracked and any(bill in tracked for bill, _, _ in rows)
+    for bill, order, row in rows:
+        for bill_id in (bill, order):
+            official = f'href="https://malegislature.gov/Bills/194/{bill_id}"'
+            assert official in row, bill_id
+            assert (f'href="/bills/194/{bill_id}"' in row) == (bill_id in tracked), bill_id
+        assert row.count("(source)") == len({bill, order} & tracked), bill

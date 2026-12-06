@@ -32,6 +32,7 @@ from pydantic import (
 )
 
 from tracker import csrf
+from tracker.bills.queries import bill_ids_with_pages
 from tracker.config import Settings
 from tracker.db import pool
 from tracker.display import clause_long
@@ -110,6 +111,7 @@ def timeline_document() -> Response:
     return redirect(url_for("pages.timeline"), 301)
 
 
+HR27_SESSION = 194
 HR27_COMPILED = date(2026, 12, 3)
 HR27_CSV = f"hr27-list_{HR27_COMPILED.isoformat()}.csv"
 STUDY_ORDER_TEXT = re.compile(r"^Accompanied a study order, see (H\d+) \(under House Rule 27\)$")
@@ -144,9 +146,13 @@ def _hr27_rows() -> tuple[Hr27Row, ...]:
 @bp.get("/reports/hr27")
 def hr27() -> str:
     rows = _hr27_rows()
+    with pool().connection() as conn:
+        tracked = bill_ids_with_pages(conn, HR27_SESSION)
     return render_template(
         "pages/reports/hr27.html",
         rows=rows,
+        session=HR27_SESSION,
+        tracked=tracked,
         csv_name=HR27_CSV,
         compiled=HR27_COMPILED,
         first_day=min(r.day for r in rows),

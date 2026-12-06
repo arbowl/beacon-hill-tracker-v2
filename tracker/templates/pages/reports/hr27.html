@@ -8,6 +8,7 @@
 {{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('House Rule 27 study orders', url_for('pages.hr27')))) }}
 {% endblock %}
 {% block main %}
+{% macro bill_cell(bill_id, official) %}{% if bill_id in tracked %}<a class="mono" href="{{ url_for('bills.bill', session=session, bill_id=bill_id) }}">{{ bill_id }}</a> <a class="source" href="{{ official }}" rel="noopener" aria-label="{{ bill_id }} on malegislature.gov">(source)</a>{% else %}<a class="mono" href="{{ official }}" rel="noopener">{{ bill_id }}</a>{% endif %}{% endmacro %}
 <div class="hr27">
 <header class="page-head">
   <p class="kicker">Dataset &middot; 194th General Court</p>
@@ -40,9 +41,9 @@
   </tr></thead>
   <tbody>
   {% for r in rows %}<tr data-bill="{{ r.bill }}" data-title="{{ r.title }}" data-order="{{ r.study_order }}" data-day="{{ r.day | day }}" data-chamber="{{ r.chamber }}" data-count="{{ r.count }}" data-text="{{ r.text }}" data-link="{{ r.link }}">
-    <td><a class="mono" href="{{ r.link }}" rel="noopener">{{ r.bill }}</a></td>
+    <td>{{ bill_cell(r.bill, r.link) }}</td>
     <td class="title">{{ r.title }}</td>
-    <td><a class="mono" href="https://malegislature.gov/Bills/194/{{ r.study_order }}" rel="noopener">{{ r.study_order }}</a></td>
+    <td>{{ bill_cell(r.study_order, 'https://malegislature.gov/Bills/%d/%s' % (session, r.study_order)) }}</td>
     <td class="day">{{ r.day | day }}</td>
   </tr>{% endfor %}
   </tbody>

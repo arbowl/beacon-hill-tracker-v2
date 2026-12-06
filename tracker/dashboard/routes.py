@@ -33,6 +33,12 @@ from tracker.web import site_status
 
 bp = Blueprint("dashboard", __name__)
 
+
+def committee_path(committee_id: str) -> str:
+    """Path of the page for a committee, or for a chamber's committees by its letter."""
+    return url_for("dashboard.index", committee=committee_id)
+
+
 STATUS_OPTIONS = [
     (LABEL_FILTER[label], label)
     for label in (

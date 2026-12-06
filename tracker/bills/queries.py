@@ -118,6 +118,71 @@ def live_bills(conn: Connection) -> list[BillRef]:
     return [BillRef(r["session"], r["bill_id"], r["as_of"]) for r in rows]
 
 
+RANGE_SIZE = 500
+
+# One row per live segment or owed-nothing referral of a session's bills; each bill has a page.
+_SESSION_BILLS = """
+SELECT bill_id, bill_num, title FROM current_tenures WHERE session = %(session)s
+UNION ALL
+SELECT n.bill_id, substring(n.bill_id FROM 2)::int, b.title
+FROM committee_current cc
+JOIN no_requirement_tenures n ON n.run_id = cc.run_id AND n.committee_id = cc.committee_id
+JOIN run_bills b ON b.run_id = n.run_id AND b.committee_id = n.committee_id
+                AND b.bill_id = n.bill_id
+WHERE cc.session = %(session)s
+"""
+
+
+@dataclass(frozen=True)
+class BillRange:
+    """A block of RANGE_SIZE bill numbers in one chamber, as listed on one index page."""
+
+    prefix: str
+    start: int
+    count: int
+
+    @property
+    def end(self) -> int:
+        return self.start + RANGE_SIZE - 1
+
+    @property
+    def label(self) -> str:
+        return f"{self.prefix}{self.start}-{self.prefix}{self.end}"
+
+
+def range_start(bill_num: int) -> int:
+    """First number of the range holding bill_num."""
+    return (bill_num - 1) // RANGE_SIZE * RANGE_SIZE + 1
+
+
+def bill_ranges(conn: Connection, session: int) -> list[BillRange]:
+    """Ranges holding at least one bill with a page, House first, in number order."""
+    rows = conn.execute(
+        "SELECT left(bill_id, 1) AS prefix, (bill_num - 1) / %(size)s * %(size)s + 1 AS start,"
+        f" count(DISTINCT bill_id) AS n FROM ({_SESSION_BILLS}) b"
+        " GROUP BY 1, 2 ORDER BY 1, 2",
+        {"session": session, "size": RANGE_SIZE},
+    ).fetchall()
+    return [BillRange(r["prefix"], r["start"], r["n"]) for r in rows]
+
+
+def bills_in_range(conn: Connection, session: int, prefix: str, start: int) -> list[dict[str, Any]]:
+    """Bills with a page numbered start to start + RANGE_SIZE - 1, by number, with a title."""
+    return conn.execute(
+        f"SELECT bill_id, max(title) AS title FROM ({_SESSION_BILLS}) b"
+        " WHERE left(bill_id, 1) = %(prefix)s AND bill_num BETWEEN %(start)s AND %(end)s"
+        " GROUP BY bill_id ORDER BY min(bill_num)",
+        {"session": session, "prefix": prefix, "start": start, "end": start + RANGE_SIZE - 1},
+    ).fetchall()
+
+
+def bill_ids_with_pages(conn: Connection, session: int) -> frozenset[str]:
+    rows = conn.execute(
+        f"SELECT DISTINCT bill_id FROM ({_SESSION_BILLS}) b", {"session": session}
+    ).fetchall()
+    return frozenset(r["bill_id"] for r in rows)
+
+
 def bill_segments(conn: Connection, session: int, bill_id: str) -> list[dict[str, Any]]:
     return conn.execute(
         "SELECT * FROM current_tenures WHERE session = %s AND bill_id = %s"
@@ -130,6 +195,8 @@ def bill_owed_nothing(conn: Connection, session: int, bill_id: str) -> list[dict
     """Live referrals of the bill that owed nothing; they have no label."""
     return conn.execute(
         "SELECT n.tenure_id, n.committee_id, rc.name AS committee_name, n.referred_on,"
+        " EXISTS (SELECT 1 FROM current_tenures t WHERE t.session = cc.session"
+        "   AND t.committee_id = n.committee_id) AS committee_has_page,"
         " n.reason, n.awaiting, n.carried_by, n.note, b.title, b.url AS bill_url"
         " FROM committee_current cc"
         " JOIN run_committees rc ON rc.run_id = cc.run_id AND rc.committee_id = cc.committee_id"

@@ -57,12 +57,13 @@
 
 <footer class="site-footer">
   <div class="container">
+    {% set status = site_status() %}
     <nav aria-label="Footer">
       {% for endpoint, text in [('pages.about', 'About'), ('pages.methodology', 'Methodology'), ('pages.press', 'Press'), ('updates.index', 'Updates'), ('changes.index', 'Changes'), ('pages.contact', 'Contact'), ('pages.privacy', 'Privacy'), ('pages.terms', 'Terms')] %}
       <a href="{{ url_for(endpoint) }}">{{ text }}</a>
       {% endfor %}
+      {% if status %}<a href="{{ url_for('bills.index', session=status.session) }}">Bills</a>{% endif %}
     </nav>
-    {% set status = site_status() %}
     {% if status %}
     <span>Data as of {{ status.as_of | moment }} &middot; <a href="{{ url_for('changes.index') }}">Ruleset {{ status.rulesets | join(', ') }}</a></span>
     {% endif %}

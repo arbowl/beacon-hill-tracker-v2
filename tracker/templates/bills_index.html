@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Bills in the {{ session | ordinal }} General Court | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}Every Massachusetts House and Senate bill in the {{ session | ordinal }} General Court with a Tracker record, {{ total | number }} in all, listed by bill number with links to each bill's committee record under the joint rules.{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), (session | ordinal ~ ' session bills', url_for('bills.index', session=session)))) }}{% endblock %}
+{% block main %}
+<p class="crumbs"><a href="{{ url_for('dashboard.index') }}">Dashboard</a> <span class="muted">/ {{ session | ordinal }} session bills</span></p>
+<header class="page-head">
+  <p class="kicker">{{ session | ordinal }} General Court</p>
+  <h1>Bills in the {{ session | ordinal }} General Court</h1>
+  <p class="dek">{{ total | number }} bills have a record on the Tracker, listed by number in blocks of {{ range_size }}. Each bill's page shows what the public record shows in every committee it was referred to.</p>
+</header>
+{% for name, ranges in chambers %}
+<section class="section flush">
+  <div class="list-head"><h2>{{ name }} bills</h2><span class="meta">{{ ranges | sum(attribute='count') | number }} bills</span></div>
+  <ul class="range-list">
+    {% for r in ranges %}
+    <li><a class="mono" href="{{ range_path(session, r) }}">{{ r.label }}</a> <span class="muted">{{ r.count | number }} bill{{ 's' if r.count != 1 }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endfor %}
+{% endblock %}

@@ -1,4 +1,4 @@
-"""Bill permalink and lazily loaded audit trails."""
+"""Bill permalinks, lazily loaded audit trails, and the index of a session's bills."""
 
 from typing import Any
 
@@ -7,13 +7,16 @@ from werkzeug.wrappers import Response
 
 from beacon_contract.v1 import ComplianceLabel
 from tracker.bills import queries
-from tracker.dashboard.filters import normalize_bill_id
+from tracker.dashboard.filters import CHAMBERS, normalize_bill_id
 from tracker.db import pool
 from tracker.enums import WatchKind
 from tracker.watch.button import watch_button
 from tracker.web import site_status
 
 bp = Blueprint("bills", __name__, url_prefix="/bills")
+
+BILL_CHAMBERS = ("H", "S")
+_PREFIX_BY_SLUG = {CHAMBERS[p].lower(): p for p in BILL_CHAMBERS}
 
 _OUTCOME = {
     ComplianceLabel.COMPLIANT: "no violation was detected",
@@ -87,3 +90,53 @@ def audit(session: int, bill_id: str) -> str:
     if result is None:
         abort(404)
     return render_template("partials/_audit.html", audit=result)
+
+
+def range_path(session: int, bill_range: queries.BillRange) -> str:
+    return url_for(
+        "bills.bill_range",
+        session=session,
+        chamber=CHAMBERS[bill_range.prefix].lower(),
+        start=bill_range.start,
+        end=bill_range.end,
+    )
+
+
+@bp.get("/<int:session>")
+def index(session: int) -> str:
+    with pool().connection() as conn:
+        ranges = queries.bill_ranges(conn, session)
+    if not ranges:
+        abort(404)
+    chambers = [(CHAMBERS[p], [r for r in ranges if r.prefix == p]) for p in BILL_CHAMBERS]
+    return render_template(
+        "bills_index.html",
+        session=session,
+        chambers=[(name, rs) for name, rs in chambers if rs],
+        total=sum(r.count for r in ranges),
+        range_size=queries.RANGE_SIZE,
+        range_path=range_path,
+    )
+
+
+@bp.get("/<int:session>/<any(house, senate):chamber>/<int:start>-<int:end>")
+def bill_range(session: int, chamber: str, start: int, end: int) -> str:
+    prefix = _PREFIX_BY_SLUG[chamber]
+    if start != queries.range_start(start) or end != start + queries.RANGE_SIZE - 1:
+        abort(404)
+    with pool().connection() as conn:
+        ranges = [r for r in queries.bill_ranges(conn, session) if r.prefix == prefix]
+        rows = queries.bills_in_range(conn, session, prefix, start)
+    if not rows:
+        abort(404)
+    n = next(i for i, r in enumerate(ranges) if r.start == start)
+    return render_template(
+        "bills_range.html",
+        session=session,
+        chamber=CHAMBERS[prefix],
+        current=ranges[n],
+        previous=ranges[n - 1] if n > 0 else None,
+        following=ranges[n + 1] if n + 1 < len(ranges) else None,
+        rows=rows,
+        range_path=range_path,
+    )

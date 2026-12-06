@@ -12,6 +12,7 @@ from tests.conftest import Pusher, bundle_dict
 from tracker.updates import posts
 
 _NS = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+_BILL_PAGE = re.compile(r"/bills/\d+/[HS]\d+$")
 
 
 def _sitemap(client: FlaskClient) -> dict[str, str | None]:
@@ -77,7 +78,7 @@ def test_sitemap_lists_each_bill_page_once(client: FlaskClient, pusher: Pusher):
         for t in [*b["tenures"], *b.get("no_requirements", [])]
     }
     assert "http://localhost/bills/194/H9999" in expected
-    assert {u for u in _sitemap(client) if "/bills/" in u} == expected
+    assert {u for u in _sitemap(client) if _BILL_PAGE.search(u)} == expected
 
 
 def test_sitemap_dates_updates(client: FlaskClient, app: Flask):
@@ -100,7 +101,7 @@ def test_sitemap_lists_committee_and_chamber_views_with_dates(client: FlaskClien
         "http://localhost/?committee=J19",
         "http://localhost/?committee=J45",
     }
-    dated = {u: d for u, d in found.items() if "/bills/" in u or "?committee=" in u}
+    dated = {u: d for u, d in found.items() if _BILL_PAGE.search(u) or "?committee=" in u}
     assert dated and all(d and date.fromisoformat(d) for d in dated.values())
 
 
@@ -181,6 +182,7 @@ def test_bill_page_has_breadcrumbs(client: FlaskClient, pusher: Pusher):
     html = client.get(f"/bills/194/{bill_id}").get_data(as_text=True)
     assert _crumbs(html) == [
         ("Dashboard", "http://localhost/"),
+        ("194th session bills", "http://localhost/bills/194"),
         (bill_id, f"http://localhost/bills/194/{bill_id}"),
     ]
 
@@ -220,3 +222,14 @@ def test_hr27_report_is_a_dataset_with_its_csv(client: FlaskClient):
     csv = client.get(download["contentUrl"].removeprefix("http://localhost"))
     assert csv.status_code == 200 and csv.mimetype == "text/csv"
     assert _crumbs(html)[-1] == ("House Rule 27 study orders", "http://localhost/reports/hr27")
+
+
+def test_sitemap_lists_the_bill_index(client: FlaskClient, pusher: Pusher):
+    pusher.push({"J19": bundle_dict("J19")})
+    found = _sitemap(client)
+    index = [u for u in found if "/bills/" in u and not _BILL_PAGE.search(u)]
+    assert "http://localhost/bills/194" in index and len(index) > 1
+    for url in index:
+        html = client.get(url.removeprefix("http://localhost")).get_data(as_text=True)
+        assert f'<link rel="canonical" href="{url}">' in html, url
+        assert _crumbs(html)[-1][1] == url

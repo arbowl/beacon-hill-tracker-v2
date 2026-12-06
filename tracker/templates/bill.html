@@ -3,9 +3,9 @@
 {% block description %}{{ summary }}{% endblock %}
 {% block og_image %}{{ card_url('cards.bill', session=session, bill_id=bill_id) }}{% endblock %}
 {% block og_image_alt %}{{ bill_id }}: {{ summary }}{% endblock %}
-{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), (bill_id, url_for('bills.bill', session=session, bill_id=bill_id)))) }}{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), (session | ordinal ~ ' session bills', url_for('bills.index', session=session)), (bill_id, url_for('bills.bill', session=session, bill_id=bill_id)))) }}{% endblock %}
 {% block main %}
-<p class="crumbs"><a href="{{ url_for('dashboard.index') }}">Dashboard</a> <span class="muted">/ Bills / {{ bill_id }}</span></p>
+<p class="crumbs"><a href="{{ url_for('dashboard.index') }}">Dashboard</a> / <a href="{{ url_for('bills.index', session=session) }}">{{ session | ordinal }} session bills</a> <span class="muted">/ {{ bill_id }}</span></p>
 <section class="bill-head">
   <span class="bill-id">{{ bill_id }} &middot; {{ session | ordinal }} General Court &middot; Filed in the {{ 'House' if bill_id.startswith('H') else 'Senate' }}</span>
   <h1>{{ title or bill_id }}</h1>

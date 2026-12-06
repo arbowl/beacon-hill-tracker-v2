@@ -8,8 +8,10 @@ from xml.etree import ElementTree
 from flask import Blueprint, Response, url_for
 
 from tracker.bills import queries as bills
+from tracker.bills.routes import range_path
 from tracker.dashboard import queries as dashboard
 from tracker.dashboard.filters import CHAMBERS
+from tracker.dashboard.routes import committee_path
 from tracker.db import pool
 from tracker.display import LEGISLATURE_TZ
 from tracker.updates import posts
@@ -54,19 +56,24 @@ def _entries() -> Iterator[SitemapEntry]:
         status = dashboard.site_status(conn)
         committees = dashboard.committees(conn, status.session) if status else []
         refs = bills.live_bills(conn)
+        bill_index = [
+            (s, bills.bill_ranges(conn, s)) for s in sorted({ref.session for ref in refs})
+        ]
     # The dashboard's view of each chamber and committee, at the URL it gives as canonical.
     for letter in CHAMBERS:
         in_chamber = [c["as_of"] for c in committees if c["committee_id"][0] == letter]
         if in_chamber:
-            yield SitemapEntry(url_for("dashboard.index", committee=letter), _day(max(in_chamber)))
+            yield SitemapEntry(committee_path(letter), _day(max(in_chamber)))
     for c in committees:
-        yield SitemapEntry(
-            url_for("dashboard.index", committee=c["committee_id"]), _day(c["as_of"])
-        )
+        yield SitemapEntry(committee_path(c["committee_id"]), _day(c["as_of"]))
     for ref in refs:
         yield SitemapEntry(
             url_for("bills.bill", session=ref.session, bill_id=ref.bill_id), _day(ref.as_of)
         )
+    for session, ranges in bill_index:
+        yield SitemapEntry(url_for("bills.index", session=session))
+        for r in ranges:
+            yield SitemapEntry(range_path(session, r))
 
 
 def _public(response: Response) -> Response:

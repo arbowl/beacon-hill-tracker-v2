@@ -14,7 +14,7 @@
     <tbody>
       {% for c in rows %}
       <tr>
-        <td><a href="{{ url_for('dashboard.index', committee=c.committee_id) }}">{{ c.name }}</a> <span class="muted mono">{{ c.committee_id }}</span></td>
+        <td><a href="{{ committee_path(c.committee_id) }}">{{ c.name }}</a> <span class="muted mono">{{ c.committee_id }}</span></td>
         <td class="num">{{ c.total | number }}</td>
         <td class="num">{{ c.compliant | number }}</td>
         <td class="num">{{ c.provisional | number }}</td>

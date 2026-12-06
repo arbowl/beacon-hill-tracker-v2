@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ chamber }} Bills {{ current.label }}, {{ session | ordinal }} General Court | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}Massachusetts {{ chamber }} bills numbered {{ current.start | number }} to {{ current.end | number }} in the {{ session | ordinal }} General Court with a Tracker record, each linked to its committee record under the joint rules.{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), (session | ordinal ~ ' session bills', url_for('bills.index', session=session)), (current.label, range_path(session, current)))) }}{% endblock %}
+{% block main %}
+<p class="crumbs"><a href="{{ url_for('dashboard.index') }}">Dashboard</a> / <a href="{{ url_for('bills.index', session=session) }}">{{ session | ordinal }} session bills</a> <span class="muted">/ {{ current.label }}</span></p>
+<header class="page-head">
+  <p class="kicker">{{ session | ordinal }} General Court</p>
+  <h1>{{ chamber }} bills {{ current.label }}</h1>
+  <p class="dek">{{ rows | length | number }} {{ chamber }} bill{{ 's' if rows | length != 1 }} numbered {{ current.start | number }} to {{ current.end | number }} {{ 'have' if rows | length != 1 else 'has' }} a record on the Tracker. Numbers without one are not listed.</p>
+</header>
+<ul class="bill-index">
+  {% for b in rows %}
+  <li><a class="mono" href="{{ url_for('bills.bill', session=session, bill_id=b.bill_id) }}">{{ b.bill_id }}</a><span>{{ b.title or '' }}</span></li>
+  {% endfor %}
+</ul>
+<nav class="pager" aria-label="Bill ranges">
+  {% if previous %}<a class="btn small" href="{{ range_path(session, previous) }}">{{ previous.label }}</a>{% else %}<span></span>{% endif %}
+  {% if following %}<a class="btn small" href="{{ range_path(session, following) }}">{{ following.label }}</a>{% endif %}
+</nav>
+{% endblock %}

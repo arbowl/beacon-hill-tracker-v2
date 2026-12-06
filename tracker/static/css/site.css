@@ -453,3 +453,7 @@ textarea.input { resize: vertical; font-family: var(--font-ui); }
   .flow ol > li:last-child { border-left-color: transparent; padding-bottom: 0; }
   .flow ol > li::before { top: 3px; left: -7px; }
 }
+.range-list { list-style: none; padding: 0; margin: 16px 0 32px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 24px; font-size: 15px; }
+.range-list .muted { font-size: 13px; }
+.bill-index { list-style: none; padding: 0; margin: 16px 0 0; font-size: 15px; }
+.bill-index li { display: grid; grid-template-columns: 8ch 1fr; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--c-rule); }
