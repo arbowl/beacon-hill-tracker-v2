@@ -259,7 +259,8 @@ def _store_bundle(conn: Connection, run_id: UUID, b: v1.CommitteeBundle, sha256:
                     )
     conn.cursor().executemany(
         "INSERT INTO clauses (text_hash, source, rule, paragraph, text, first_run_id)"
-        " VALUES (%s, %s, %s, %s, %s, %s) ON CONFLICT (text_hash) DO NOTHING",
+        " VALUES (%s, %s, %s, %s, %s, %s)"
+        " ON CONFLICT (text_hash, source, rule, coalesce(paragraph, 0)) DO NOTHING",
         [
             (cl.text_hash, cl.ref.source, cl.ref.rule, cl.ref.paragraph, cl.text, run_id)
             for cl in b.clauses

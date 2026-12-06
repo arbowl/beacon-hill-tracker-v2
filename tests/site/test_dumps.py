@@ -157,3 +157,29 @@ def test_rebuild_command(app: Flask, db: Connection, published: None):
     result = app.test_cli_runner().invoke(args=["dumps", "rebuild"])
     assert result.exit_code == 0, result.output
     assert "csv.gz" in result.output and "json.gz" in result.output
+
+
+def _replace_ref(node: Any, old: dict[str, Any], new: dict[str, Any]) -> Any:
+    if node == old:
+        return new
+    if isinstance(node, dict):
+        return {k: _replace_ref(v, old, new) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_replace_ref(v, old, new) for v in node]
+    return node
+
+
+def test_same_text_cited_at_a_new_ref_is_dumped_at_that_ref(
+    pusher: Pusher, db: Connection, published: None
+):
+    j19 = bundle_dict("J19")
+    old = j19["clauses"][0]["ref"]
+    renumbered = _replace_ref(j19, old, old | {"rule": f"{old['rule']}A"})
+    renumbered["evaluation_run_id"] = "00000000-0000-4000-8000-000000000001"
+    pusher.push({"J19": renumbered})
+    _refresh(db)
+    live = dumps.live_data(db, 194)
+    assert live is not None
+    run_id = dict(live.runs)["J19"]
+    pushed = v1.CommitteeBundle.model_validate(renumbered)
+    assert _normalized(dumps.bundle(db, run_id, "J19")) == _normalized(pushed)

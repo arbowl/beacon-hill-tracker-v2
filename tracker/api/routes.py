@@ -195,14 +195,14 @@ def bill(session: int, bill_id: str) -> Response:
         if not rows:
             raise ApiError(404, "not_found", f"No bill {canonical} in session {session}")
         found: list[models.BillSegment] = []
-        clauses: dict[str, v1.Clause] = {}
+        clauses: dict[tuple[str, v1.ClauseRef], v1.Clause] = {}
         for row in rows:
             tenures, cited = records.bill_records(
                 conn, row["run_id"], row["committee_id"], canonical
             )
             tenure = next(t for t in tenures if t.tenure_id == row["tenure_id"])
             found.append(models.BillSegment(segment=_segment_item(row), tenure=tenure))
-            clauses |= {c.text_hash: c for c in cited}
+            clauses |= {(c.text_hash, c.ref): c for c in cited}
     return _json(
         models.BillDetail(
             session=session,
@@ -210,6 +210,9 @@ def bill(session: int, bill_id: str) -> Response:
             title=rows[0]["title"],
             url=url_for("bills.bill", session=session, bill_id=canonical, _external=True),
             segments=found,
-            clauses=sorted(clauses.values(), key=lambda c: c.text_hash),
+            clauses=sorted(
+                clauses.values(),
+                key=lambda c: (c.text_hash, c.ref.source, c.ref.rule, c.ref.paragraph or 0),
+            ),
         )
     )

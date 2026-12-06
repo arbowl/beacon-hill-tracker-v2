@@ -66,7 +66,9 @@ def cited_clause_dicts(
     """The verbatim rule texts those tenures cite, in contract shape; unvalidated."""
     rows = conn.execute(
         "SELECT c.source, c.rule, c.paragraph, c.text, c.text_hash FROM clauses c"
-        " WHERE c.text_hash IN (SELECT cite->>'text_hash' FROM requirement_audit a"
+        " WHERE (c.text_hash, c.source, c.rule, coalesce(c.paragraph, 0)) IN"
+        "   (SELECT cite->>'text_hash', cite->'ref'->>'source', cite->'ref'->>'rule',"
+        "     coalesce((cite->'ref'->>'paragraph')::int, 0) FROM requirement_audit a"
         "   JOIN tenures t ON t.run_id = a.run_id AND t.tenure_id = a.tenure_id,"
         "   jsonb_array_elements(a.clauses) cite"
         f"   WHERE {_FILTER})"

@@ -22,6 +22,7 @@ from tracker.display import (
     clause_short,
 )
 
+ClauseKey = tuple[str, str, int | None, str]
 _REQUIREMENT_ORDER = {r: i for i, r in enumerate(RequirementId)}
 
 
@@ -153,26 +154,30 @@ def committee_owed_nothing(conn: Connection, session: int, committee_id: str) ->
     return {r["reason"]: r["n"] for r in rows}
 
 
-def _clauses(conn: Connection, hashes: set[str]) -> tuple[dict[str, dict], set[str]]:
-    """Cited clause rows by hash, and the hashes no longer the latest text for their rule."""
-    rows = conn.execute("SELECT * FROM clauses WHERE text_hash = ANY(%s)", (list(hashes),))
-    by_hash = {r["text_hash"]: r for r in rows}
+def _clauses(
+    conn: Connection, cited: set[ClauseKey]
+) -> tuple[dict[ClauseKey, dict], set[ClauseKey]]:
+    """Cited clause rows, and the citations whose text is no longer the latest at their ref."""
+    hashes = list({k[3] for k in cited})
+    rows = conn.execute("SELECT * FROM clauses WHERE text_hash = ANY(%s)", (hashes,))
+    by_key = {(r["source"], r["rule"], r["paragraph"], r["text_hash"]): r for r in rows}
     latest = conn.execute(
         "SELECT DISTINCT ON (source, rule, paragraph) source, rule, paragraph, text_hash"
         " FROM clauses WHERE (source, rule, coalesce(paragraph, 0)) IN"
         "   (SELECT source, rule, coalesce(paragraph, 0) FROM clauses WHERE text_hash = ANY(%s))"
         " ORDER BY source, rule, paragraph, first_seen_at DESC",
-        (list(hashes),),
+        (hashes,),
     ).fetchall()
     current = {(r["source"], r["rule"], r["paragraph"]): r["text_hash"] for r in latest}
-    superseded = {
-        h for h, r in by_hash.items() if current[(r["source"], r["rule"], r["paragraph"])] != h
-    }
-    return by_hash, superseded
+    return by_key, {k for k in cited if current[k[:3]] != k[3]}
 
 
-def _ref_key(ref: dict) -> tuple:
+def _ref_key(ref: dict) -> tuple[str, str, int | None]:
     return (ref["source"], ref["rule"], ref["paragraph"])
+
+
+def _clause_key(cite: dict) -> ClauseKey:
+    return (*_ref_key(cite["ref"]), cite["text_hash"])
 
 
 def audit(conn: Connection, session: int, tenure_id: str) -> Audit | None:
@@ -194,8 +199,7 @@ def audit(conn: Connection, session: int, tenure_id: str) -> Audit | None:
         " WHERE r.run_id = %s AND r.tenure_id = %s",
         (seg["run_id"], tenure_id),
     ).fetchall()
-    hashes = {c["text_hash"] for r in reqs for c in r["clauses"]}
-    clause_rows, superseded = _clauses(conn, hashes)
+    clause_rows, superseded = _clauses(conn, {_clause_key(c) for r in reqs for c in r["clauses"]})
     views = []
     observations: dict[str, set[int]] = {}
     for r in sorted(reqs, key=lambda r: _REQUIREMENT_ORDER[RequirementId(r["requirement"])]):
@@ -209,8 +213,8 @@ def audit(conn: Connection, session: int, tenure_id: str) -> Audit | None:
                 cite = Cite(
                     short=clause_short(ref["source"], ref["rule"], ref["paragraph"]),
                     long=clause_long(ref["source"], ref["rule"], ref["paragraph"]),
-                    text=clause_rows[h]["text"],
-                    superseded=h in superseded,
+                    text=clause_rows[(*_ref_key(ref), h)]["text"],
+                    superseded=(*_ref_key(ref), h) in superseded,
                 )
             role = StepRole(s["role"]) if s["role"] else None
             steps.append(
@@ -253,7 +257,7 @@ def audit(conn: Connection, session: int, tenure_id: str) -> Audit | None:
                 completed_on=r["completed_on"],
                 steps=steps,
                 evidence=evidence,
-                superseded_rule=any(c["text_hash"] in superseded for c in r["clauses"]),
+                superseded_rule=any(_clause_key(c) in superseded for c in r["clauses"]),
             )
         )
     history = [
