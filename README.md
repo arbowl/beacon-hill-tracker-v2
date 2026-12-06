@@ -108,11 +108,10 @@ nothing new to do changes nothing and sends nothing.
 | `flask --app tracker runs prune` | daily | Deletes detail no longer retained and abandons stale pushes |
 | `flask --app tracker dumps rebuild` | every 10 minutes | Rebuilds the downloads when the live data has changed |
 
-Every job needs `DATABASE_URL` and `SECRET_KEY`, so give the cron jobs the same environment
+Every job needs `DATABASE_URL` and `SECRET_KEY`, i.e. the cron jobs should have the same environment
 as the web service. `alerts send`, `emails weekly` and `emails announce` also need
-`SMTP_HOST`, `MAIL_FROM` and `SITE_URL`, and fail without them. Publishing does not build
-the downloads, so without `dumps rebuild` they stay at the last data they were built from;
-before the first publish it exits with "No data has been published".
+`SMTP_HOST`, `MAIL_FROM` and `SITE_URL`, and fail without them. Only `dumps rebuild`
+builds the downloads. Publishing leaves them as they were. Before the first publish it exits with "No data has been published".
 
 Posts in `tracker/updates/content/` with `category = "announcement"` are emailed by the hourly
 `alerts send` once their `published` date arrives, to accounts that opted in to announcements,

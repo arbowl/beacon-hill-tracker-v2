@@ -1,4 +1,4 @@
-"""Signed unsubscribe links. They do not expire, so an old email's link keeps working."""
+"""Signed unsubscribe links, which do not expire."""
 
 from typing import Annotated
 

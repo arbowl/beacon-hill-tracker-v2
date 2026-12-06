@@ -5,7 +5,7 @@
 <header class="page-head">
   <p class="kicker">About</p>
   <h1>About the Tracker</h1>
-  <p class="dek">The Beacon Hill Compliance Tracker puts the public record of how Massachusetts legislative committees follow the joint rules in one place, so anyone can look at it and draw their own conclusions.</p>
+  <p class="dek">The Beacon Hill Compliance Tracker gathers the public record of how Massachusetts legislative committees follow the joint rules into one place, for anyone to read and draw their own conclusions from.</p>
 </header>
 <article class="prose">
   <h2>What it does</h2>
@@ -15,7 +15,7 @@
   <p>The Tracker does not grade, rank, or endorse anyone, and it takes no position on any bill. A detected violation means the public record does not show a requirement being met; it is not an accusation, and it may reflect a gap in what was posted rather than in what a committee did. The <a href="{{ url_for('pages.methodology') }}">methodology</a> explains how each finding is reached and where the method has limits.</p>
   <h2>Who runs it</h2>
   <p>My name is Drew Bowler. I build and run the Tracker on my own, as an independent project. It receives no funding and has no sponsors. Outside the Tracker I take part in civic advocacy, but the Tracker itself is not affiliated with the Legislature, any campaign, or any advocacy group, and its findings come only from the public record checked against the rules as written.</p>
-  <p>The Tracker's <a href="https://github.com/arbowl/beacon-hill-compliance-tracker-v2/">source code is public</a>, so anyone can check how it reaches its findings. If you have a correction, a question, or a use for the data, please <a href="{{ url_for('pages.contact') }}">get in touch</a>.</p>
+  <p>Anyone can check how the Tracker reaches its findings in its <a href="https://github.com/arbowl/beacon-hill-compliance-tracker-v2/">public source code</a>. If you have a correction, a question, or a use for the data, please <a href="{{ url_for('pages.contact') }}">get in touch</a>.</p>
   {% set latest = latest_update() %}
   <p>I post announcements and longer analysis on the <a href="{{ url_for('updates.index') }}">updates page</a>{% if latest %}. The latest is <a href="{{ url_for('updates.show', slug=latest.slug) }}">{{ latest.meta.title }}</a>, posted {{ latest.meta.published | long_day }}{% endif %}.</p>
 </article>

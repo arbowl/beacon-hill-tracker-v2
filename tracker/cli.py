@@ -260,7 +260,7 @@ def emails_weekly() -> None:
 def emails_preview(out: Path, site_url: str) -> None:
     """Render this week's summary from current data to OUT (HTML) and OUT.txt, sending nothing.
 
-    The unsubscribe link carries no valid token, so opening it changes nothing.
+    The unsubscribe link carries no valid token and is inert.
     """
     settings = _settings()
     settings = settings.model_copy(

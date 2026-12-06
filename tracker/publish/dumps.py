@@ -166,8 +166,7 @@ def build_json(conn: Connection, live: LiveData) -> bytes:
 def refresh(conn: Connection, session: int, keep_recent: int, keep_monthly: bool) -> list[Dump]:
     """Make the session's live data downloadable, then apply retention.
 
-    Does nothing for a format whose newest file already holds the live data, so it is cheap to
-    run on a schedule. A file for data that is live again, as after a rollback, becomes current
+    Does nothing for a format whose newest file already holds the live data. A file for data that is live again, as after a rollback, becomes current
     without being rebuilt. Call with no transaction open, so the build reads one
     consistent snapshot.
     """

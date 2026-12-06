@@ -72,7 +72,7 @@
       </tbody>
     </table>
     <p>Each requirement has its own page, with the rule text and how the Tracker checks it: see <a href="{{ url_for('rules.index', session=rs) }}">the rules the Tracker checks</a>.</p>
-    <p>A requirement applies only once the event that triggers it has happened. A bill that has not had a hearing has no hearing-notice requirement yet, so it shows <em>Not applicable</em> for it.</p>
+    <p>A requirement applies only once the event that triggers it has happened. A bill that has not had a hearing shows <em>Not applicable</em> for hearing notice.</p>
 
     <h2 id="labels">Labels and rates</h2>
     <p>Each bill segment gets one of three labels. <strong>No violation detected</strong>: every requirement that applies is detected as met. <strong>Violation detected</strong>: the Tracker detected at least one violation. <strong>Provisional</strong>: anything else, such as a deadline that has not arrived.</p>
@@ -92,7 +92,7 @@
     <ul>
       <li>The Tracker sees only what malegislature.gov publishes. A document posted somewhere else, or posted and later removed, may not be found.</li>
       <li>When a search for a document comes up empty, the audit trail says whether every source was checked or the search was incomplete. An incomplete search is not proof of absence.</li>
-      <li>Rule interpretations are the Tracker's. Each derivation step cites the rule text it relied on, so the reasoning can be checked and disputed.</li>
+      <li>Rule interpretations are the Tracker's, and each one is open to challenge: every derivation step cites the rule text it relied on.</li>
       <li>Nothing on this site is a legal finding, and none of it states or implies why a requirement was or was not met.</li>
     </ul>
 
@@ -117,7 +117,7 @@
         </li>
       </ol>
     </figure>
-    <p>The Tracker reads bill histories, hearing pages, and committee documents on malegislature.gov. Every page it reads is stored, so any finding can be re-checked against exactly what the site said at the time. The data is updated once a day, usually overnight; the date of each committee's data is on the <a href="{{ url_for('committees.current') }}">committee table</a>.</p>
+    <p>The Tracker reads bill histories, hearing pages, and committee documents on malegislature.gov. Any finding can be re-checked against a stored copy of exactly what the site said at the time. The data is updated once a day, usually overnight; the date of each committee's data is on the <a href="{{ url_for('committees.current') }}">committee table</a>.</p>
     <p>Every change to how the Tracker collects and checks the record is listed on the <a href="{{ url_for('changes.index') }}">changes page</a>, with the date it took effect.</p>
     <p>If you think a finding is wrong, please <a href="{{ url_for('pages.contact') }}">tell me</a>, with the bill number and committee.</p>
 

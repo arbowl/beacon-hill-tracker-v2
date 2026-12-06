@@ -97,8 +97,8 @@ NO_REQUIREMENTS_TEXT = {
     NoRequirementsReason.NONE_YET: "Nothing is owed yet.",
     NoRequirementsReason.ACCOMPANIED: "It came before the committee only as part of another"
     " bill, a study order or new draft, which is checked instead.",
-    NoRequirementsReason.RECORD_INCOMPLETE: "The legislative record does not show how this bill"
-    " came before the committee, so it is not judged.",
+    NoRequirementsReason.RECORD_INCOMPLETE: "It is not judged because the legislative record does not"
+    " show how this bill came before the committee.",
 }
 
 

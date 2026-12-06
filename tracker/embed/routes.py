@@ -1,7 +1,7 @@
 """Public widgets other sites can frame, and the builder that writes their iframe snippets.
 
 Widgets read only precomputed tables, use no JavaScript or cookies, and are cached for five
-minutes, so heavy embed traffic stays cheap.
+minutes.
 """
 
 from dataclasses import dataclass

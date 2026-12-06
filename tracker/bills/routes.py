@@ -46,7 +46,7 @@ def _summary(segments: list[dict[str, Any]]) -> str:
 
 
 _OWED_NOTHING_SUMMARY = (
-    "No referral of this bill owes anything under the rules tracked here, so it has no status."
+    "This bill has no status. None of its referrals owes anything under the rules tracked here."
 )
 
 

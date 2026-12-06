@@ -58,7 +58,9 @@ def test_requirement_table_counts_every_checked_segment(
     ).fetchone()
     assert row is not None
     rows = re.findall(
-        r'<tr><th scope="row">([^<]+)</th>((?:<td class="num">[\d,]+</td>){4})</tr>', html
+        r'<tr><th scope="row"><a href="/rules/194/[a-z-]+">([^<]+)</a></th>'
+        r'((?:<td class="num">[\d,]+</td>){4})</tr>',
+        html,
     )
     assert [name for name, _ in rows] == ["Hearing notice", "Summary", "Vote", "Reported out"]
     for name, cells in rows:

@@ -47,7 +47,7 @@ class Figures:
 @dataclass(frozen=True)
 class Segment:
     committee: str
-    label: ComplianceLabel | None  # None: the referral owed nothing, so it has no status
+    label: ComplianceLabel | None  # None when the referral owed nothing
 
 
 @dataclass(frozen=True)
