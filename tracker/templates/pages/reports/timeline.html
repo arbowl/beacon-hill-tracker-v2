@@ -3,6 +3,7 @@
 {% block description %}Every committee's record in the 194th General Court, re-judged week by week under one ruleset from June 26, 2025 to December 1, 2026.{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports/timeline.css', v=config.TRACKER_BUILD) }}">{% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/reports/timeline.js', v=config.TRACKER_BUILD) }}" defer></script>{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('Compliance over time', url_for('pages.timeline')))) }}{% endblock %}
 {% block main %}
 <div class="timeline">
 <header class="page-head">

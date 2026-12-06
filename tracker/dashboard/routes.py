@@ -146,6 +146,7 @@ def index() -> Response:
             session=session,
             stats=stats,
             committees=committee_rows,
+            coverage_start=None if filters.committee else queries.first_referral(conn, session),
             selected_committee=selected,
             deltas=figures.deltas(
                 conn,

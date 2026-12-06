@@ -109,15 +109,60 @@ def _structured_data(html: str) -> list[dict]:
     return [json.loads(b) for b in blocks]
 
 
+def _by_type(html: str) -> dict[str, dict]:
+    """Nodes by @type; fails on a repeated type."""
+    nodes = _structured_data(html)
+    found = {n["@type"]: n for n in nodes}
+    assert len(found) == len(nodes)
+    return found
+
+
+def _crumbs(html: str) -> list[tuple[str, str]]:
+    items = _by_type(html)["BreadcrumbList"]["itemListElement"]
+    assert [i["position"] for i in items] == list(range(1, len(items) + 1))
+    return [(i["name"], i["item"]) for i in items]
+
+
+_ORG_ID = "http://localhost/#organization"
+
+
+def test_every_page_names_the_organization(client: FlaskClient, pusher: Pusher):
+    pusher.push({"J19": bundle_dict("J19")})
+    for path in ("/", "/methodology", "/updates", "/no-such-page"):
+        org = _by_type(client.get(path).get_data(as_text=True))["Organization"]
+        assert org["@id"] == _ORG_ID and org["url"] == "http://localhost/", path
+        assert org["sameAs"] == ["https://github.com/arbowl/beacon-hill-compliance-tracker-v2"]
+    logo = client.get(org["logo"].removeprefix("http://localhost"))
+    assert logo.status_code == 200 and logo.mimetype == "image/png"
+
+
 def test_home_describes_the_site_and_dataset(client: FlaskClient, pusher: Pusher):
     pusher.push({"J19": bundle_dict("J19")})
     html = client.get("/").get_data(as_text=True)
     assert "<title>Beacon Hill Compliance Tracker: Is the Massachusetts Legislature" in html
-    types = {d["@type"]: d for d in _structured_data(html)}
-    assert set(types) == {"WebSite", "Dataset"}
-    assert types["Dataset"]["url"] == "http://localhost/"
-    assert types["Dataset"]["dateModified"]
-    assert _structured_data(client.get("/?committee=J19").get_data(as_text=True)) == []
+    types = _by_type(html)
+    assert set(types) == {"Organization", "WebSite", "Dataset"}
+    assert types["WebSite"]["publisher"] == {"@id": _ORG_ID}
+    dataset = types["Dataset"]
+    assert dataset["url"] == "http://localhost/" and dataset["dateModified"]
+    assert dataset["creator"] == {"@id": _ORG_ID}
+    assert dataset["license"] == "http://localhost/terms"
+    assert dataset["isBasedOn"] == "https://malegislature.gov"
+    referred = [date.fromisoformat(t["referred_on"]) for t in bundle_dict("J19")["tenures"]]
+    start, end = dataset["temporalCoverage"].split("/")
+    assert date.fromisoformat(start) == min(referred) <= date.fromisoformat(end)
+    assert "distribution" not in dataset
+
+
+def test_committee_view_has_breadcrumbs_and_no_dataset(client: FlaskClient, pusher: Pusher):
+    pusher.push({"J19": bundle_dict("J19")})
+    html = client.get("/?committee=J19").get_data(as_text=True)
+    assert set(_by_type(html)) == {"Organization", "BreadcrumbList"}
+    (home, committees, committee) = _crumbs(html)
+    assert home == ("Dashboard", "http://localhost/")
+    assert committees == ("Committees", "http://localhost/committees")
+    assert committee[0].startswith("Joint Committee on ")
+    assert committee[1] == "http://localhost/?committee=J19"
 
 
 def test_committee_view_is_its_own_canonical_and_title(client: FlaskClient, pusher: Pusher):
@@ -130,13 +175,48 @@ def test_committee_view_is_its_own_canonical_and_title(client: FlaskClient, push
     ).get_data(as_text=True)
 
 
-def test_update_post_is_an_article(client: FlaskClient, app: Flask):
+def test_bill_page_has_breadcrumbs(client: FlaskClient, pusher: Pusher):
+    pusher.push({"J19": bundle_dict("J19")})
+    bill_id = bundle_dict("J19")["tenures"][0]["bill_id"]
+    html = client.get(f"/bills/194/{bill_id}").get_data(as_text=True)
+    assert _crumbs(html) == [
+        ("Dashboard", "http://localhost/"),
+        (bill_id, f"http://localhost/bills/194/{bill_id}"),
+    ]
+
+
+def test_update_post_is_an_article_by_a_person(client: FlaskClient, app: Flask):
     text = (
         '+++\ntitle = "A post"\npublished = 2026-01-02\n'
         'category = "announcement"\nsummary = "Summary"\n+++\nBody\n'
     )
     posts.install(app, (posts.parse("a-post", text),))
-    (article,) = _structured_data(client.get("/updates/a-post").get_data(as_text=True))
-    assert article["@type"] == "Article" and article["headline"] == "A post"
+    html = client.get("/updates/a-post").get_data(as_text=True)
+    article = _by_type(html)["Article"]
+    assert article["headline"] == "A post"
     assert article["url"] == "http://localhost/updates/a-post"
     assert article["datePublished"] == article["dateModified"] == "2026-01-02"
+    assert article["author"] == {
+        "@type": "Person",
+        "name": "Drew Bowler",
+        "url": "http://localhost/about",
+    }
+    assert article["publisher"] == {"@id": _ORG_ID}
+    assert _crumbs(html) == [
+        ("Updates", "http://localhost/updates"),
+        ("A post", "http://localhost/updates/a-post"),
+    ]
+
+
+def test_hr27_report_is_a_dataset_with_its_csv(client: FlaskClient):
+    html = client.get("/reports/hr27").get_data(as_text=True)
+    dataset = _by_type(html)["Dataset"]
+    assert dataset["url"] == "http://localhost/reports/hr27"
+    assert dataset["dateModified"] == "2026-12-03"
+    start, end = (date.fromisoformat(d) for d in dataset["temporalCoverage"].split("/"))
+    assert start <= end
+    (download,) = dataset["distribution"]
+    assert download["encodingFormat"] == "text/csv"
+    csv = client.get(download["contentUrl"].removeprefix("http://localhost"))
+    assert csv.status_code == 200 and csv.mimetype == "text/csv"
+    assert _crumbs(html)[-1] == ("House Rule 27 study orders", "http://localhost/reports/hr27")

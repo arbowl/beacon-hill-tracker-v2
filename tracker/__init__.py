@@ -19,6 +19,7 @@ from tracker.embed.routes import bp as embed_bp
 from tracker.ingest.routes import bp as ingest_bp
 from tracker.mail.routes import bp as email_bp
 from tracker.pages.routes import bp as pages_bp
+from tracker.seo import structured
 from tracker.seo.routes import bp as seo_bp
 from tracker.updates import posts
 from tracker.updates.routes import bp as updates_bp
@@ -71,6 +72,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     web.register(app)
     app.add_template_global(csrf.token, "csrf_token")
     app.add_template_global(card_url)
+    app.add_template_global(structured, "ld")
     cli.register(app)
 
     @app.get("/healthz")

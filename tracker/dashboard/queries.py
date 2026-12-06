@@ -2,7 +2,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from psycopg import sql
@@ -43,6 +43,14 @@ def site_status(conn: Connection) -> SiteStatus | None:
     if row is None:
         return None
     return SiteStatus(row["session"], row["as_of"], tuple(sorted(row["rulesets"])))
+
+
+def first_referral(conn: Connection, session: int) -> date | None:
+    """The earliest observed referral date among the session's current bill segments."""
+    row = conn.execute(
+        "SELECT min(referred_on) AS day FROM current_tenures WHERE session = %s", (session,)
+    ).fetchone()
+    return row["day"] if row else None
 
 
 def committees(conn: Connection, session: int) -> list[dict[str, Any]]:

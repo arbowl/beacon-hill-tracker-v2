@@ -3,6 +3,10 @@
 {% block description %}Search the {{ rows | length | number }} House bills that accompanied a study order under House Rule 27 in the 194th General Court.{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports/hr27.css', v=config.TRACKER_BUILD) }}">{% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/reports/hr27.js', v=config.TRACKER_BUILD) }}" defer></script>{% endblock %}
+{% block structured_data %}
+{{ ld.script(ld.hr27_dataset(rows | length, first_day, last_day, compiled, url_for('pages.document', filename=csv_name))) }}
+{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('House Rule 27 study orders', url_for('pages.hr27')))) }}
+{% endblock %}
 {% block main %}
 <div class="hr27">
 <header class="page-head">
@@ -48,7 +52,7 @@
 <div class="notes">
   <p><a class="btn small" href="{{ url_for('pages.document', filename=csv_name) }}" download>Download the full dataset (CSV)</a></p>
   <p>Each row is one bill, its title and the date its history shows it accompanying a study order "under House Rule 27". The CSV also carries the chamber, an action count, the history's action text and a link to the bill on malegislature.gov.</p>
-  <p>Compiled December 3, 2026 from bill histories on malegislature.gov. The data was compiled by searching for all bills whose history text displays "Accompanied a study order" and "(House Rule 27)".</p>
+  <p>Compiled {{ compiled | long_day }} from bill histories on malegislature.gov. The data was compiled by searching for all bills whose history text displays "Accompanied a study order" and "(House Rule 27)".</p>
 </div>
 </div>
 {% endblock %}

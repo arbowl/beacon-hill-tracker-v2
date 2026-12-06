@@ -110,7 +110,8 @@ def timeline_document() -> Response:
     return redirect(url_for("pages.timeline"), 301)
 
 
-HR27_CSV = "hr27-list_2026-12-03.csv"
+HR27_COMPILED = date(2026, 12, 3)
+HR27_CSV = f"hr27-list_{HR27_COMPILED.isoformat()}.csv"
 STUDY_ORDER_TEXT = re.compile(r"^Accompanied a study order, see (H\d+) \(under House Rule 27\)$")
 
 
@@ -147,6 +148,9 @@ def hr27() -> str:
         "pages/reports/hr27.html",
         rows=rows,
         csv_name=HR27_CSV,
+        compiled=HR27_COMPILED,
+        first_day=min(r.day for r in rows),
+        last_day=max(r.day for r in rows),
         orders=Counter(r.study_order for r in rows),
         dates=Counter(r.day for r in rows),
     )

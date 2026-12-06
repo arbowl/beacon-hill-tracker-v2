@@ -21,6 +21,7 @@
 <meta property="og:locale" content="en_US">
 {% block og_extra %}{% endblock %}
 <meta name="twitter:card" content="summary_large_image">
+{{ ld.script(ld.organization()) }}
 {% block structured_data %}{% endblock %}
 <link rel="preload" href="{{ url_for('static', filename='fonts/inter-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{ url_for('static', filename='fonts/merriweather-latin-700-normal.woff2') }}" as="font" type="font/woff2" crossorigin>

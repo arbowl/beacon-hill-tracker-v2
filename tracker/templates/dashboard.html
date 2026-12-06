@@ -8,21 +8,10 @@
 {% block og_image_alt %}{% if stats %}{{ selected_committee.name ~ ': ' if selected_committee }}{{ '%.1f' | format(stats.compliance_rate) }}% of bill segments with no detected violation of the joint rules{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/chart.umd.min.js', v=config.TRACKER_BUILD) }}" defer></script>{% endblock %}
 {% block structured_data %}{% if not filters.committee %}
-{% set home = site_url(url_for('dashboard.index')) %}
-{% set tracker = {"@type": "Organization", "name": "Beacon Hill Compliance Tracker", "url": home} %}
-<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebSite", "name": "Beacon Hill Compliance Tracker", "url": home} | tojson }}</script>
-{% if stats %}<script type="application/ld+json">{{ {
-  "@context": "https://schema.org",
-  "@type": "Dataset",
-  "name": "Massachusetts Legislature joint rules compliance, " ~ (session | ordinal) ~ " General Court",
-  "description": "Bill-by-bill record of whether Massachusetts legislative committees met the joint rules on hearing notice, hearing summaries, posted votes, and reporting deadlines, checked daily against the public record on malegislature.gov.",
-  "url": home,
-  "keywords": ["Massachusetts Legislature", "joint rules", "legislative transparency", "committee compliance", "Beacon Hill"],
-  "isAccessibleForFree": true,
-  "creator": tracker,
-  "spatialCoverage": {"@type": "Place", "name": "Massachusetts"},
-  "dateModified": status.as_of.isoformat(),
-} | tojson }}</script>{% endif %}
+{{ ld.script(ld.website()) }}
+{% if stats %}{{ ld.script(ld.compliance_dataset(status, coverage_start)) }}{% endif %}
+{% elif selected_committee and stats %}
+{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('Committees', url_for('dashboard.committees')), (selected_committee.name, url_for('dashboard.index', committee=filters.committee)))) }}
 {% endif %}{% endblock %}
 {% block main %}
 {% if notices %}

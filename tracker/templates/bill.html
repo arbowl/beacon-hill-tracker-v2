@@ -3,6 +3,7 @@
 {% block description %}{{ summary }}{% endblock %}
 {% block og_image %}{{ card_url('cards.bill', session=session, bill_id=bill_id) }}{% endblock %}
 {% block og_image_alt %}{{ bill_id }}: {{ summary }}{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), (bill_id, url_for('bills.bill', session=session, bill_id=bill_id)))) }}{% endblock %}
 {% block main %}
 <p class="crumbs"><a href="{{ url_for('dashboard.index') }}">Dashboard</a> <span class="muted">/ Bills / {{ bill_id }}</span></p>
 <section class="bill-head">
