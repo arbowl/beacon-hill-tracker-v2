@@ -56,6 +56,14 @@ FILTERS = [
 ]
 
 
+def _page_url(args: dict[str, str]) -> str:
+    """The dashboard, or the committee's page when the filters name one."""
+    rest = {k: v for k, v in args.items() if k != "committee"}
+    query = DashboardFilters.from_args(rest).query_string()
+    path = f"/committees/194/{args['committee']}" if "committee" in args else "/"
+    return f"{path}?{query}" if query else path
+
+
 def test_dashboard_at_scale(pusher: Pusher, client: FlaskClient, db: Connection):
     source = bundle_dict("J19")
     pusher.push({c: _clone(source, c) for c in COMMITTEES})
@@ -80,7 +88,7 @@ def test_dashboard_at_scale(pusher: Pusher, client: FlaskClient, db: Connection)
     assert second_page is not None
     queries.segment_page(db, 194, second_page)
 
-    urls = ["/?" + DashboardFilters.from_args(a).query_string() for a in FILTERS]
+    urls = [_page_url(a) for a in FILTERS]
     urls.append("/?" + second_page.query_string(after=second_page.after))
     for url in urls:
         client.get(url)

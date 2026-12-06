@@ -121,32 +121,45 @@ def site() -> Response:
     return _png(draw)
 
 
+def _committee_card(session: int, committee_id: str) -> bytes | None:
+    """The card for a committee, or for a chamber's committees by its letter, in one session."""
+    with pool().connection() as conn:
+        row = queries.stats(conn, session, committee_id)
+        rows = queries.committees(conn, session)
+    if row is None:
+        return None
+    court = f"{_ordinal(session)} General Court"
+    if committee_id in CHAMBERS:
+        count = sum(c["committee_id"][0] == committee_id for c in rows)
+        title = f"{CHAMBERS[committee_id]} committees"
+        subtitle = f"{count} committees · {court}"
+    else:
+        name = next((c["name"] for c in rows if c["committee_id"] == committee_id), None)
+        if name is None:
+            return None
+        title, subtitle = name, f"{committee_id} · {court}"
+    return _figures(title, subtitle, row, row["as_of"])
+
+
 @bp.get("/committee/<committee_id>.png")
 def committee(committee_id: str) -> Response:
+    """The current session's card; kept for previews shared before cards named a session."""
     if not re.match(COMMITTEE_OR_CHAMBER, committee_id):
         abort(404)
 
     def draw() -> bytes | None:
         status = site_status()
         assert status is not None
-        with pool().connection() as conn:
-            row = queries.stats(conn, status.session, committee_id)
-            rows = queries.committees(conn, status.session)
-        if row is None:
-            return None
-        court = f"{_ordinal(status.session)} General Court"
-        if committee_id in CHAMBERS:
-            count = sum(c["committee_id"][0] == committee_id for c in rows)
-            title = f"{CHAMBERS[committee_id]} committees"
-            subtitle = f"{count} committees · {court}"
-        else:
-            name = next((c["name"] for c in rows if c["committee_id"] == committee_id), None)
-            if name is None:
-                return None
-            title, subtitle = name, f"{committee_id} · {court}"
-        return _figures(title, subtitle, row, row["as_of"])
+        return _committee_card(status.session, committee_id)
 
     return _png(draw)
+
+
+@bp.get("/committee/<int:session>/<committee_id>.png")
+def session_committee(session: int, committee_id: str) -> Response:
+    if not re.match(COMMITTEE_OR_CHAMBER, committee_id):
+        abort(404)
+    return _png(lambda: _committee_card(session, committee_id))
 
 
 @bp.get("/bill/<int:session>/<bill_id>.png")

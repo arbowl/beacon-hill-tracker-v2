@@ -91,13 +91,15 @@ def _session() -> int:
     return status.session
 
 
-def _committee_item(row: dict[str, Any]) -> models.CommitteeItem:
+def _committee_item(row: dict[str, Any], session: int) -> models.CommitteeItem:
     return models.CommitteeItem(
         committee_id=row["committee_id"],
         name=row["name"],
         chamber=row["chamber"],
         as_of=row["as_of"],
-        url=url_for("dashboard.index", committee=row["committee_id"], _external=True),
+        url=url_for(
+            "committees.show", session=session, committee_id=row["committee_id"], _external=True
+        ),
     )
 
 
@@ -147,7 +149,9 @@ def committees() -> Response:
     with pool().connection() as conn:
         rows = queries.committees(conn, session)
     return _json(
-        models.CommitteeList(session=session, committees=[_committee_item(r) for r in rows])
+        models.CommitteeList(
+            session=session, committees=[_committee_item(r, session) for r in rows]
+        )
     )
 
 
@@ -164,7 +168,7 @@ def committee(committee_id: str) -> Response:
         raise ApiError(404, "not_found", f"No committee {committee_id} in session {session}")
     return _json(
         models.CommitteeDetail(
-            committee=_committee_item(row), stats=models.Stats.from_row(stats_row)
+            committee=_committee_item(row, session), stats=models.Stats.from_row(stats_row)
         )
     )
 

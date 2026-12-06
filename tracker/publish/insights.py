@@ -36,6 +36,12 @@ def _href(**params: str) -> str:
     return "/?" + urlencode(params) if params else "/"
 
 
+def _committee_href(session: int, committee_id: str, **params: str) -> str:
+    """The committee's page; insights are stored at publish time, outside any request."""
+    path = f"/committees/{session}/{committee_id}"
+    return f"{path}?{urlencode(params)}" if params else path
+
+
 def _segments(n: int) -> str:
     return f"{n:,} bill segment" + ("" if n == 1 else "s")
 
@@ -55,7 +61,7 @@ def _deadline_count(conn: Connection, session: int, _now: datetime) -> Insight |
         f"{_segments(row['report_out_unmet'])} in the {row['name']} {verb} a detected missed"
         f" reporting deadline this session. {row['compliance_rate']:.0f}% of its bill segments"
         " have no detected violation.",
-        _href(committee=row["committee_id"], status="non-compliant"),
+        _committee_href(session, row["committee_id"], status="non-compliant"),
         "View these bill segments",
     )
 
@@ -101,7 +107,7 @@ def _weekly_change(conn: Connection, session: int, now: datetime) -> Insight | N
         InsightKind.WEEKLY_CHANGE,
         f"The share of the {row['name']}'s bill segments with no detected violation changed by"
         f" {change:+} points over the past week.",
-        _href(committee=row["committee_id"]),
+        _committee_href(session, row["committee_id"]),
         "View this committee",
     )
 

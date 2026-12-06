@@ -129,3 +129,35 @@ def test_coming_due_lists_the_soonest_deadlines(
     due = re.search(r'<ul class="due-list">(.*?)</ul>', html, re.S)
     assert due is not None and due.group(1).count("<li>") == 5
     assert 'href="/committees/194/J19?sort=due"' in html
+
+
+def test_current_session_links_redirect_each_time(client: FlaskClient, published: None):
+    for path, target in [
+        ("/committees/J19", "/committees/194/J19"),
+        ("/committees?committee=J19", "/committees/194/J19"),
+        ("/committees?committee=bogus", "/committees/194"),
+    ]:
+        response = client.get(path)
+        assert response.status_code == 302 and response.location == target, path
+    _text(client, "/committees/X1", status=404)
+
+
+def test_dashboard_offers_committees_as_pages_not_filters(client: FlaskClient, published: None):
+    html = _text(client, "/")
+    start = html.index('<form id="filter-form"')
+    filter_form = html[start : html.index("</form>", start)]
+    assert 'value="J19"' not in filter_form and '<option value="J">' in filter_form
+    picker = re.search(
+        r'<form class="field committee-jump" action="/committees".*?</form>', html, re.S
+    )
+    assert picker is not None and '<option value="J19">' in picker.group(0)
+    assert "data-submit-on-change" in picker.group(0) and "<noscript>" in picker.group(0)
+
+
+def test_committee_page_previews_its_session_card(client: FlaskClient, published: None):
+    html = _text(client, "/committees/194/J19")
+    image = _head(html, r'<meta property="og:image" content="([^"]+)"')
+    assert image.startswith("http://localhost/cards/committee/194/J19.png?v=")
+    card = client.get(image.removeprefix("http://localhost"))
+    assert card.status_code == 200 and card.mimetype == "image/png"
+    assert client.get("/cards/committee/193/J19.png?v=x").status_code == 404

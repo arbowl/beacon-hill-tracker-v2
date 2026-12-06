@@ -92,12 +92,10 @@ def test_sitemap_dates_updates(client: FlaskClient, app: Flask):
     assert found["http://localhost/"] is None
 
 
-def test_sitemap_lists_committee_pages_and_chamber_views_with_dates(
-    client: FlaskClient, pusher: Pusher
-):
+def test_sitemap_lists_committee_pages_with_dates(client: FlaskClient, pusher: Pusher):
     pusher.push({"J19": bundle_dict("J19"), "J45": bundle_dict("J45")})
     found = _sitemap(client)
-    assert {u for u in found if "?committee=" in u} == {"http://localhost/?committee=J"}
+    assert not any("?committee=" in u for u in found)
     assert {u for u in found if "/committees/" in u} == {
         "http://localhost/committees/194",
         "http://localhost/committees/194/J19",
@@ -157,23 +155,13 @@ def test_home_describes_the_site_and_dataset(client: FlaskClient, pusher: Pusher
     assert "distribution" not in dataset
 
 
-def test_committee_view_has_no_dataset(client: FlaskClient, pusher: Pusher):
+def test_filtered_dashboard_views_point_to_the_dashboard(client: FlaskClient, pusher: Pusher):
     pusher.push({"J19": bundle_dict("J19")})
-    html = client.get("/?committee=J19").get_data(as_text=True)
-    assert set(_by_type(html)) == {"Organization"}
-
-
-def test_committee_view_is_its_own_canonical_and_title(client: FlaskClient, pusher: Pusher):
-    pusher.push({"J19": bundle_dict("J19")})
-    html = client.get("/?committee=J19&status=compliant&sort=bill").get_data(as_text=True)
-    assert '<link rel="canonical" href="http://localhost/committees/194/J19">' in html
-    assert re.search(r"<title>Joint Committee on [^<|]+: Joint Rules Compliance \|", html)
-    assert '<link rel="canonical" href="http://localhost/">' in client.get(
-        "/?status=compliant"
-    ).get_data(as_text=True)
-    assert '<link rel="canonical" href="http://localhost/?committee=J">' in client.get(
-        "/?committee=J&sort=bill"
-    ).get_data(as_text=True)
+    for path in ("/?status=compliant", "/?committee=J&sort=bill"):
+        html = client.get(path).get_data(as_text=True)
+        assert '<link rel="canonical" href="http://localhost/">' in html, path
+    chamber = client.get("/?committee=J").get_data(as_text=True)
+    assert set(_by_type(chamber)) == {"Organization"}
 
 
 def test_bill_page_has_breadcrumbs(client: FlaskClient, pusher: Pusher):

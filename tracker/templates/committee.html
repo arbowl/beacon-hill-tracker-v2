@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ record.name }}, {{ session | ordinal }} General Court | Beacon Hill Compliance Tracker{% endblock %}
 {% block description %}What the public record shows for the {{ record.bills | number }} bill{{ 's' if record.bills != 1 }} referred to the {{ record.name }} in the {{ session | ordinal }} General Court: hearing notice, summaries, votes, and reporting deadlines, bill by bill.{% endblock %}
-{% block og_image %}{% if current %}{{ card_url('cards.committee', committee_id=record.committee_id) or super() }}{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block og_image %}{{ card_url('cards.session_committee', session=session, committee_id=record.committee_id) or super() }}{% endblock %}
 {% block og_image_alt %}{{ record.name }}, {{ session | ordinal }} General Court{% endblock %}
 {% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('Committees, ' ~ session | ordinal ~ ' General Court', url_for('committees.index', session=session)), (record.name, list_url))) }}{% endblock %}
 {% block main %}

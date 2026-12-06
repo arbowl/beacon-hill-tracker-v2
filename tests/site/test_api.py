@@ -73,7 +73,7 @@ def test_stats_match_the_dashboard(
 def test_segments_page_like_the_dashboard(client: FlaskClient, published: None, read_key: str):
     first = _get(client, read_key, "/api/v1/segments?committee=J45&status=compliant")
     assert first["total"] == 34 and len(first["segments"]) == 34 and first["next_cursor"] is None
-    assert "Showing 34 of 34" in client.get("/?committee=J45&status=compliant").get_data(
+    assert "Showing 34 of 34" in client.get("/committees/194/J45?status=compliant").get_data(
         as_text=True
     )
     assert {s["label"] for s in first["segments"]} == {"Compliant"}
@@ -102,7 +102,7 @@ def test_committees(client: FlaskClient, published: None, read_key: str):
     assert sorted(c["committee_id"] for c in listing["committees"]) == ["J19", "J45"]
     j19 = _get(client, read_key, "/api/v1/committees/J19")
     assert j19["committee"]["name"] == "Joint Committee on the Judiciary"
-    assert j19["committee"]["url"].endswith("/?committee=J19")
+    assert j19["committee"]["url"].endswith("/committees/194/J19")
     assert j19["stats"]["segments"] == 791
     _get(client, read_key, "/api/v1/committees/J99", 404)
 

@@ -82,7 +82,7 @@
 
     <h2 id="charts">Reading the charts</h2>
     <p>The <strong>attrition funnel</strong> follows bill segments through the requirements in the order a bill meets them. Each stage counts the segments with every requirement so far either met or not yet applicable. Because a requirement that has not applied counts as passed, a committee that has heard few bills shows little drop at the hearing-notice stage. The last stage equals the number of segments with no violation detected.</p>
-    <p>The <strong>range across committees</strong> uses a stricter measure: the share of <em>determined</em> segments with every applicable requirement met, leaving provisional segments out. It is drawn as one unnamed dot per committee, to show how widely the figures vary without singling any committee out. Names appear on hover and in the <a href="{{ url_for('dashboard.committees') }}">committee table</a>. Committees with fewer than 20 determined segments are not drawn.</p>
+    <p>The <strong>range across committees</strong> uses a stricter measure: the share of <em>determined</em> segments with every applicable requirement met, leaving provisional segments out. It is drawn as one unnamed dot per committee, to show how widely the figures vary without singling any committee out. Names appear on hover and in the <a href="{{ url_for('committees.current') }}">committee table</a>. Committees with fewer than 20 determined segments are not drawn.</p>
     <p>The <strong>change figures</strong> on the compliance rate compare it with the most recent update at least 24 hours and at least 7 days earlier.</p>
 
     <h2 id="limits">Limits</h2>
@@ -114,7 +114,7 @@
         </li>
       </ol>
     </figure>
-    <p>The Tracker reads bill histories, hearing pages, and committee documents on malegislature.gov. Every page it reads is stored, so any finding can be re-checked against exactly what the site said at the time. The data is updated once a day, usually overnight; the date of each committee's data is on the <a href="{{ url_for('dashboard.committees') }}">committee table</a>.</p>
+    <p>The Tracker reads bill histories, hearing pages, and committee documents on malegislature.gov. Every page it reads is stored, so any finding can be re-checked against exactly what the site said at the time. The data is updated once a day, usually overnight; the date of each committee's data is on the <a href="{{ url_for('committees.current') }}">committee table</a>.</p>
     <p>Every change to how the Tracker collects and checks the record is listed on the <a href="{{ url_for('changes.index') }}">changes page</a>, with the date it took effect.</p>
     <p>If you think a finding is wrong, please <a href="{{ url_for('pages.contact') }}">tell me</a>, with the bill number and committee.</p>
 

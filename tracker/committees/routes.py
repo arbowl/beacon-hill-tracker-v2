@@ -3,7 +3,16 @@
 import re
 from datetime import date, datetime
 
-from flask import Blueprint, Response, abort, render_template, request, url_for
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    make_response,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 from pydantic import ValidationError
 
 from tracker.bills import queries as bill_queries
@@ -27,6 +36,27 @@ def committee_path(committee_id: str, session: int) -> str:
     return url_for("committees.show", session=session, committee_id=committee_id)
 
 
+@bp.get("")
+def current() -> Response:
+    """The current session's table, or with ?committee= that committee's current page."""
+    status = site_status()
+    if status is None:
+        return make_response(render_template("empty.html"))
+    committee_id = request.args.get("committee", "")
+    if COMMITTEE_ID.fullmatch(committee_id):
+        return redirect(committee_path(committee_id, status.session), 302)
+    return redirect(url_for("committees.index", session=status.session), 302)
+
+
+@bp.get("/<committee_id>")
+def current_committee(committee_id: str) -> Response:
+    """A committee's page for whichever session is current; a link that never goes stale."""
+    status = site_status()
+    if status is None or not COMMITTEE_ID.fullmatch(committee_id):
+        abort(404)
+    return redirect(committee_path(committee_id, status.session), 302)
+
+
 @bp.get("/<int:session>")
 def index(session: int) -> Response:
     with pool().connection() as conn:
@@ -41,7 +71,7 @@ def index(session: int) -> Response:
 
 @bp.get("/<int:session>/<committee_id>")
 def show(session: int, committee_id: str) -> Response:
-    if not COMMITTEE_ID.match(committee_id):
+    if not COMMITTEE_ID.fullmatch(committee_id):
         abort(404)
     try:
         filters = DashboardFilters.from_args(
