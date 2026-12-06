@@ -20,6 +20,7 @@ from tracker.db import init_pool, pool
 from tracker.embed.routes import bp as embed_bp
 from tracker.ingest.routes import bp as ingest_bp
 from tracker.mail.routes import bp as email_bp
+from tracker.pages import coverage
 from tracker.pages.routes import bp as pages_bp
 from tracker.seo import structured
 from tracker.seo.routes import bp as seo_bp
@@ -54,6 +55,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         )
     init_pool(app, settings)
     posts.install(app, posts.load(posts.CONTENT_DIR))
+    coverage.install(app, coverage.load(coverage.COVERAGE_FILE))
     blueprints = (
         ingest_bp,
         api_bp,

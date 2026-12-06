@@ -1,0 +1,60 @@
+# News coverage of the Tracker, shown on /press newest first.
+# kind: cites_data (uses its figures or findings), reports_on (the Tracker is a focus of the
+# article), or mentions (notes that it exists without using its data).
+
+[[coverage]]
+outlet = "The Reading Observer"
+headline = "Written testimony to Legislature’s Joint Committee on Rules shows consensus on transparency reforms"
+published = 2026-12-03
+url = "https://www.thereadingobserver.com/community-news/written-testimony-to-legislatures-joint-committee-on-rules-shows-consensus-on-transparency-reforms"
+kind = "cites_data"
+
+
+[[coverage]]
+outlet = "State House News Service"
+headline = "Public pans new joint rules as House leader signals some deals will slip"
+published = 2026-11-17
+url = "https://www.statehousenews.com/news/legislature/public-pans-new-joint-rules-as-house-leader-signals-some-deals-will-slip/article_658992e8-8dce-4ce2-a47f-b676e6707724.html"
+kind = "reports_on"
+
+[[coverage]]
+outlet = "MASSterList"
+headline = "House and Senate no longer singing the same tune on their rules as lawmakers embark on review"
+published = 2026-11-17
+url = "https://massterlist.com/p/house-and-senate-no-longer-singing-the-same-tune-on-their-rules-as-lawmakers-embark-on-review"
+kind = "reports_on"
+
+[[coverage]]
+outlet = "Waltham Times"
+headline = "10th Middlesex District debate produces lively exchange"
+published = 2026-07-21
+url = "https://walthamtimes.org/2026/07/21/10th-middlesex-district-debate-produces-lively-exchange/"
+kind = "mentions"
+
+[[coverage]]
+outlet = "Cambridge Day"
+headline = "Transparency on tap during feisty debate between Decker and MacKay"
+published = 2026-05-30
+url = "https://www.cambridgeday.com/2026/05/30/feisty-debate-decker-mackay/"
+kind = "cites_data"
+
+[[coverage]]
+outlet = "The Boston Globe"
+headline = "'The bloodless murder of legislation': After promising more transparency, Mass. Legislature still killing bills without votes"
+published = 2026-05-05
+url = "https://www.bostonglobe.com/2026/05/05/metro/legislature-transparency-loophole-committee-votes/"
+kind = "cites_data"
+
+[[coverage]]
+outlet = "The New Bedford Light"
+headline = "How much progress did New Bedford's legislators make in fall 2025?"
+published = 2026-01-07
+url = "https://newbedfordlight.org/how-much-progress-did-new-bedfords-legislators-make-in-fall-2025/"
+kind = "cites_data"
+
+[[coverage]]
+outlet = "Politico Massachusetts Playbook"
+headline = "Legislature hits the halfway mark"
+published = 2025-11-19
+url = "https://www.politico.com/newsletters/massachusetts-playbook/2025/11/19/legislature-hits-the-halfway-mark-00658660"
+kind = "mentions"

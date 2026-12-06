@@ -467,3 +467,8 @@ textarea.input { resize: vertical; font-family: var(--font-ui); }
 .due-list li { display: grid; grid-template-columns: 16ch 8ch 1fr; gap: 16px; padding: 8px 0; border-bottom: 1px solid var(--c-rule); }
 .due-list time { color: var(--c-muted); font-variant-numeric: tabular-nums; }
 .snippet-note { font-size: 13px; margin: 8px 0 0; }
+.prose .coverage { list-style: none; padding: 0; margin: 0 0 24px; }
+.prose .coverage li { padding: 12px 0; border-bottom: 1px solid var(--c-rule); }
+.prose .coverage p { margin: 0; }
+.coverage-meta, .coverage-kind { font-family: var(--font-ui); font-size: 13px; color: var(--c-muted); }
+.prose .coverage .coverage-headline { font-size: 17px; line-height: 1.5; margin: 2px 0; }

@@ -37,6 +37,7 @@ from tracker.config import Settings
 from tracker.db import pool
 from tracker.display import clause_long
 from tracker.mail import MailNotConfigured, send
+from tracker.pages import coverage
 
 bp = Blueprint("pages", __name__)
 log = logging.getLogger(__name__)
@@ -71,7 +72,9 @@ def about() -> str:
 
 @bp.get("/press")
 def press() -> str:
-    return render_template("pages/press.html")
+    return render_template(
+        "pages/press.html", coverage=coverage.listed(), kind_text=coverage.KIND_TEXT
+    )
 
 
 @bp.get("/privacy")
