@@ -5,7 +5,7 @@ category = "analysis"
 summary = "The procedural mechanism allows legislation to leave committee without a conventional recorded vote."
 +++
 
-**Over 1,000 Massachuwetts bills have been sent to study under House Rule 27. The procedural mechanism allows legislation to leave committee without a conventional recorded vote, leaving constituents without a public record of how individual legislators would have voted.**
+**Over 1,000 Massachusetts bills have been sent to study under House Rule 27. The procedural mechanism allows legislation to leave committee without a conventional recorded vote, leaving constituents without a public record of how individual legislators would have voted.**
 
 [Click here to interact with the dataset.](/reports/hr27)
 
