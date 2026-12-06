@@ -1,0 +1,1 @@
+{% macro rule_link(requirement, session, text) %}{% set path = rule_path(requirement, session) %}{% if path %}<a href="{{ path }}">{{ text }}</a>{% else %}{{ text }}{% endif %}{% endmacro %}

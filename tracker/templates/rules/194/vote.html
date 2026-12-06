@@ -1,0 +1,8 @@
+{% extends "rules/_rule.html" %}
+{% block dek %}The joint rules require a committee vote on a matter to be taken by roll call or electronic poll of each member of the branch calling the vote, and the committee must make the record of that roll call or poll available on the official website of the General Court within 48 hours.{% endblock %}
+{% block checks %}
+<ul>
+  <li>The Tracker compares the date a committee's roll call record was posted with the date of the vote. The record is due within 48 hours.</li>
+  <li>The website does not always show the time a document was posted, so a record posted after it was due counts as not shown only when it was posted 3 or more days late.</li>
+</ul>
+{% endblock %}

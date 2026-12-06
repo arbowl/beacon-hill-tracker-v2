@@ -15,6 +15,7 @@ from tracker.dashboard import queries as dashboard
 from tracker.dashboard.filters import CHAMBERS
 from tracker.db import pool
 from tracker.display import LEGISLATURE_TZ
+from tracker.rules import pages as rule_pages
 from tracker.updates import posts
 from tracker.web import site_url
 
@@ -52,6 +53,10 @@ def _entries() -> Iterator[SitemapEntry]:
             url_for("updates.show", slug=update.slug),
             update.meta.updated or update.meta.published,
         )
+    for session, rules in rule_pages.sessions().items():
+        yield SitemapEntry(url_for("rules.index", session=session))
+        for page in rules.pages:
+            yield SitemapEntry(url_for("rules.show", session=session, slug=page.slug))
     with pool().connection() as conn:
         status = dashboard.site_status(conn)
         committees = dashboard.committees(conn, status.session) if status else []

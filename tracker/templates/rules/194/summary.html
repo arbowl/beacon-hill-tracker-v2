@@ -1,0 +1,9 @@
+{% extends "rules/_rule.html" %}
+{% block dek %}The joint rules require that, before a committee hearing, a plain-language summary of each bill to be heard is available on the official website of the General Court. The staff of each branch are responsible for the summaries of the bills their branch hears.{% endblock %}
+{% block checks %}
+<ul>
+  <li>The Tracker compares the date each bill's summary was posted with the date of its hearing. The summary is due before the hearing.</li>
+  <li>A summary posted after it was due counts as not shown only when it was posted 3 or more days late.</li>
+  <li>A bill that has not had a hearing has no summary requirement yet.</li>
+</ul>
+{% endblock %}

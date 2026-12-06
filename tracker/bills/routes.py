@@ -89,7 +89,7 @@ def audit(session: int, bill_id: str) -> str:
         result = queries.audit(conn, session, tenure_id)
     if result is None:
         abort(404)
-    return render_template("partials/_audit.html", audit=result)
+    return render_template("partials/_audit.html", audit=result, session=session)
 
 
 def range_path(session: int, bill_range: queries.BillRange) -> str:

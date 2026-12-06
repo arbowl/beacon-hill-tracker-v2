@@ -5,6 +5,7 @@
 {% block og_image_alt %}{{ record.name }}, {{ session | ordinal }} General Court{% endblock %}
 {% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('Committees, ' ~ session | ordinal ~ ' General Court', url_for('committees.index', session=session)), (record.name, list_url))) }}{% endblock %}
 {% block main %}
+{% from "partials/_rule_link.html" import rule_link %}
 <p class="crumbs"><a href="{{ url_for('dashboard.index') }}">Dashboard</a> / <a href="{{ url_for('committees.index', session=session) }}">Committees, {{ session | ordinal }} General Court</a> <span class="muted">/ {{ record.committee_id }}</span></p>
 <header class="page-head committee-head">
   <p class="kicker">{{ session | ordinal }} General Court &middot; {{ chamber }} committee</p>
@@ -34,7 +35,7 @@
       <thead><tr><th scope="col">Requirement</th>{% for s in status_order %}<th scope="col" class="num">{{ status_text[s] }}</th>{% endfor %}</tr></thead>
       <tbody>
         {% for row in requirements.rows %}
-        <tr><th scope="row">{{ requirement_text[row.requirement] }}</th>{% for n in row.counts %}<td class="num">{{ n | number }}</td>{% endfor %}</tr>
+        <tr><th scope="row">{{ rule_link(row.requirement, session, requirement_text[row.requirement]) }}</th>{% for n in row.counts %}<td class="num">{{ n | number }}</td>{% endfor %}</tr>
         {% endfor %}
       </tbody>
     </table>

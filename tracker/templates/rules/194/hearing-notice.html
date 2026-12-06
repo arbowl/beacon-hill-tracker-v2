@@ -1,0 +1,11 @@
+{% extends "rules/_rule.html" %}
+{% block dek %}The joint rules require joint committees to notify the Sergeant-at-Arms of the time, place, and agenda of each public hearing at least 10 days before it is held. A hearing's agenda and docket of bills may be changed only if the chairs agree and notice of the change is posted more than 72 hours before the hearing.{% endblock %}
+{% block checks %}
+<ul>
+  <li>The Tracker compares the date a hearing's notice was posted with the date of the hearing. At least 10 days' notice is required.</li>
+  <li>A change to a hearing is checked against the 72-hour requirement.</li>
+  <li>When a hearing moves to a new date, the 10 days are counted from when the new date was posted.</li>
+  <li>An update posted on or after the day of the hearing is treated as a clerical correction and is not judged.</li>
+  <li>These notice rules apply to announcements posted on or after June 26, 2025. Earlier announcements are exempt.</li>
+</ul>
+{% endblock %}

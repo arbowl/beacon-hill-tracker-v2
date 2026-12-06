@@ -1,0 +1,80 @@
+# The rule explainer pages for the 194th General Court. Clause text is verbatim from the
+# clauses table as the pipeline last cited it; do not edit it by hand.
+
+session = 194
+
+[[page]]
+requirement = "hearing_notice"
+slug = "hearing-notice"
+name = "Hearing notice"
+title = "Hearing notice: the 10-day rule for Massachusetts legislative hearings"
+description = "What the Massachusetts Legislature's joint rules require for notice of committee hearings, 10 days ahead and more than 72 hours for agenda changes, and how the Tracker checks it in the 194th General Court."
+
+[[page.clause]]
+source = "JOINT"
+rule = "1D"
+paragraph = 4
+text = "All joint standing committees, and special joint committees of the Senate and House of Representatives, shall notify the Sergeant-at-Arms of the time, place and agenda of all public hearings and executive sessions. Notification to the Sergeant-at-Arms for public hearings conducted shall not be less than 10 days prior to the time of such meetings."
+
+[[page.clause]]
+source = "JOINT"
+rule = "1D"
+paragraph = 5
+text = "Said agenda and docket of bills to be heard may only be amended upon agreement of the chairs and upon posting notice of such amendment more than 72 hours from the time of such hearing."
+
+[[page]]
+requirement = "summary_posted"
+slug = "summary"
+name = "Bill summaries"
+title = "Bill summaries: the plain-language summary rule for Massachusetts legislative hearings"
+description = "What the Massachusetts Legislature's joint rules require for plain-language bill summaries before a committee hearing, and how the Tracker checks it in the 194th General Court."
+
+[[page.clause]]
+source = "JOINT"
+rule = "1B"
+paragraph = 4
+text = "(2)The schedule of committee hearings shall designate which branch will preside over each hearing, and the chairs shall ensure, to the extent practicable, that each branch presides over an equal number of hearings. The committee staff of the branch presiding over the hearing shall, unless otherwise agreed to by the chairs, be responsible for the administrative work necessary to conduct the hearing, including, but not limited to, securing a hearing location, arranging for the publication of the agenda and instructions for public participation, and processing the individuals seeking to testify at the hearing either physically or remotely. Prior to the hearing, the staff of each branch shall ensure that a plain-language summary of each bill to be heard by their respective branches is available on the official website of the General Court."
+
+[[page]]
+requirement = "votes_posted"
+slug = "vote"
+name = "Committee votes"
+title = "Committee votes: the 48-hour roll call rule in the Massachusetts Legislature"
+description = "What the Massachusetts Legislature's joint rules require for posting committee roll call votes within 48 hours, and how the Tracker checks it in the 194th General Court."
+
+[[page.clause]]
+source = "JOINT"
+rule = "1D"
+paragraph = 14
+text = "A chair of the committee shall provide to the members of their branch on the committee a comprehensive summary and redrafted text, if any, of each matter prior to a vote thereon. Any vote of a committee on a matter shall be taken by roll call or electronic poll of each member of the branch calling the vote; provided, however, that the committee shall cause the record of such roll call or electronic poll to be available on the official website of the General Court within 48 hours of such roll call. [Adopted June 3, 1985. Amended June 12, 1995; Feb. 20, 2007; Mar. 14, 2013; Mar. 7, 2019; June 26, 2025.]"
+
+[[page]]
+requirement = "report_out_deadline"
+slug = "reporting-deadline"
+name = "Reporting deadlines"
+title = "Reporting deadlines: when Massachusetts legislative committees must report bills"
+description = "The deadlines by which Massachusetts joint committees must make a final report on bills under Joint Rule 10 and House Rule 27, with extensions, and how the Tracker checks them in the 194th General Court."
+
+[[page.clause]]
+source = "JOINT"
+rule = "10"
+paragraph = 1
+text = "All joint committees and the committees on Rules of the two branches, acting concurrently, shall make final report on all matters referred to and heard by them by the deadline determined by rule of the branch where the matter was filed."
+
+[[page.clause]]
+source = "JOINT"
+rule = "10"
+paragraph = 2
+text = "In the absence of final report deadline determined by rule of the branch where the matter was filed, all joint committees and the committees on Rules of the two branches, acting concurrently, shall make final report not later than the first Wednesday in December of the first annual session of the General Court on all matters referred to them before the first day of October of the first annual session and within 60 days on all matters referred to them on and after the first day of October of the first annual session of the General Court except that the committee on Health Care Financing shall make final report not later than the last Wednesday of January of the second annual session on all matters referred to them on or before the fourth Wednesday of December of the first annual session and within 60 days on all matters referred to it after the fourth Wednesday in December of the first annual session of the General Court."
+
+[[page.clause]]
+source = "HOUSE"
+rule = "27"
+paragraph = 2
+text = "The House chair of each joint standing committee shall make final report on all matters referred to and heard by their committee prior to the third Wednesday of December of the first annual session of the General Court by not later than 60 calendar days after the matter is heard; provided, however, that an additional 30 calendar days may be granted on a matter by the House chair who shall notify the Clerk of said extension. After the expiration of such 90-day period, the House shall approve by unanimous consent an extension order submitted by the House members of the joint committee for any additional time for further consideration of the matter by the committee. However, a committee shall not make final report after, and the House shall not approve of an extension order that extends consideration of a matter beyond, the third Wednesday in March of the second annual session of the General Court. For matters referred to a joint standing committee and heard by said committee after the third Wednesday of December of the first annual session, the committee shall make final report by not later than 60 calendar days after the matter is heard, or by the third Wednesday in March of the second annual session, whichever occurs later. For all matters referred to the committee on Health Care Financing after the third Wednesday in March of the second annual session which were initially referred to another joint standing committee, the committee shall make final report not later than the last Wednesday of May of the second annual session."
+
+[[page.clause]]
+source = "HOUSE"
+rule = "27"
+paragraph = 3
+text = "When the time within which joint standing committees are required to report has expired, all matters upon which no report has then been made shall forthwith be reported by the House chair with a recommendation to study the matter."

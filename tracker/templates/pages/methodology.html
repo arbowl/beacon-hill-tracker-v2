@@ -2,6 +2,8 @@
 {% block title %}Methodology | Beacon Hill Compliance Tracker{% endblock %}
 {% block description %}How the Tracker checks each bill against the joint rules on hearing notice, summaries, votes, and reporting deadlines, using only the public record on malegislature.gov.{% endblock %}
 {% block main %}
+{% from "partials/_rule_link.html" import rule_link %}
+{% set rs = rules_session() %}
 <header class="page-head">
   <p class="kicker">Methodology</p>
   <h1>How the Tracker works</h1>
@@ -63,12 +65,13 @@
     <table>
       <thead><tr><th>Requirement</th><th>What the Tracker checks</th><th>Rules</th></tr></thead>
       <tbody>
-        <tr><td>Hearing notice</td><td>The hearing was announced at least 10 days in advance.</td><td>JR 1D, SR 12, HR 17A</td></tr>
-        <tr><td>Summary</td><td>A plain-language summary of the bill was posted.</td><td>JR 1B</td></tr>
-        <tr><td>Vote</td><td>The committee's vote on the bill was posted.</td><td>JR 1D, HR 17B</td></tr>
-        <tr><td>Reported out</td><td>The committee reported the bill by its deadline.</td><td>JR 10, HR 27</td></tr>
+        <tr><td>{{ rule_link(RequirementId.HEARING_NOTICE, rs, 'Hearing notice') }}</td><td>The hearing was announced at least 10 days in advance.</td><td>JR 1D, SR 12, HR 17A</td></tr>
+        <tr><td>{{ rule_link(RequirementId.SUMMARY_POSTED, rs, 'Summary') }}</td><td>A plain-language summary of the bill was posted.</td><td>JR 1B</td></tr>
+        <tr><td>{{ rule_link(RequirementId.VOTES_POSTED, rs, 'Vote') }}</td><td>The committee's vote on the bill was posted.</td><td>JR 1D, HR 17B</td></tr>
+        <tr><td>{{ rule_link(RequirementId.REPORT_OUT_DEADLINE, rs, 'Reported out') }}</td><td>The committee reported the bill by its deadline.</td><td>JR 10, HR 27</td></tr>
       </tbody>
     </table>
+    <p>Each requirement has its own page, with the rule text and how the Tracker checks it: see <a href="{{ url_for('rules.index', session=rs) }}">the rules the Tracker checks</a>.</p>
     <p>A requirement applies only once the event that triggers it has happened. A bill that has not had a hearing has no hearing-notice requirement yet, so it shows <em>Not applicable</em> for it.</p>
 
     <h2 id="labels">Labels and rates</h2>

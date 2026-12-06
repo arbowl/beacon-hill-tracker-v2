@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ page.title }} | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}{{ page.description }}{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('Rules, ' ~ session | ordinal ~ ' General Court', url_for('rules.index', session=session)), (page.name, request.path))) }}{% endblock %}
+{% block main %}
+<p class="crumbs"><a href="{{ url_for('dashboard.index') }}">Dashboard</a> / <a href="{{ url_for('rules.index', session=session) }}">Rules, {{ session | ordinal }} General Court</a> <span class="muted">/ {{ page.name }}</span></p>
+<header class="page-head">
+  <p class="kicker">Rules &middot; {{ session | ordinal }} General Court</p>
+  <h1>{{ page.title }}</h1>
+  <p class="dek">{% block dek %}{% endblock %}</p>
+</header>
+
+<article class="prose">
+  <h2 id="rule">The rule</h2>
+  <p>The text below is verbatim, as the Tracker's findings for the {{ session | ordinal }} General Court cite it. The official text is in the {% for name, url in page.official_rules %}<a href="{{ url }}" rel="external">{{ name }}</a>{% if not loop.last %} and the {% endif %}{% endfor %} on malegislature.gov.</p>
+  {% for c in page.clauses %}
+  <h3>{{ c.label }}</h3>
+  <blockquote>{{ c.text }}</blockquote>
+  {% endfor %}
+
+  <h2 id="checks">How the Tracker checks it</h2>
+  {% block checks %}{% endblock %}
+
+  <h2 id="findings">What a finding means</h2>
+  <p>A requirement applies only once the event that triggers it has happened. On each bill's page, the requirement is shown as <strong>Met</strong>, <strong>Pending</strong> (not yet determinable, for example because the deadline has not arrived), <strong>Not shown</strong> (the public record does not show the requirement being met, which the Tracker counts as a detected violation), or <strong>Not applicable</strong>.</p>
+  <p>A detected violation means the public record does not show the requirement being met. It may reflect a gap in what was posted online rather than in what the committee did. Each finding links to its audit trail, with the dates, evidence, and rule text it relied on. The <a href="{{ url_for('pages.methodology') }}">methodology</a> explains how findings are reached and where the method has limits.</p>
+
+  <h2 id="other-rules">The other requirements</h2>
+  <ul>
+    {% for p in rules.pages if p.slug != page.slug %}
+    <li><a href="{{ url_for('rules.show', session=session, slug=p.slug) }}">{{ p.title }}</a></li>
+    {% endfor %}
+  </ul>
+</article>
+{% endblock %}

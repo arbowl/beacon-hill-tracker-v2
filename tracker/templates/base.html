@@ -63,6 +63,7 @@
       <a href="{{ url_for(endpoint) }}">{{ text }}</a>
       {% endfor %}
       {% if status %}<a href="{{ url_for('bills.index', session=status.session) }}">Bills</a>{% endif %}
+      <a href="{{ url_for('rules.index', session=rules_session()) }}">Rules</a>
     </nav>
     {% if status %}
     <span>Data as of {{ status.as_of | moment }} &middot; <a href="{{ url_for('changes.index') }}">Ruleset {{ status.rulesets | join(', ') }}</a></span>

@@ -1,0 +1,21 @@
+{% extends "rules/_rule.html" %}
+{% block dek %}The joint rules require joint committees to make a final report on all matters referred to and heard by them, by a deadline set by the rules of the branch where each matter was filed. The House sets its deadlines in House Rule 27. When the filing branch sets no deadline, Joint Rule 10 sets a default, which applies to bills filed in the Senate.{% endblock %}
+{% block checks %}
+<p>The Tracker works out each bill's deadline from the branch it was filed in and the date it was heard or referred, then checks whether the committee reported it by that date. In the {{ session | ordinal }} General Court, the first annual session was 2025 and the second 2026.</p>
+<h3>Bills filed in the House (House Rule 27)</h3>
+<ul>
+  <li>A bill heard before December 17, 2025, the third Wednesday in December of the first annual session, is due 60 calendar days after its hearing. The House chair may grant 30 more days and notifies the Clerk. After those 90 days, an extension order submitted by the House members of the committee is approved by the House by unanimous consent.</li>
+  <li>A bill heard on or after December 17, 2025 is due 60 calendar days after its hearing or on March 18, 2026, the third Wednesday in March of the second annual session, whichever is later.</li>
+  <li>No final report may be made, and no extension may run, past March 18, 2026. A bill that has not been heard is treated as due by that date.</li>
+  <li>Extensions recorded for a bill heard after December 17, 2025 are not recognized: the rule has no extension provision for those matters.</li>
+  <li>A matter referred to the committee on Health Care Financing after March 18, 2026, having first been referred to another joint standing committee, is due by May 27, 2026, the last Wednesday of May of the second annual session.</li>
+</ul>
+<h3>Bills filed in the Senate (Joint Rule 10)</h3>
+<ul>
+  <li>A matter referred before October 1, 2025 was due by December 3, 2025, the first Wednesday in December of the first annual session. A matter referred on or after October 1, 2025 is due within 60 days of referral.</li>
+  <li>The committee on Health Care Financing has its own dates: a matter referred to it on or before December 24, 2025 was due by January 28, 2026, the last Wednesday of January of the second annual session, and a later matter within 60 days.</li>
+  <li>Joint Rule 10 makes no provision for extensions, so an extension recorded for one of these bills is not recognized.</li>
+</ul>
+<h3>When time runs out</h3>
+<p>Under House Rule 27, when the time to report has expired, all matters with no report are to be reported by the House chair with a recommendation to study the matter.</p>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Massachusetts Legislature committee rules, {{ session | ordinal }} General Court | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}The rules of the Massachusetts Legislature on hearing notice, plain-language bill summaries, posted committee votes, and reporting deadlines in the {{ session | ordinal }} General Court, with the verbatim rule text and how the Tracker checks each one.{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('Rules, ' ~ session | ordinal ~ ' General Court', request.path))) }}{% endblock %}
+{% block main %}
+<p class="crumbs"><a href="{{ url_for('dashboard.index') }}">Dashboard</a> <span class="muted">/ Rules, {{ session | ordinal }} General Court</span></p>
+<header class="page-head">
+  <p class="kicker">{{ session | ordinal }} General Court</p>
+  <h1>The rules the Tracker checks</h1>
+  <p class="dek">The Massachusetts Legislature's joint rules, and for bills filed in the House its House rules, set the requirements the Tracker checks for each bill a committee handles. Each page below explains one requirement, quotes the rule text, and says how the Tracker checks it.</p>
+</header>
+<article class="prose">
+  <ul>
+    {% for p in rules.pages %}
+    <li><a href="{{ url_for('rules.show', session=session, slug=p.slug) }}">{{ p.title }}</a></li>
+    {% endfor %}
+  </ul>
+  <p>The <a href="{{ url_for('pages.methodology') }}">methodology</a> explains how the requirements fit together and how each bill is labeled.</p>
+</article>
+{% endblock %}

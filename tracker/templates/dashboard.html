@@ -12,6 +12,7 @@
 {% if stats %}{{ ld.script(ld.compliance_dataset(status, coverage_start)) }}{% endif %}
 {% endif %}{% endblock %}
 {% block main %}
+{% from "partials/_rule_link.html" import rule_link %}
 {% if notices %}
 {% macro notice(n) %}<li><strong>{{ n.label }}</strong><time datetime="{{ n.day.isoformat() }}">{{ n.day | long_day }}</time><a href="{{ n.href }}">{{ n.text }}</a></li>{% endmacro %}
 {# On narrow screens only the first notice shows; the rest fold into a native toggle. Wide screens show all. #}
@@ -28,7 +29,7 @@
 <section class="hero">
   <p class="kicker">{{ session | ordinal }} General Court</p>
   <h1>Is Beacon Hill Following Its Own Rules?</h1>
-  <p class="lede">The Massachusetts Legislature is bound by joint rules to announce hearings in advance, post summaries and votes, and act within set deadlines. The Tracker scans the public record every day to see if they are.</p>
+  <p class="lede">The Massachusetts Legislature is bound by joint rules to {{ rule_link(RequirementId.HEARING_NOTICE, session, 'announce hearings in advance') }}, post {{ rule_link(RequirementId.SUMMARY_POSTED, session, 'summaries') }} and {{ rule_link(RequirementId.VOTES_POSTED, session, 'votes') }}, and {{ rule_link(RequirementId.REPORT_OUT_DEADLINE, session, 'act within set deadlines') }}. The Tracker scans the public record every day to see if they are.</p>
 </section>
 
 {% include "partials/_figures.html" %}

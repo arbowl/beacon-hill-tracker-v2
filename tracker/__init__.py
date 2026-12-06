@@ -5,6 +5,7 @@ import logging
 from flask import Flask, Response
 from pydantic import ValidationError
 
+from beacon_contract.v1 import RequirementId
 from tracker import cli, csrf, web
 from tracker.api.routes import bp as api_bp
 from tracker.auth.routes import bp as auth_bp
@@ -23,6 +24,9 @@ from tracker.legacy.routes import bp as legacy_bp
 from tracker.mail.routes import bp as email_bp
 from tracker.pages import coverage
 from tracker.pages.routes import bp as pages_bp
+from tracker.rules import pages as rule_pages
+from tracker.rules.routes import bp as rules_bp
+from tracker.rules.routes import rule_path
 from tracker.seo import structured
 from tracker.seo.routes import bp as seo_bp
 from tracker.updates import posts
@@ -57,6 +61,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     init_pool(app, settings)
     posts.install(app, posts.load(posts.CONTENT_DIR))
     coverage.install(app, coverage.load(coverage.COVERAGE_FILE))
+    rule_pages.install(app, rule_pages.load(rule_pages.RULES_DIR))
     blueprints = (
         ingest_bp,
         api_bp,
@@ -65,6 +70,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         bills_bp,
         changes_bp,
         pages_bp,
+        rules_bp,
         updates_bp,
         auth_bp,
         watch_bp,
@@ -80,6 +86,9 @@ def create_app(settings: Settings | None = None) -> Flask:
     app.add_template_global(csrf.token, "csrf_token")
     app.add_template_global(card_url)
     app.add_template_global(committee_path)
+    app.add_template_global(rule_path)
+    app.add_template_global(rule_pages.latest_session, "rules_session")
+    app.add_template_global(RequirementId)
     app.add_template_global(structured, "ld")
     cli.register(app)
 

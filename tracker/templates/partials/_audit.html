@@ -1,9 +1,10 @@
+{% from "partials/_rule_link.html" import rule_link %}
 <div class="audit-body">
   {% for req in audit.requirements %}
   <section class="req">
     <div class="req-head">
       <span class="chip {{ req.chip_css }}"><span class="dot"></span><b>{{ req.chip_text }}</b></span>
-      <h4>{{ req.name }}</h4>
+      <h4>{{ rule_link(req.requirement, session, req.name) }}</h4>
       <div class="req-dates">
         {% if req.reason %}<span>{{ req.reason }}{% if req.resolves_on %}; resolves <span class="mono">{{ req.resolves_on | day }}</span>{% endif %}</span>{% endif %}
         {% if req.due %}<span>Due <span class="mono">{{ req.due | day }}</span></span>{% endif %}

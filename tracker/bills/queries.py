@@ -62,6 +62,7 @@ class EvidenceView:
 
 @dataclass(frozen=True)
 class RequirementView:
+    requirement: RequirementId
     name: str
     chip_text: str
     chip_css: str
@@ -314,6 +315,7 @@ def audit(conn: Connection, session: int, tenure_id: str) -> Audit | None:
         status = RequirementStatus(r["status"])
         views.append(
             RequirementView(
+                requirement=RequirementId(r["requirement"]),
                 name=REQUIREMENT_TEXT[RequirementId(r["requirement"])],
                 chip_text=CHIP_TEXT[status],
                 chip_css=CHIP_CLASS[status],
