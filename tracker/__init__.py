@@ -6,7 +6,7 @@ from flask import Flask, Response
 from pydantic import ValidationError
 
 from beacon_contract.v1 import RequirementId
-from tracker import cli, csrf, web
+from tracker import cli, csrf, traffic, web
 from tracker.api.routes import bp as api_bp
 from tracker.auth.routes import bp as auth_bp
 from tracker.bills.routes import bp as bills_bp
@@ -83,6 +83,7 @@ def create_app(settings: Settings | None = None) -> Flask:
     for blueprint in blueprints:
         app.register_blueprint(blueprint)
     web.register(app)
+    traffic.register(app)
     app.add_template_global(csrf.token, "csrf_token")
     app.add_template_global(card_url)
     app.add_template_global(committee_path)

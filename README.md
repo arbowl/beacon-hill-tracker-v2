@@ -124,6 +124,24 @@ uv run flask --app tracker emails announce notes/launch.txt  # subject on line 1
 Roles are granted only from these commands; no web route can change one. Only a webmaster
 can hold an ingest key.
 
+### Traffic
+
+Every request except `/healthz` writes one `tracker.traffic` log line: path (without the
+query string), status, size, the referring site's host, user agent, and a visitor hash that
+lasts one UTC day. Addresses are never logged; the hash's daily salt lives in
+`traffic_salts` and is deleted the next day. On your own machine:
+
+```
+export RENDER_API_KEY=... RENDER_SERVICE_ID=srv-...   # RENDER_OWNER_ID if several workspaces
+python tools/traffic.py pull                  # at least weekly: Render keeps logs 7 days on Hobby
+python tools/traffic.py report --days 30      # people, referrers, pages, time on page, downloads
+python tools/traffic.py report --goaccess human.log   # also a bot-free log for GoAccess
+python tools/traffic.py prune --keep-days 90
+```
+
+Pulled lines go to `traffic-data/` (git-ignored; set `TRAFFIC_DIR` to move it). The report
+drops bots per visitor by user agent, behaviour, and the absence of any sign of a browser.
+
 ## The client contract
 
 `contract/beacon_contract/v1.py` defines everything that crosses from the client to the

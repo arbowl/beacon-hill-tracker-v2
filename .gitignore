@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Pulled traffic logs (tools/traffic.py)
+traffic-data/
+
 # Python
 __pycache__/
 *.py[cod]
