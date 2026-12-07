@@ -166,7 +166,7 @@ def _meta(html: str, attr: str, key: str) -> str | None:
 @pytest.mark.parametrize(
     ("path", "title", "image"),
     [
-        ("/", "Beacon Hill Compliance Tracker", "/cards/site.png?v="),
+        ("/", "Is the Massachusetts Legislature", "/cards/site.png?v="),
         ("/methodology", "Methodology", "/static/og/default.png"),
         ("/press", "Press", "/static/og/default.png"),
         ("/committees/194", "Committees", "/static/og/default.png"),

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{% if selected_committee and stats %}{{ selected_committee.name }}: Joint Rules Compliance | Beacon Hill Compliance Tracker{% else %}Beacon Hill Compliance Tracker: Is the Massachusetts Legislature Following Its Own Rules?{% endif %}{% endblock %}
+{% block title %}{% if selected_committee and stats %}{{ selected_committee.name }}: Joint Rules Compliance | Beacon Hill Compliance Tracker{% else %}Is the Massachusetts Legislature Following Its Own Rules? | Beacon Hill Compliance Tracker{% endif %}{% endblock %}
 {% block og_title %}{% if selected_committee and stats %}{{ selected_committee.name }}{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block description %}{% if selected_committee and stats %}{{ '%.1f' | format(stats.compliance_rate) }}% of {{ stats.total | number }} bill segments in {% if not filters.chamber %}the {% endif %}{{ selected_committee.name }} show no detected violation of the joint rules, as of {{ selected_committee.as_of | long_day }}.{% else %}{{ super() }}{% endif %}{% endblock %}
 {# Every filtered view of one committee or chamber points search engines at that view's plain URL. #}
