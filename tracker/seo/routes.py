@@ -15,6 +15,7 @@ from tracker.dashboard import queries as dashboard
 from tracker.dashboard.filters import CHAMBERS
 from tracker.db import pool
 from tracker.display import LEGISLATURE_TZ
+from tracker.pages.routes import report_pages
 from tracker.rules import pages as rule_pages
 from tracker.updates import posts
 from tracker.web import site_url
@@ -48,6 +49,8 @@ def _day(moment: datetime) -> date:
 def _entries() -> Iterator[SitemapEntry]:
     for endpoint in _PAGES:
         yield SitemapEntry(url_for(endpoint))
+    for endpoint, compiled in report_pages():
+        yield SitemapEntry(url_for(endpoint), compiled)
     for update in posts.published():
         yield SitemapEntry(
             url_for("updates.show", slug=update.slug),

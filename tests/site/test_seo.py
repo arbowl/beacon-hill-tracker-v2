@@ -52,6 +52,16 @@ def test_sitemap_pages_resolve_and_are_their_own_canonical(client: FlaskClient, 
         assert 'name="robots"' not in response.text, url
 
 
+def test_sitemap_lists_each_report_with_its_compile_date(client: FlaskClient):
+    found = _sitemap(client)
+    reports = {u: m for u, m in found.items() if "/reports/" in u}
+    assert reports == {
+        "http://localhost/reports/timeline": "2026-11-29",
+        "http://localhost/reports/hr27": "2026-12-03",
+        "http://localhost/reports/hearing-notice": "2026-12-07",
+    }
+
+
 def test_sitemap_lists_each_bill_page_once(client: FlaskClient, pusher: Pusher):
     bundle = bundle_dict("J45")
     bundle["bills"].append(

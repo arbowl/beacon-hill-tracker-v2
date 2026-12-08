@@ -1,6 +1,8 @@
 """Dashboard, bill pages, and static pages render from published data."""
 
+import json
 import re
+from datetime import date
 from html import unescape
 
 import pytest
@@ -336,6 +338,37 @@ def test_hr27_lists_every_row_of_the_dataset(client: FlaskClient):
         "2026-03-16",
     )
     for asset in re.findall(r'(?:href|src)="(/static/(?:css|js)/reports/hr27\.[a-z]+)\?', html):
+        assert client.get(asset).status_code == 200, asset
+
+
+def _short_share(notices: list[dict]) -> str:
+    return f"{round(100 * sum(not n['met'] for n in notices) / len(notices))}%"
+
+
+def test_hearing_notice_report_embeds_every_notice(client: FlaskClient):
+    page = client.get("/reports/hearing-notice")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    assert 'class="site-header"' in html and 'href="/methodology"' in html
+    embedded = re.search(r'<script type="application/json" id="data">(.*?)</script>', html)
+    assert embedded is not None
+    notices = json.loads(embedded.group(1))["notices"]
+    assert len(notices) > 200
+    assert html.count('<tr><td class="mono">') == len(notices)
+    # The dek's figures come from the data: short notice early vs late in the week.
+    weekday = [date.fromisoformat(n["posted"]).weekday() for n in notices]
+    early = [n for n, d in zip(notices, weekday, strict=True) if d < 3]
+    late = [n for n, d in zip(notices, weekday, strict=True) if d in (3, 4)]
+    dek = re.search(r'<p class="dek">(.*?)</p>', html, re.S)
+    assert dek is not None
+    assert f"{_short_share(early)} of those posted Monday through Wednesday" in dek.group(1)
+    assert f"against {_short_share(late)} of those posted Thursday or Friday" in dek.group(1)
+    assert re.search(r'<style|style="', html) is None
+    assets = re.findall(
+        r'(?:href|src)="(/static/(?:css|js)/reports/hearing_notice\.[a-z]+)\?', html
+    )
+    assert len(assets) == 2
+    for asset in assets:
         assert client.get(asset).status_code == 200, asset
 
 

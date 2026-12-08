@@ -114,6 +114,58 @@ def timeline_document() -> Response:
     return redirect(url_for("pages.timeline"), 301)
 
 
+NOTICE_DATA = Path(__file__).resolve().parent / "data" / "notice-weekday-194.json"
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+@cache
+def _notice_data() -> dict[str, Any]:
+    """Every hearing notice judged in the 194th, one per announcement, from the checker."""
+    return cast(dict[str, Any], json.loads(NOTICE_DATA.read_text(encoding="utf-8")))
+
+
+def _notice_tally(notices: list[dict[str, Any]], days: range) -> dict[str, int]:
+    rows = [n for n in notices if date.fromisoformat(n["posted"]).weekday() in days]
+    short = [n for n in rows if not n["met"]]
+    return {
+        "notices": len(rows),
+        "short": len(short),
+        "bills": len({b for n in rows for b in n["bills"]}),
+        "short_bills": len({b for n in short for b in n["bills"]}),
+    }
+
+
+@bp.get("/reports/hearing-notice")
+def hearing_notice() -> str:
+    data = _notice_data()
+    notices = data["notices"]
+    weekdays = [
+        {"name": name} | _notice_tally(notices, range(i, i + 1)) for i, name in enumerate(WEEKDAYS)
+    ]
+    # Committees that posted both early and late in the week, and which way their record leans.
+    both = []
+    for committee in sorted({n["c"] for n in notices}):
+        own = [n for n in notices if n["c"] == committee]
+        mid, end = _notice_tally(own, range(0, 3)), _notice_tally(own, range(3, 5))
+        if mid["notices"] and end["notices"]:
+            both.append(mid["short"] / mid["notices"] - end["short"] / end["notices"])
+    return render_template(
+        "pages/reports/hearing_notice.html",
+        both=len(both),
+        worse_early=sum(d > 0 for d in both),
+        worse_late=sum(d < 0 for d in both),
+        missing_bills=sum(len(m["bills"]) for m in data["missing"]),
+        data=data,
+        weekdays=[w for w in weekdays if w["notices"]],
+        all=_notice_tally(notices, range(7)),
+        early=_notice_tally(notices, range(0, 3)),
+        late=_notice_tally(notices, range(3, 5)),
+        generated=date.fromisoformat(data["generated"]),
+        first=min(date.fromisoformat(n["posted"]) for n in notices),
+        last=max(date.fromisoformat(n["posted"]) for n in notices),
+    )
+
+
 HR27_SESSION = 194
 HR27_COMPILED = date(2026, 12, 3)
 HR27_CSV = f"hr27-list_{HR27_COMPILED.isoformat()}.csv"
@@ -163,6 +215,15 @@ def hr27() -> str:
         orders=Counter(r.study_order for r in rows),
         dates=Counter(r.day for r in rows),
     )
+
+
+def report_pages() -> list[tuple[str, date]]:
+    """Each page under /reports/, by endpoint, with the date its data was compiled."""
+    return [
+        ("pages.timeline", date.fromisoformat(_timeline_data()["generated"])),
+        ("pages.hr27", HR27_COMPILED),
+        ("pages.hearing_notice", date.fromisoformat(_notice_data()["generated"])),
+    ]
 
 
 class ContactForm(BaseModel):

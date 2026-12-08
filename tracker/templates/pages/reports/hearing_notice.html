@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% macro pct(n, d) %}{{ (100 * n / d) | round | int if d else 0 }}%{% endmacro %}
+{% block title %}Hearing notice by day of the week | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}Massachusetts legislative hearings announced Monday through Wednesday fell short of the 10-day notice rule in {{ pct(early.short, early.notices) }} of cases, against {{ pct(late.short, late.notices) }} for those announced Thursday or Friday. Every hearing notice in the 194th General Court, by committee.{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports/hearing_notice.css', v=config.TRACKER_BUILD) }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/reports/hearing_notice.js', v=config.TRACKER_BUILD) }}" defer></script>{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('Hearing notice by day of the week', url_for('pages.hearing_notice')))) }}{% endblock %}
+{% block main %}
+<div class="notice-report" data-bills="{{ url_for('bills.index', session=data.session) }}" data-committees="{{ url_for('committees.index', session=data.session) }}">
+<header class="page-head">
+  <p class="kicker">Analysis &middot; 194th General Court</p>
+  <h1>Hearing notice by day of the week</h1>
+  <p class="dek">Of {{ all.notices | number }} hearing notices judged under the notice rules, {{ pct(early.short, early.notices) }} of those posted Monday through Wednesday gave less notice than the rules require, against {{ pct(late.short, late.notices) }} of those posted Thursday or Friday. Of the {{ both }} committees that posted on both, {{ worse_early }} fell short more often early in the week and {{ worse_late }} more often late in the week.</p>
+  <p class="notices"><strong>Method</strong>Each row is one announcement of one hearing, dated as the bill history dates it, from {{ first | long_day }} to {{ last | long_day }}. A hearing whose bills were announced on different days counts once for each day. Announcements made before June 26, 2025, when the notice rules took effect, are exempt and not counted. The day of the week is the day the announcement was posted, not the day of the hearing.</p>
+</header>
+<div class="controls">
+  <div class="field grow"><label for="committee">Committee</label><select class="select" id="committee">
+    <option value="">All committees</option>
+    {% for id, c in data.committees | dictsort %}<option value="{{ id }}">{{ id }} {{ c.name }}</option>{% endfor %}
+  </select></div>
+  <div class="field"><label for="unit">Count</label><select class="select" id="unit"><option value="notices">Hearing notices</option><option value="bills">Bills</option></select></div>
+  <div class="actions"><button class="btn" id="reset" type="button">Clear selection</button></div>
+</div>
+<div class="scorecard" aria-live="polite">
+  <div class="card"><p class="card-label">Judged</p><p class="card-value" id="c-all">{{ all.notices | number }}</p><p class="card-sub" id="c-all-sub">hearing notices on {{ all.bills | number }} bills</p></div>
+  <div class="card"><p class="card-label"><span class="card-marker noncompliant"></span>Short, Monday to Wednesday</p><p class="card-value" id="c-early">{{ pct(early.short, early.notices) }}</p><p class="card-sub" id="c-early-sub">{{ early.short }} of {{ early.notices }} hearing notices</p></div>
+  <div class="card"><p class="card-label"><span class="card-marker noncompliant"></span>Short, Thursday or Friday</p><p class="card-value" id="c-late">{{ pct(late.short, late.notices) }}</p><p class="card-sub" id="c-late-sub">{{ late.short }} of {{ late.notices }} hearing notices</p></div>
+  <div class="card"><p class="card-label">Bills heard on short notice</p><p class="card-value" id="c-bills">{{ all.short_bills | number }}</p><p class="card-sub" id="c-bills-sub">of {{ all.bills | number }} bills</p></div>
+</div>
+<section class="section flush charts">
+  <div class="panel">
+    <h3>By day posted</h3>
+    <p class="caption">Share of each weekday's announcements that gave less notice than required. Select a day to filter the rest of the page.</p>
+    <div class="bars" id="weekdays">
+      {% for w in weekdays %}<button type="button" class="bar" data-day="{{ w.name[:3] }}"><span class="bar-val">{{ pct(w.short, w.notices) }}</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-label">{{ w.name[:3] }}</span><span class="bar-n">{{ w.notices }}</span></button>{% endfor %}
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Days of notice given</h3>
+    <p class="caption">Calendar days from announcement to hearing. The line marks the 10 days the joint rules require. Select a column to filter.</p>
+    <div class="hist" id="hist" aria-hidden="true"></div>
+    <div class="hist-axis" id="hist-axis"></div>
+  </div>
+</section>
+<ul class="legend inline"><li><span class="swatch compliant"></span>Notice given</li><li><span class="swatch noncompliant"></span>Short notice</li></ul>
+<section class="section">
+  <div class="list-head"><h2>By committee</h2><span class="meta" id="cmeta">Share of announcements with short notice, early and late in the week</span></div>
+  <ul class="legend inline"><li><span class="dot early"></span>Posted Monday to Wednesday</li><li><span class="dot late"></span>Posted Thursday or Friday</li></ul>
+  <div class="dots" id="dots"></div>
+</section>
+<section class="section">
+  <div class="list-head"><h2>Every hearing notice</h2><span class="meta" id="meta" aria-live="polite">{{ data.notices | length }} hearing notices</span></div>
+  <div class="table-scroll">
+  <table class="data-table" id="table">
+    <thead><tr>
+      <th scope="col"><button type="button" data-key="c">Committee</button></th>
+      <th scope="col" aria-sort="descending"><button type="button" data-key="heard">Hearing</button></th>
+      <th scope="col"><button type="button" data-key="posted">Announced</button></th>
+      <th scope="col" class="num"><button type="button" data-key="days">Days</button></th>
+      <th scope="col" class="num"><button type="button" data-key="n">Bills</button></th>
+      <th scope="col"><button type="button" data-key="met">Notice</button></th>
+    </tr></thead>
+    <tbody id="tbody">
+    {% for n in data.notices | reverse %}<tr><td class="mono">{{ n.c }}</td><td class="day">{{ n.heard }}</td><td class="day">{{ n.posted }}</td><td class="num">{{ n.days }}</td><td class="num">{{ n.bills | length }}</td><td>{{ 'Given' if n.met else 'Short' }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="empty" id="empty" hidden>No hearing notices match this selection.</p>
+  <p class="more" id="more-wrap" hidden><button class="btn small" id="more" type="button">Show all</button> <button class="btn small" id="export" type="button">Download these rows</button></p>
+</section>
+<div class="notes">
+  <p>The joint rules require a joint committee to announce a hearing at least 10 days in advance (Joint Rule 1D); Senate Rule 12 and House Rule 17A set the period for committees of each chamber. A notice is short when the announcement that set the hearing date came later than that. Restatements, corrections and changes of time or place posted afterward are not judged. A hearing moved to a new date is judged on the announcement of the new date.</p>
+  {% if data.missing %}<p>{{ data.missing | length }} hearings, on {{ missing_bills }} bills, have no announcement in the bill history at all. They are judged short notice on the bill pages but have no posting day, so this page does not count them: {% for m in data.missing %}{{ m.c }} on {{ m.heard }}{{ ', ' if not loop.last else '.' }}{% endfor %}</p>{% endif %}
+  <p>Generated {{ generated | long_day }} by the compliance checker, ruleset {{ data.ruleset }}. See the <a href="{{ url_for('pages.methodology') }}">methodology</a> for how each requirement is judged.</p>
+</div>
+<div class="tip" id="tip"></div>
+<script type="application/json" id="data">{{ data | tojson }}</script>
+</div>
+{% endblock %}
