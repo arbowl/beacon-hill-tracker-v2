@@ -13,8 +13,10 @@ file per day. Render keeps logs 7 days on Hobby and 14 on Pro, so pull at least 
 
 The lines come from tracker/traffic.py and hold no addresses: a visitor is a hash that lasts
 one UTC day. Bots are dropped per visitor: by user agent, by behaviour (robots.txt, probing
-for files that do not exist, non-GET/POST methods, too many pages too fast), and by lacking
-any sign of a browser (no request for the site's CSS, JS or fonts, and no Sec-Fetch-Dest).
+for files that do not exist, non-GET/POST methods, too many pages too fast, arriving with this
+site as referrer without having loaded any page of it), and by never requesting the site's
+CSS, JS or fonts. Static files are served with no-cache, so a returning browser still asks
+for them (and gets a 304); lines from before that change undercount returning visitors.
 """
 
 import argparse
@@ -36,7 +38,10 @@ from pathlib import Path
 
 API = "https://api.render.com/v1"
 MARKER = "tracker.traffic traffic "
+TEXT_FILTER = "*tracker.traffic traffic*"
 FIRST_PULL_DAYS = 30
+MAX_RATE_LIMIT_WAITS = 20
+PAGE_PAUSE_SECONDS = 1.0
 
 VISIT_GAP = timedelta(minutes=30)
 MAX_DWELL = timedelta(minutes=30)
@@ -70,7 +75,7 @@ def _get(path: str, params: list[tuple[str, str]], key: str) -> object:
     req = urllib.request.Request(
         url, headers={"Authorization": f"Bearer {key}", "Accept": "application/json"}
     )
-    for _ in range(5):
+    for _ in range(MAX_RATE_LIMIT_WAITS):
         try:
             with urllib.request.urlopen(req, timeout=60) as resp:
                 return json.load(resp)
@@ -78,8 +83,11 @@ def _get(path: str, params: list[tuple[str, str]], key: str) -> object:
             if exc.code != 429:
                 body = exc.read().decode(errors="replace")[:500]
                 raise SystemExit(f"Render API {exc.code} for {path}: {body}") from exc
-            time.sleep(int(exc.headers.get("Retry-After") or 10))
-    raise SystemExit("Render API kept rate-limiting; try again later.")
+            wait = exc.headers.get("Retry-After") or exc.headers.get("RateLimit-Reset") or "30"
+            seconds = max(1, min(int(float(wait)), 600))
+            print(f"Rate-limited by Render; waiting {seconds}s.", file=sys.stderr)
+            time.sleep(seconds)
+    raise SystemExit("Render API kept rate-limiting; run `pull` again later to continue.")
 
 
 def _owner_id(key: str) -> str:
@@ -106,6 +114,13 @@ def parse_message(message: str) -> dict[str, object] | None:
     return record if isinstance(record, dict) and "t" in record and "v" in record else None
 
 
+def _save_state(state_file: Path, pulled_until: str, ids_at_edge: set[str]) -> None:
+    state = {"pulled_until": pulled_until, "ids_at_edge": sorted(ids_at_edge)}
+    tmp = state_file.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, indent=2))
+    tmp.replace(state_file)
+
+
 def pull(data_dir: Path) -> None:
     key = os.environ.get("RENDER_API_KEY")
     service = os.environ.get("RENDER_SERVICE_ID")
@@ -119,7 +134,7 @@ def pull(data_dir: Path) -> None:
     start = state.get("pulled_until") or (now - timedelta(days=FIRST_PULL_DAYS)).isoformat()
     end = now.isoformat()
     seen = set(state.get("ids_at_edge", []))
-    written = 0
+    written = pages = 0
     last_ts, ids_at_last = start, set(seen)
     while True:
         page = _get(
@@ -128,6 +143,8 @@ def pull(data_dir: Path) -> None:
                 ("ownerId", owner),
                 ("resource", service),
                 ("type", "app"),
+                # Only traffic lines; the rest of the app's logs are not needed here.
+                ("text", TEXT_FILTER),
                 ("direction", "forward"),
                 ("startTime", start),
                 ("endTime", end),
@@ -136,6 +153,7 @@ def pull(data_dir: Path) -> None:
             key,
         )
         assert isinstance(page, dict)
+        pages += 1
         by_day: dict[str, list[str]] = defaultdict(list)
         for entry in page["logs"]:
             if entry["id"] in seen:
@@ -153,12 +171,13 @@ def pull(data_dir: Path) -> None:
             with (data_dir / f"{day}.jsonl").open("a", encoding="utf-8") as f:
                 f.write("".join(r + "\n" for r in rows))
             written += len(rows)
+        # Saved after every page, so an interrupted pull resumes where it stopped.
+        _save_state(state_file, last_ts, ids_at_last)
+        print(f"  page {pages}: {written} traffic lines so far, up to {last_ts}", file=sys.stderr)
         if not page["hasMore"]:
             break
         start, end = page["nextStartTime"], page["nextEndTime"]
-    # Resume from the newest log seen, skipping the ids already stored at that instant.
-    state = {"pulled_until": last_ts, "ids_at_edge": sorted(ids_at_last)}
-    state_file.write_text(json.dumps(state, indent=2))
+        time.sleep(PAGE_PAUSE_SECONDS)
     print(f"Pulled {written} traffic lines up to {last_ts}.")
 
 
@@ -184,7 +203,13 @@ def is_download(r: dict) -> bool:
     return r["m"] == "GET" and r["s"] == 200 and bool(DOWNLOAD.search(r["p"]))
 
 
-def bot_reason(v: Visitor) -> str | None:
+def _just_after_midnight(t: str) -> bool:
+    """Within VISIT_GAP of 00:00 UTC, when visitor hashes change mid-visit."""
+    moment = datetime.fromisoformat(t)
+    return moment - moment.replace(hour=0, minute=0, second=0) <= VISIT_GAP
+
+
+def bot_reason(v: Visitor, own_host: str | None = None) -> str | None:
     ua = v.requests[0].get("ua") or ""
     if not ua or not ua.startswith("Mozilla/") or BOT_UA.search(ua):
         return "user agent"
@@ -200,9 +225,21 @@ def bot_reason(v: Visitor) -> str | None:
     per_minute = Counter(r["t"][:16] for r in pages)
     if per_minute and max(per_minute.values()) > MAX_PAGES_PER_MINUTE:
         return "too fast"
-    browser_like = any(r["p"].startswith("/static/") or r.get("sf") for r in v.requests)
-    if not browser_like:
-        return "no browser signs"
+    first = v.requests[0]
+    # Claims to come from a page of this site that this visitor never loaded. Just after
+    # midnight a real visit can continue under a new hash, but then it goes on to more
+    # requests; these bots make one request per address.
+    if (
+        own_host
+        and first.get("r") == own_host
+        and (not _just_after_midnight(first["t"]) or len(v.requests) == 1)
+    ):
+        return "fake referrer"
+    # Every page loads the site's CSS and JS, and the site serves them with no-cache, so a
+    # browser asks for them on every page view (a 304 when it has them). Crawlers that render
+    # pages from rotating addresses skip them.
+    if not any(r["p"].startswith("/static/") for r in v.requests):
+        return "no assets"
     return None
 
 
@@ -247,7 +284,7 @@ def _fmt_duration(seconds: float) -> str:
 
 def _table(headers: tuple[str, ...], rows: Iterable[tuple[object, ...]], limit: int) -> None:
     rows = [tuple(str(c) for c in r) for r in list(rows)[:limit]]
-    widths = [max(len(h), *(len(r[i]) for r in rows)) for i, h in enumerate(headers)]
+    widths = [max([len(h), *(len(r[i]) for r in rows)]) for i, h in enumerate(headers)]
     print()
     for r in [headers, *rows]:
         cells = [r[0].ljust(widths[0])] + [
@@ -268,7 +305,7 @@ def report(data_dir: Path, days: int, own_host: str | None, top: int, goaccess: 
     for r in records:
         visitors[(r["t"][:10], r["v"])].requests.append(r)
     for v in visitors.values():
-        v.reason = bot_reason(v)
+        v.reason = bot_reason(v, own_host)
     people = [v for v in visitors.values() if v.reason is None]
     bots = Counter(v.reason for v in visitors.values() if v.reason is not None)
 

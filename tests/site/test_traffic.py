@@ -86,3 +86,12 @@ def test_earlier_salts_are_deleted(client: FlaskClient, db: Connection) -> None:
     days = [r["day"] for r in db.execute("SELECT day FROM traffic_salts")]
     assert len(days) == 1
     assert days[0] > date(2020, 1, 1)
+
+
+def test_static_files_are_revalidated_on_every_view(client: FlaskClient) -> None:
+    first = client.get("/static/css/site.css")
+    assert first.status_code == 200
+    assert first.headers["Cache-Control"] == "public, no-cache"
+    assert first.headers.get("ETag")
+    again = client.get("/static/css/site.css", headers={"If-None-Match": first.headers["ETag"]})
+    assert again.status_code == 304

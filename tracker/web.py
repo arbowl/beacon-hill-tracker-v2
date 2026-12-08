@@ -89,7 +89,9 @@ def _security_headers(response: Response) -> Response:
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     if request.path.startswith("/static/"):
-        response.headers["Cache-Control"] = "public, max-age=86400"
+        # Revalidated on every page view (a 304 when unchanged), so each view of a page asks
+        # for its CSS and JS: tools/traffic.py counts that as the mark of a real browser.
+        response.headers["Cache-Control"] = "public, no-cache"
     return response
 
 

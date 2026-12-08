@@ -36,8 +36,10 @@ def test_person_with_page_and_assets_is_kept(tool: ModuleType) -> None:
     assert tool.bot_reason(v) is None
 
 
-def test_returning_browser_with_cached_assets_is_kept(tool: ModuleType) -> None:
-    v = tool.Visitor([req("/about", "10:00:00", sf="document")])
+def test_returning_browser_revalidating_assets_is_kept(tool: ModuleType) -> None:
+    v = tool.Visitor(
+        [req("/about", "10:00:00", sf="document"), req("/static/js/site.js", "10:00:01", s=304)]
+    )
     assert tool.bot_reason(v) is None
 
 
@@ -51,7 +53,15 @@ def test_returning_browser_with_cached_assets_is_kept(tool: ModuleType) -> None:
         ([req("/wp-login.php", "10:00:00", s=404, sf="document")], "probing"),
         ([req("/", "10:00:00", m="HEAD", sf="document")], "method"),
         ([req(f"/bills/194/H{i}", "10:00:00", sf="document") for i in range(25)], "too fast"),
-        ([req("/", "10:00:00")], "no browser signs"),
+        ([req("/", "10:00:00")], "no assets"),
+        ([req("/bills/194/H10", "10:00:00", sf="document")], "no assets"),
+        (
+            [
+                req("/embed", "10:00:00", sf="document"),
+                req("/embed/bill/194/S1", "10:00:01", sf="iframe"),
+            ],
+            "no assets",
+        ),
     ],
 )
 def test_bots_are_dropped(tool: ModuleType, requests: list[dict], reason: str) -> None:
@@ -70,3 +80,35 @@ def test_pages_exclude_assets_partials_and_downloads(tool: ModuleType) -> None:
     assert not tool.is_page(req("/documents/hr27-list_2026-12-03.csv", "10:00:00"))
     assert tool.is_download(req("/documents/hr27-list_2026-12-03.csv", "10:00:00"))
     assert tool.is_download(req("/watchlist/downloads/csv.gz", "10:00:00"))
+
+
+def test_referrer_from_this_site_without_a_page_is_a_bot(tool: ModuleType) -> None:
+    host = "tracker.example.org"
+    arrival = [req("/signin", "21:00:00", r=host, sf="document")]
+    assert tool.bot_reason(tool.Visitor(arrival), host) == "fake referrer"
+    lone_after_midnight = [req("/embed", "00:10:00", r=host, sf="document")]
+    assert tool.bot_reason(tool.Visitor(lone_after_midnight), host) == "fake referrer"
+    after_midnight = [
+        req("/bills/194/H10", "00:10:00", r=host, sf="document"),
+        req("/static/css/site.css", "00:10:01", r=host, s=304),
+        req("/bills/194/H11", "00:11:00", r=host, sf="document"),
+    ]
+    assert tool.bot_reason(tool.Visitor(after_midnight), host) is None
+    browsing = [
+        req("/", "21:00:00", sf="document"),
+        req("/static/css/site.css", "21:00:01", r=host),
+        req("/signin", "21:00:30", r=host, sf="document"),
+    ]
+    assert tool.bot_reason(tool.Visitor(browsing), host) is None
+
+
+def test_report_runs_with_empty_sections(tool: ModuleType, tmp_path: Path, capsys) -> None:
+    line = '{"id":"%s","t":"%s","m":"GET","p":"%s","s":200,"ua":"%s","v":"a","sf":"document"}'
+    today = tool.datetime.now(tool.UTC).isoformat(timespec="seconds")
+    page = line % ("1", today, "/", BROWSER)
+    sheet = line % ("2", today, "/static/css/site.css", BROWSER)
+    (tmp_path / f"{today[:10]}.jsonl").write_text(page + "\n" + sheet + "\n")
+    tool.report(tmp_path, 1, None, 20, None)
+    out = capsys.readouterr().out
+    assert "People: 1 visitor-days" in out
+    assert "Download" in out and "(none)" in out
