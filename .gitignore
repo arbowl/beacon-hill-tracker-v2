@@ -3,6 +3,11 @@
 .env.*
 !.env.example
 
+# Pulled traffic logs (tools/traffic.py)
+traffic-data/
+human.log
+report.html
+
 # Python
 __pycache__/
 *.py[cod]
