@@ -2,10 +2,10 @@
 title = "The Hearing-Notice Weekday Connection"
 published = 2026-12-08
 category = "analysis"
-summary = "Hearings announced later in the week were seven times more likely to meet the advance notice requirement."
+summary = "Hearings announced later in the week were three times more likely to meet the advance notice requirement."
 +++
 
-**Announcements posted on Thursday or Friday almost always met the 10-day notice requirements; notices posted Monday to Wednesday fell short about four times in ten.**
+**Announcements posted on Thursday or Friday almost always met the 10-day notice requirements; notices posted Monday to Wednesday fell short about five times in ten.**
 
 The 2025 Joint Rules state that ["Notification to the Sergeant-at-Arms for public hearings conducted shall not be less than 10 days prior to the time of such meetings"](/rules/194/hearing-notice) (Joint Rule 1D, paragraph 4).
 
