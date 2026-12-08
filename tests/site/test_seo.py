@@ -142,7 +142,7 @@ def test_every_page_names_the_organization(client: FlaskClient, pusher: Pusher):
 def test_home_describes_the_site_and_dataset(client: FlaskClient, pusher: Pusher):
     pusher.push({"J19": bundle_dict("J19")})
     html = client.get("/").get_data(as_text=True)
-    assert "<title>Beacon Hill Compliance Tracker: Is the Massachusetts Legislature" in html
+    assert "<title>Is the Massachusetts Legislature Following Its Own Rules? | Beacon Hill" in html
     types = _by_type(html)
     assert set(types) == {"Organization", "WebSite", "Dataset"}
     assert types["WebSite"]["publisher"] == {"@id": _ORG_ID}
