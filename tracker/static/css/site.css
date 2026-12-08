@@ -355,6 +355,7 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; line-height: 1.25
 .block { background: var(--c-surface); border: 1px solid var(--c-rule); padding: 24px; margin-bottom: 24px; }
 .block h2 { font-size: 18px; margin-bottom: 4px; }
 .block .dek { font-size: 13px; color: var(--c-muted); margin: 0 0 16px; }
+.block h3 { font-size: 15px; margin: 20px 0 8px; }
 .data-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .data-table th { text-align: left; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--c-muted); padding: 8px 12px 8px 0; border-bottom: 2px solid var(--c-text); }
 .data-table td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--c-rule); vertical-align: top; }

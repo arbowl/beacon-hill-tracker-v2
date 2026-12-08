@@ -1,6 +1,6 @@
 """Watchlist page, Watch buttons, per-watch alerts, and email preferences."""
 
-from typing import Annotated, cast
+from typing import Annotated, Any, cast
 
 from flask import (
     Blueprint,
@@ -33,6 +33,7 @@ from tracker.web import site_status
 bp = Blueprint("watch", __name__, url_prefix="/watchlist")
 
 _SIGNUPS_SHOWN = 50
+_MOST_WATCHED_SHOWN = 25
 
 
 def _private(body: str, status: int = 200) -> Response:
@@ -51,6 +52,13 @@ def _page(user: SessionUser, new_key: NewKey | None = None, key_error: str | Non
         webmaster = user.role == UserRole.WEBMASTER
         signup_summary = accounts.signup_summary(conn) if webmaster else None
         signups = accounts.recent_signups(conn, _SIGNUPS_SHOWN) if webmaster else []
+        watched_bills: list[dict[str, Any]] = []
+        watched_committees: list[dict[str, Any]] = []
+        if webmaster and status is not None:
+            watched_bills = queries.most_watched_bills(conn, status.session, _MOST_WATCHED_SHOWN)
+            watched_committees = queries.most_watched_committees(
+                conn, status.session, _MOST_WATCHED_SHOWN
+            )
     return render_template(
         "watchlist.html",
         user=user,
@@ -66,6 +74,11 @@ def _page(user: SessionUser, new_key: NewKey | None = None, key_error: str | Non
         signups=signups,
         email_kind_short=EMAIL_KIND_SHORT,
         signup_limit=_SIGNUPS_SHOWN,
+        webmaster=webmaster,
+        tally_session=status.session if status else None,
+        watched_bills=watched_bills,
+        watched_committees=watched_committees,
+        most_watched_limit=_MOST_WATCHED_SHOWN,
     )
 
 

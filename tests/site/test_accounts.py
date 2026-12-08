@@ -405,3 +405,51 @@ def test_watchlist_shows_email_sign_ups_to_webmasters_only(
     assert "3 new in the last 7 days" in block
     assert "reader@example.org" in block and "the weekly summary" in block
     assert "quiet@example.org" in block and "No email" in block
+
+
+def test_watchlist_shows_most_watched_counts_to_webmasters_only(
+    client: FlaskClient, db: Connection, outbox: list[EmailMessage], published: None
+):
+    reader = accounts.create(db, "reader@example.org", UserRole.USER, frozenset())
+    other = accounts.create(db, "other@example.org", UserRole.USER, frozenset())
+    gone = accounts.create(db, "gone@example.org", UserRole.USER, frozenset())
+    accounts.create(db, "admin@example.org", UserRole.WEBMASTER, frozenset())
+    db.execute("UPDATE users SET disabled_at = now() WHERE id = %s", (gone,))
+    watches = [
+        (reader, "bill", "H10", ["status_changed"]),
+        (other, "bill", "H10", []),
+        (gone, "bill", "H10", ["status_changed"]),
+        (reader, "committee", "J19", ["deadline_missed"]),
+        (other, "bill", "H10", []),
+    ]
+    for user_id, kind, target, alerts in watches:
+        db.execute(
+            "INSERT INTO watches (user_id, kind, session, target_id, alerts)"
+            " VALUES (%s, %s, 194, %s, %s::alert_kind[]) ON CONFLICT DO NOTHING",
+            (user_id, kind, target, alerts),
+        )
+    db.execute(
+        "INSERT INTO watches (user_id, kind, session, target_id, alerts)"
+        " VALUES (%s, 'bill', 193, 'H10', '{}')",
+        (reader,),
+    )
+
+    _sign_in(client, outbox, "reader@example.org")
+    assert 'id="watched"' not in client.get("/watchlist").get_data(as_text=True)
+
+    client.post("/signout", data={"csrf_token": _csrf(client, "/watchlist")})
+    _sign_in(client, outbox, "admin@example.org")
+    html = client.get("/watchlist").get_data(as_text=True)
+    start = html.index('id="watched"')
+    block = html[start : html.index("</section>", start)]
+    assert "session 194" in block and "@example.org" not in block
+    bills = block[block.index("<h3>Bills</h3>") : block.index("<h3>Committees</h3>")]
+    assert bills.count("<tr>") == 2
+    assert re.search(
+        r">H10</a>.*?<td class=\"mono\">2</td>\s*<td class=\"mono\">1</td>", bills, re.S
+    )
+    assert "J19: " in bills
+    committees = block[block.index("<h3>Committees</h3>") :]
+    assert re.search(
+        r"\(J19\)</a>.*?<td class=\"mono\">1</td>\s*<td class=\"mono\">1</td>", committees, re.S
+    )
