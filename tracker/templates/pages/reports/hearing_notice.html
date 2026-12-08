@@ -70,7 +70,6 @@
 </section>
 <div class="notes">
   <p>The joint rules require a joint committee to announce a hearing at least 10 days in advance (Joint Rule 1D); Senate Rule 12 and House Rule 17A set the period for committees of each chamber. A notice is short when the announcement that set the hearing date came later than that. Restatements, corrections and changes of time or place posted afterward are not judged. A hearing moved to a new date is judged on the announcement of the new date.</p>
-  {% if data.missing %}<p>{{ data.missing | length }} hearings, on {{ missing_bills }} bills, have no announcement in the bill history at all. They are judged short notice on the bill pages but have no posting day, so this page does not count them: {% for m in data.missing %}{{ m.c }} on {{ m.heard }}{{ ', ' if not loop.last else '.' }}{% endfor %}</p>{% endif %}
   <p>Generated {{ generated | long_day }} by the compliance checker, ruleset {{ data.ruleset }}. See the <a href="{{ url_for('pages.methodology') }}">methodology</a> for how each requirement is judged.</p>
 </div>
 <div class="tip" id="tip"></div>
