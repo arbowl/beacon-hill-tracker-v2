@@ -1,5 +1,5 @@
 +++
-title = "When the Legislature Writes Its Own Rules, Does Anything Change?"
+title = "The Legislature Adopted Rules; Did Anything Change?"
 published = 2026-12-09
 category = "analysis"
 summary = "Joint committees gave 10 days' hearing notice 16% of the time before the Joint Rules took effect and 70% of the time after."
