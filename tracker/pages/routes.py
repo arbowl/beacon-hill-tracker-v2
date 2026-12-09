@@ -10,6 +10,7 @@ from datetime import date
 from email.message import EmailMessage
 from functools import cache
 from pathlib import Path
+from statistics import median
 from typing import Annotated, Any, cast
 
 from flask import (
@@ -310,6 +311,50 @@ def hr27() -> str:
     )
 
 
+CONFERENCE_DATA = Path(__file__).resolve().parent / "data" / "conference-lineage-194.json"
+
+
+@cache
+def _conference_data() -> dict[str, Any]:
+    """Each matter before a committee of conference, its stages and its lineage."""
+    return cast(dict[str, Any], json.loads(CONFERENCE_DATA.read_text(encoding="utf-8")))
+
+
+def _conference_summary(data: dict[str, Any]) -> dict[str, Any]:
+    """Headline figures for the page head and scorecard, for SEO and no-JS readers."""
+    today = date.fromisoformat(data["generated"])
+    pending = [c for c in data["conferences"] if not c["reported"]]
+    joint = [c for c in pending if c["joint_out"]]
+    in_joint = [
+        (date.fromisoformat(c["joint_out"]) - date.fromisoformat(c["start"])).days for c in joint
+    ]
+    since = [(today - date.fromisoformat(c["joint_out"])).days for c in joint]
+    longest = max(pending, key=lambda c: (today - date.fromisoformat(c["formed"])).days)
+    longer = sum(1 for a, b in zip(in_joint, since, strict=True) if b > a)
+    return {
+        "all_longer": longer == len(joint),
+        "longer_n": longer,
+        "pending": len(pending),
+        "reported": len(data["conferences"]) - len(pending),
+        "joint_n": len(joint),
+        "joint_median": round(median(in_joint)),
+        "since_median": round(median(since)),
+        "longest_days": (today - date.fromisoformat(longest["formed"])).days,
+        "longest_subject": longest["subject"],
+    }
+
+
+@bp.get("/reports/conference")
+def conference() -> str:
+    data = _conference_data()
+    return render_template(
+        "pages/reports/conference.html",
+        data=data,
+        s=_conference_summary(data),
+        generated=date.fromisoformat(data["generated"]),
+    )
+
+
 def report_pages() -> list[tuple[str, date]]:
     """Each page under /reports/, by endpoint, with the date its data was compiled."""
     return [
@@ -317,6 +362,7 @@ def report_pages() -> list[tuple[str, date]]:
         ("pages.hr27", HR27_COMPILED),
         ("pages.hearing_notice", date.fromisoformat(_notice_data()["generated"])),
         ("pages.notice_cutoff", date.fromisoformat(_cutoff_data()["generated"])),
+        ("pages.conference", date.fromisoformat(_conference_data()["generated"])),
     ]
 
 

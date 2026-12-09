@@ -1,0 +1,90 @@
+/* Stage ramp: one hue (the site's navy), dark to light in the order the stages
+   happen. Validated as an ordinal ramp (monotone lightness, adjacent dL >= .06,
+   light end 2.2:1 on white, relieved by the table view and the tooltips). The
+   compliance colors are reserved for ratings and do not appear in the bars. */
+.conf-report {
+  --st-joint: #1f3a5f;
+  --st-first: #4b6584;
+  --st-second: #7890ab;
+  --st-conference: #9fb0c4;
+  --st-wait: #e7e5e4;
+}
+.conf-report .st-joint { background: var(--st-joint); }
+.conf-report .st-first { background: var(--st-first); }
+.conf-report .st-second { background: var(--st-second); }
+.conf-report .st-conference { background: var(--st-conference); }
+.conf-report .st-wait { background: var(--st-wait); }
+
+.conf-report .notices { display: block; }
+.conf-report .notices strong { margin-right: 8px; }
+.conf-report .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; padding: 20px; background: var(--c-surface); border: 1px solid var(--c-rule); margin: 24px 0; }
+.conf-report .field { margin: 0; }
+.conf-report .select { width: auto; }
+
+.conf-report .legend.inline { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 16px; }
+.conf-report .legend.inline li { padding: 0; }
+.conf-report .legend .swatch.st-wait { box-shadow: inset 0 0 0 1px #d6d3d1; }
+
+/* Gantt: label | track | total. The track is the only place data ink goes. */
+.conf-report .gantt { --label-w: 200px; --val-w: 76px; position: relative; }
+.conf-report .gantt-axis { position: relative; height: 22px; margin: 0 var(--val-w) 0 calc(var(--label-w) + 12px); border-bottom: 1px solid var(--c-rule); font-size: 12px; color: var(--c-faint); }
+.conf-report .gantt-axis .tick { position: absolute; bottom: 4px; transform: translateX(-50%); white-space: nowrap; }
+.conf-report .gantt-rows { position: relative; }
+.conf-report .gantt-rows .guide { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--c-rule); pointer-events: none; }
+.conf-report .gantt-rows .guide.mark { background: var(--c-faint); }
+.conf-report .gantt-rows .guide-label { position: absolute; bottom: 8px; transform: translateX(calc(-100% - 6px)); font-size: 11px; color: var(--c-muted); white-space: nowrap; pointer-events: none; background: var(--c-surface); padding: 0 4px; }
+.conf-report .grow { position: relative; display: grid; grid-template-columns: var(--label-w) minmax(0, 1fr) var(--val-w); gap: 12px; align-items: center; padding: 6px 0; }
+.conf-report .grow + .grow { border-top: 1px solid #f5f5f4; }
+.conf-report .grow .who { min-width: 0; line-height: 1.3; }
+.conf-report .grow .who a { font-family: var(--font-serif); font-size: 14px; color: var(--c-text); text-decoration: none; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conf-report .grow .who a:hover { text-decoration: underline; }
+.conf-report .grow .who .id { font-family: var(--font-mono); font-size: 12px; color: var(--c-accent); }
+.conf-report .grow .who .done { font-size: 12px; color: var(--c-muted); margin-left: 6px; }
+.conf-report .track { position: relative; height: 18px; }
+.conf-report .track .seg { position: absolute; top: 0; height: 100%; min-width: 2px; cursor: default; }
+/* The 2px surface gap between touching stages. */
+.conf-report .track .seg + .seg { border-left: 2px solid var(--c-surface); }
+.conf-report .track .seg.first { border-radius: 4px 0 0 4px; }
+.conf-report .track .seg.last { border-radius: 0 4px 4px 0; }
+.conf-report .track .seg.first.last { border-radius: 4px; }
+/* Still in conference: the bar has no end yet, so its end stays square. */
+.conf-report .track .seg.open { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.conf-report .track .seg:hover { filter: brightness(.9); }
+.conf-report .grow .val { font-size: 13px; color: var(--c-muted); text-align: right; white-space: nowrap; }
+.conf-report .grow .val strong { color: var(--c-text); font-weight: 600; }
+@media (max-width: 720px) {
+  .conf-report .gantt { --label-w: 120px; --val-w: 56px; }
+  .conf-report .grow .who .done { display: none; }
+}
+
+.conf-report .table-view { margin-top: 20px; }
+.conf-report .table-view summary { font-size: 13px; cursor: pointer; color: var(--c-muted); }
+.conf-report .table-view .data-table td.num, .conf-report .table-view .data-table th.num { text-align: right; }
+.conf-report .table-view .data-table td { padding: 8px 12px 8px 0; }
+
+/* Lineage */
+.conf-report .chains { display: flex; flex-direction: column; }
+.conf-report .chain { border-bottom: 1px solid var(--c-rule); }
+.conf-report .chain > summary { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 14px 0; cursor: pointer; }
+.conf-report .chain > summary::-webkit-details-marker { display: none; }
+.conf-report .chain > summary::before { content: "+"; font-family: var(--font-mono); color: var(--c-accent); position: absolute; margin-left: -20px; }
+.conf-report .chain[open] > summary::before { content: "\2212"; }
+.conf-report .chain { position: relative; padding-left: 20px; }
+.conf-report .chain .t { font-family: var(--font-serif); font-weight: 700; font-size: 16px; }
+.conf-report .chain .t .id { font-family: var(--font-mono); font-weight: 500; font-size: 13px; color: var(--c-accent); margin-left: 8px; }
+.conf-report .chain .sub { grid-column: 1; font-size: 13px; color: var(--c-muted); }
+.conf-report .chain .count { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-size: 13px; color: var(--c-muted); text-align: right; }
+.conf-report .chain .count strong { font-size: 20px; color: var(--c-text); font-weight: 600; display: block; }
+.conf-report .chain .body { padding: 0 0 20px; }
+.conf-report .chain .body p { font-size: 14px; color: var(--c-muted); max-width: 80ch; margin: 0 0 12px; }
+.conf-report .chain .body .mono a { font-family: var(--font-mono); font-size: 13px; }
+.conf-report .chain .data-table td { padding: 8px 12px 8px 0; }
+.conf-report .chain .data-table .ttl { font-family: var(--font-serif); font-size: 13px; }
+.conf-report .chain .data-table .day { white-space: nowrap; }
+
+.conf-report .notes { margin-top: 32px; font-size: 13px; color: var(--c-muted); max-width: 80ch; }
+
+.tip { position: fixed; pointer-events: none; z-index: 20; display: none; max-width: min(320px, 80vw);
+  background: var(--c-text); color: var(--c-bg); font-size: 13px; line-height: 1.55; padding: 8px 12px;
+  border-radius: 4px; box-shadow: 0 4px 12px rgba(28, 25, 23, .18); }
+.tip .t { font-family: var(--font-serif); font-weight: 700; margin-bottom: 2px; }

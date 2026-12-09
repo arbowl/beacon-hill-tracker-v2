@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Where the time went: the bills in conference | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}{{ s.joint_n }} of the bills now before conference committees went through a joint committee first. Those committees took a median of {{ s.joint_median }} days to report them{% if s.all_longer %}; every one has spent longer since{% endif %}. Each conference bill traced back to the bills it came from.{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports/conference.css', v=config.TRACKER_BUILD) }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/reports/conference.js', v=config.TRACKER_BUILD) }}" defer></script>{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('Where the time went', url_for('pages.conference')))) }}{% endblock %}
+{% block main %}
+<div class="conf-report" data-bills="{{ url_for('bills.index', session=data.session) }}" data-committees="{{ url_for('committees.index', session=data.session) }}" data-today="{{ data.generated }}">
+<header class="page-head">
+  <p class="kicker">Analysis &middot; 194th General Court</p>
+  <h1>Where the time went</h1>
+  <p class="dek">{{ s.pending }} matters are before conference committees as of {{ generated | long_day }}. Of those, {{ s.joint_n }} went through a joint committee first, and those committees took a median of {{ s.joint_median }} days to report them. {% if s.all_longer %}For every one, more time has passed since than the committee took: a median of {{ s.since_median }} days.{% else %}{{ s.longer_n }} of them have spent longer since, a median of {{ s.since_median }} days.{% endif %}</p>
+  <p class="notices"><strong>Method</strong>Each conference bill is traced back through the new drafts, reprints, amendment texts and accompanied bills its history records, to the bills first referred to committee. A chain starts on the earliest of those referrals. The joint committee stage ends when the last of them was reported. The chamber stages end on each branch's vote to engross. Dates are as the bill histories give them.</p>
+</header>
+<div class="controls">
+  <div class="field"><label for="show">Show</label><select class="select" id="show"><option value="pending">Awaiting a report</option><option value="all">All on the list</option></select></div>
+  <div class="field"><label for="align">Line up</label><select class="select" id="align"><option value="calendar">By calendar date</option><option value="start">From each chain's start</option></select></div>
+  <div class="field"><label for="sort">Sort</label><select class="select" id="sort"><option value="start">Earliest start</option><option value="total">Longest overall</option><option value="joint">Longest in joint committee</option><option value="conference">Longest in conference</option></select></div>
+</div>
+<div class="scorecard" aria-live="polite">
+  <div class="card"><p class="card-label">Before a conference committee</p><p class="card-value" id="c-pending">{{ s.pending }}</p><p class="card-sub" id="c-pending-sub">{{ s.reported }} more on the list have reported</p></div>
+  <div class="card"><p class="card-label"><span class="card-marker st-joint"></span>Joint committee stage</p><p class="card-value" id="c-joint">{{ s.joint_median }}<small> days</small></p><p class="card-sub" id="c-joint-sub">median, {{ s.joint_n }} bills</p></div>
+  <div class="card"><p class="card-label">Since the joint committee reported</p><p class="card-value" id="c-since">{{ s.since_median }}<small> days</small></p><p class="card-sub" id="c-since-sub">median, the same {{ s.joint_n }} bills</p></div>
+  <div class="card"><p class="card-label"><span class="card-marker st-conference"></span>Longest in conference</p><p class="card-value" id="c-long">{{ s.longest_days }}<small> days</small></p><p class="card-sub" id="c-long-sub">{{ s.longest_subject }}</p></div>
+</div>
+<section class="section flush">
+  <div class="panel">
+    <h3>Every stage, bill by bill</h3>
+    <p class="caption">Each bar runs from the first referral of the bills a conference bill came from to its conference report, or to today. Hover over a stage for its dates.</p>
+    <ul class="legend inline" id="legend">
+      <li><span class="swatch st-joint"></span>Joint committee</li>
+      <li><span class="swatch st-first"></span>First chamber</li>
+      <li><span class="swatch st-second"></span>Second chamber</li>
+      <li><span class="swatch st-wait"></span>Until conferees named</li>
+      <li><span class="swatch st-conference"></span>In conference</li>
+    </ul>
+    <div class="gantt" id="gantt">
+      <div class="gantt-axis" id="axis" aria-hidden="true"></div>
+      <div class="gantt-rows" id="rows"></div>
+    </div>
+    <details class="table-view"><summary>View as table</summary><div class="table-scroll"><table class="data-table" id="table"></table></div></details>
+  </div>
+</section>
+<section class="section">
+  <div class="list-head"><h2>Where each bill came from</h2><span class="meta" id="lmeta">The bills first referred to committee, with how the Tracker judged each one there</span></div>
+  <div class="chains" id="chains"></div>
+</section>
+<div class="notes">
+  <p>The joint rules set reporting deadlines for joint committees (<a href="/rules/194/reporting-deadline">Joint Rule 10</a> and the rules of each branch). The Tracker judges that stage only. It does not judge Ways and Means, the floor or committees of conference. Supplemental budgets go to Ways and Means without a joint committee, so their bars have no joint committee stage.</p>
+  <p>A chain follows only the links the bill histories state. Where one branch built its version from its own bills without naming them, those bills are missing, so the counts of original bills are minimums. The listing of conference committees is the Legislature's <a href="https://malegislature.gov/Committees/ConferenceCommitteeMatters">Conference Committee Matters</a> page. The date a conference formed is taken from the bill history, when the second branch named its conferees.</p>
+  <p>Generated {{ generated | long_day }} by the compliance checker, ruleset {{ data.ruleset }}. See the <a href="{{ url_for('pages.methodology') }}">methodology</a> for how each requirement is judged.</p>
+</div>
+<div class="tip" id="tip"></div>
+<script type="application/json" id="data">{{ data | tojson }}</script>
+</div>
+{% endblock %}

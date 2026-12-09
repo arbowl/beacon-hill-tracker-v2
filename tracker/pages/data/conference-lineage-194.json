@@ -1,0 +1,1155 @@
+{
+ "generated": "2026-12-09",
+ "session": 194,
+ "ruleset": "s194 v13",
+ "conferences": [
+  {
+   "bill": "S2581",
+   "companion": "H5366",
+   "subject": "Student learning",
+   "conferees": {
+    "Senate": [
+     "Crighton",
+     "Durant",
+     "Rodrigues"
+    ],
+    "House": [
+     "Peisch",
+     "Vieira",
+     "F. Moran"
+    ]
+   },
+   "report": "S3315",
+   "start": "2025-02-27",
+   "joint_out": "2025-07-10",
+   "first": {
+    "branch": "Senate",
+    "date": "2025-07-31"
+   },
+   "second": {
+    "branch": "House",
+    "date": "2026-04-08"
+   },
+   "formed": "2026-05-20",
+   "reported": "2026-12-09",
+   "originals": [
+    {
+     "bill": "S323",
+     "title": "An Act providing for phone free schools",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J14",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S333",
+     "title": "An Act to promote phone free schools",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J14",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S335",
+     "title": "An Act promoting safe technology use and distraction-free education for youth",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J14",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S381",
+     "title": "An Act limiting cell phones in classrooms",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J14",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S424",
+     "title": "An Act to regulate the use of mobile communication devices in educational institutions",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J14",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S461",
+     "title": "An Act to protect children's learning, focus, and emotional health during school hours",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J14",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S463",
+     "title": "An Act regulating screen time and technology privacy in early and K-12 education",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J14",
+       "label": "Compliant"
+      }
+     ]
+    }
+   ],
+   "drafts": [
+    "H5349",
+    "S2549",
+    "S2561"
+   ],
+   "joint_committees": [
+    {
+     "c": "J14",
+     "name": "Education"
+    }
+   ]
+  },
+  {
+   "bill": "H5700",
+   "companion": "S3299",
+   "subject": "FY26 supplemental budget",
+   "conferees": {
+    "House": [
+     "Michlewitz",
+     "Diggs",
+     "Smola"
+    ],
+    "Senate": [
+     "Rodrigues",
+     "Comerford",
+     "O'Connor"
+    ]
+   },
+   "report": null,
+   "start": "2026-09-24",
+   "joint_out": null,
+   "first": {
+    "branch": "House",
+    "date": "2026-10-21"
+   },
+   "second": {
+    "branch": "Senate",
+    "date": "2026-11-05"
+   },
+   "formed": "2026-11-16",
+   "reported": null,
+   "originals": [
+    {
+     "bill": "H5679",
+     "title": "An Act making appropriations for the fiscal year 2026 to provide for supplementing certain existing appropriations and for certain other activities and projects",
+     "referred": "2026-09-24",
+     "ratings": []
+    }
+   ],
+   "drafts": [
+    "H5699",
+    "S3290"
+   ],
+   "joint_committees": []
+  },
+  {
+   "bill": "S3141",
+   "companion": "H5630",
+   "subject": "Primary care",
+   "conferees": {
+    "Senate": [
+     "Friedman",
+     "Dooner",
+     "Tarr",
+     "Cronin"
+    ],
+    "House": [
+     "Michlewitz",
+     "Kane",
+     "Kilcoyne"
+    ]
+   },
+   "report": null,
+   "start": "2025-02-27",
+   "joint_out": "2025-06-16",
+   "first": {
+    "branch": "Senate",
+    "date": "2026-06-18"
+   },
+   "second": {
+    "branch": "House",
+    "date": "2026-07-30"
+   },
+   "formed": "2026-07-31",
+   "reported": null,
+   "originals": [
+    {
+     "bill": "S867",
+     "title": "An Act relative to primary care for you",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J24",
+       "label": "Compliant"
+      }
+     ]
+    }
+   ],
+   "drafts": [
+    "H5618",
+    "S3116"
+   ],
+   "joint_committees": [
+    {
+     "c": "J24",
+     "name": "Health Care Financing"
+    }
+   ]
+  },
+  {
+   "bill": "S2916",
+   "companion": "H5558",
+   "subject": "Campaign finance",
+   "conferees": {
+    "Senate": [
+     "DiDomenico",
+     "Fattman",
+     "Oliveira"
+    ],
+    "House": [
+     "Hunt",
+     "Frost",
+     "Peisch"
+    ]
+   },
+   "report": null,
+   "start": "2025-02-27",
+   "joint_out": "2025-11-24",
+   "first": {
+    "branch": "Senate",
+    "date": "2026-01-15"
+   },
+   "second": {
+    "branch": "House",
+    "date": "2026-07-01"
+   },
+   "formed": "2026-07-23",
+   "reported": null,
+   "originals": [
+    {
+     "bill": "S507",
+     "title": "An Act improving campaign finance reporting by state ballot question committees",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J15",
+       "label": "Compliant"
+      }
+     ]
+    }
+   ],
+   "drafts": [
+    "H5549",
+    "S2898"
+   ],
+   "joint_committees": [
+    {
+     "c": "J15",
+     "name": "Election Laws"
+    }
+   ]
+  },
+  {
+   "bill": "H5469",
+   "companion": "S3244",
+   "subject": "State government transparency",
+   "conferees": {
+    "House": [
+     "Peisch",
+     "Vargas",
+     "Muradian"
+    ],
+    "Senate": [
+     "Creem",
+     "Friedman",
+     "Dooner"
+    ]
+   },
+   "report": null,
+   "start": "2026-02-02",
+   "joint_out": null,
+   "first": {
+    "branch": "House",
+    "date": "2026-06-03"
+   },
+   "second": {
+    "branch": "Senate",
+    "date": "2026-07-30"
+   },
+   "formed": "2026-07-31",
+   "reported": null,
+   "originals": [
+    {
+     "bill": "H5050",
+     "title": "An Act making appropriations for the fiscal year 2026 to provide for supplementing certain existing appropriations and for responding to recent federal actions",
+     "referred": "2026-02-02",
+     "ratings": []
+    }
+   ],
+   "drafts": [
+    "S3200"
+   ],
+   "joint_committees": []
+  },
+  {
+   "bill": "S3028",
+   "companion": "H5589",
+   "subject": "Pet safety",
+   "conferees": {
+    "Senate": [
+     "Feeney",
+     "Tarr",
+     "Lewis"
+    ],
+    "House": [
+     "O'Day",
+     "Howitt",
+     "Lewis"
+    ]
+   },
+   "report": null,
+   "start": "2025-02-27",
+   "joint_out": "2025-12-11",
+   "first": {
+    "branch": "Senate",
+    "date": "2026-03-19"
+   },
+   "second": {
+    "branch": "House",
+    "date": "2026-07-15"
+   },
+   "formed": "2026-07-29",
+   "reported": null,
+   "originals": [
+    {
+     "bill": "S1022",
+     "title": "An Act to maintain stable housing for families with pets",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J28",
+       "label": "Non-Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S1190",
+     "title": "An Act enhancing the issuance of citations for cruel conditions for animals",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J10",
+       "label": "Compliant"
+      },
+      {
+       "c": "J19",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S618",
+     "title": "An Act banning the retail sale of dogs, cats, rabbits, and guinea pigs in pet shops",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J21",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S640",
+     "title": "An Act promoting humane cosmetics and other household products by limiting the use of animal testing",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J21",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S650",
+     "title": "An Act banning the retail sale of dogs, cats, and rabbits in pet shops",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J21",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S651",
+     "title": "An Act banning the retail sale of dogs, cats, and rabbits in new pet shops",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J21",
+       "label": "Compliant"
+      }
+     ]
+    }
+   ],
+   "drafts": [
+    "H5581",
+    "S2720",
+    "S3014"
+   ],
+   "joint_committees": [
+    {
+     "c": "J10",
+     "name": "Municipalities and Regional Government"
+    },
+    {
+     "c": "J19",
+     "name": "the Judiciary"
+    },
+    {
+     "c": "J21",
+     "name": "Environment and Natural Resources"
+    },
+    {
+     "c": "J28",
+     "name": "Housing"
+    }
+   ]
+  },
+  {
+   "bill": "H4361",
+   "companion": "S3109",
+   "subject": "Teacher benefits",
+   "conferees": {
+    "House": [
+     "Ryan",
+     "Gonz\u00e1lez",
+     "Ferguson"
+    ],
+    "Senate": [
+     "Rodrigues",
+     "Lovely",
+     "O'Connor"
+    ]
+   },
+   "report": null,
+   "start": "2025-02-27",
+   "joint_out": "2025-07-21",
+   "first": {
+    "branch": "House",
+    "date": "2025-07-30"
+   },
+   "second": {
+    "branch": "Senate",
+    "date": "2026-06-04"
+   },
+   "formed": "2026-07-30",
+   "reported": null,
+   "originals": [
+    {
+     "bill": "H2932",
+     "title": "An Act relative to benefits for teachers",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J23",
+       "label": "Non-Compliant"
+      }
+     ]
+    }
+   ],
+   "drafts": [],
+   "joint_committees": [
+    {
+     "c": "J23",
+     "name": "Public Service"
+    }
+   ]
+  },
+  {
+   "bill": "H5576",
+   "companion": "S3228",
+   "subject": "Economic development",
+   "conferees": {
+    "House": [
+     "Michlewitz",
+     "Fiola",
+     "Soter"
+    ],
+    "Senate": [
+     "Finegold",
+     "Rodrigues",
+     "Durant"
+    ]
+   },
+   "report": null,
+   "start": "2026-04-21",
+   "joint_out": "2026-06-22",
+   "first": {
+    "branch": "House",
+    "date": "2026-07-08"
+   },
+   "second": {
+    "branch": "Senate",
+    "date": "2026-07-24"
+   },
+   "formed": "2026-07-30",
+   "reported": null,
+   "originals": [
+    {
+     "bill": "H5386",
+     "title": "An Act relative to Massachusetts winning global investment, talent, and innovation",
+     "referred": "2026-04-21",
+     "ratings": [
+      {
+       "c": "J12",
+       "label": "Compliant"
+      }
+     ]
+    }
+   ],
+   "drafts": [
+    "H5527",
+    "H5562",
+    "S3178"
+   ],
+   "joint_committees": [
+    {
+     "c": "J12",
+     "name": "Economic Development and Emerging Technologies"
+    },
+    {
+     "c": "J32",
+     "name": "Bonding, Capital Expenditures and State Assets"
+    }
+   ]
+  },
+  {
+   "bill": "H4706",
+   "companion": "S3183",
+   "subject": "Home care",
+   "conferees": {
+    "House": [
+     "Stanley",
+     "F. Moran",
+     "DeCoste"
+    ],
+    "Senate": [
+     "Brownsberger",
+     "Jehlen",
+     "Fattman"
+    ]
+   },
+   "report": "H5627",
+   "start": "2025-02-27",
+   "joint_out": "2025-10-16",
+   "first": {
+    "branch": "House",
+    "date": "2025-11-05"
+   },
+   "second": {
+    "branch": "Senate",
+    "date": "2026-07-16"
+   },
+   "formed": "2026-07-27",
+   "reported": "2026-07-30",
+   "originals": [
+    {
+     "bill": "H789",
+     "title": "An Act to improve Massachusetts home care",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J46",
+       "label": "Non-Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S476",
+     "title": "An Act establishing a special commission on a statewide long-term services and supports benefit program",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J46",
+       "label": "Compliant"
+      }
+     ]
+    }
+   ],
+   "drafts": [
+    "H4306",
+    "S2645",
+    "S3170"
+   ],
+   "joint_committees": [
+    {
+     "c": "J40",
+     "name": "Rules"
+    },
+    {
+     "c": "J46",
+     "name": "Aging and Independence"
+    }
+   ]
+  },
+  {
+   "bill": "H5175",
+   "companion": "S3166",
+   "subject": "Energy",
+   "conferees": {
+    "House": [
+     "Cusack",
+     "Michlewitz",
+     "Jones"
+    ],
+    "Senate": [
+     "Barrett",
+     "Creem",
+     "Tarr"
+    ]
+   },
+   "report": null,
+   "start": "2025-02-27",
+   "joint_out": "2025-12-15",
+   "first": {
+    "branch": "House",
+    "date": "2026-02-26"
+   },
+   "second": {
+    "branch": "Senate",
+    "date": "2026-07-01"
+   },
+   "formed": "2026-07-16",
+   "reported": null,
+   "originals": [
+    {
+     "bill": "H3459",
+     "title": "An Act modernizing competitive energy supply",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "H3469",
+     "title": "An Act relative to solar permitting",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Non-Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "H3475",
+     "title": "An Act promoting a just transition and clean energy workforce standards",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "H3493",
+     "title": "An Act increasing opportunities for peak energy storage",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "H3520",
+     "title": "An Act facilitating distributed energy resources in the commonwealth",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Non-Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "H3521",
+     "title": "An Act maximizing and optimizing small-scale assets in communities",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Non-Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "H3534",
+     "title": "An Act relative to electric ratepayer protections",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "H3542",
+     "title": "An Act advancing the clean energy transition",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "H3549",
+     "title": "An Act to remove woody biomass from the greenhouse gas emissions standard for municipal lighting plants",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "H3552",
+     "title": "An Act regarding the alternative energy portfolios standard",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "H3555",
+     "title": "An Act relative to reporting on funds received from the Clean Energy Standard and future Clean Heat Standard program",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "H3556",
+     "title": "An Act relative to current and future electric rates",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S2228",
+     "title": "An Act to set equal contracting conditions for electricity customers on basic service",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Non-Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S2232",
+     "title": "An Act to exempt solar installations on federal military lands from renewable energy production caps",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Non-Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S2239",
+     "title": "An Act prohibiting the use of ratepayer funds for utility lobbying, promotions or perks",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Non-Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S2249",
+     "title": "An Act relative to a tactical transition to affordable, clean thermal energy",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Non-Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S2255",
+     "title": "An Act relative to electric ratepayer protections",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Non-Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S2262",
+     "title": "An Act relative to solar permitting",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Non-Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S2269",
+     "title": "An Act facilitating distributed energy resources in the commonwealth",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Non-Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S2281",
+     "title": "An Act bringing Mass Save in line with climate mandates",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Non-Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S2282",
+     "title": "An Act advancing the clean energy transition",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Non-Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S2612",
+     "title": "An Act providing for utility shutoff protections during periods of extreme heat",
+     "referred": "2025-03-20",
+     "ratings": [
+      {
+       "c": "J37",
+       "label": "Non-Compliant"
+      },
+      {
+       "c": "J40",
+       "label": "Compliant"
+      }
+     ]
+    }
+   ],
+   "drafts": [
+    "H4744",
+    "H5151",
+    "S2780",
+    "S3143"
+   ],
+   "joint_committees": [
+    {
+     "c": "J37",
+     "name": "Telecommunications, Utilities and Energy"
+    },
+    {
+     "c": "J40",
+     "name": "Rules"
+    }
+   ]
+  },
+  {
+   "bill": "S3064",
+   "companion": "H5518",
+   "subject": "Environmental bond",
+   "conferees": {
+    "Senate": [
+     "Cyr",
+     "Durant",
+     "Rausch"
+    ],
+    "House": [
+     "Finn",
+     "Barber",
+     "Sweezey"
+    ]
+   },
+   "report": null,
+   "start": "2025-06-26",
+   "joint_out": "2026-01-27",
+   "first": {
+    "branch": "Senate",
+    "date": "2026-04-15"
+   },
+   "second": {
+    "branch": "House",
+    "date": "2026-06-17"
+   },
+   "formed": "2026-07-01",
+   "reported": null,
+   "originals": [
+    {
+     "bill": "S2542",
+     "title": "An Act to build resilience for Massachusetts communities",
+     "referred": "2025-06-26",
+     "ratings": [
+      {
+       "c": "J21",
+       "label": "Compliant"
+      },
+      {
+       "c": "J32",
+       "label": "Non-Compliant"
+      }
+     ]
+    }
+   ],
+   "drafts": [
+    "H5510",
+    "S3050"
+   ],
+   "joint_committees": [
+    {
+     "c": "J21",
+     "name": "Environment and Natural Resources"
+    },
+    {
+     "c": "J32",
+     "name": "Bonding, Capital Expenditures and State Assets"
+    }
+   ]
+  },
+  {
+   "bill": "S2619",
+   "companion": "H5479",
+   "subject": "Data privacy",
+   "conferees": {
+    "Senate": [
+     "Creem",
+     "O'Connor",
+     "Finegold"
+    ],
+    "House": [
+     "M. Moran",
+     "Farley-Bouvier",
+     "Vieira",
+     "Rielly",
+     "Mark"
+    ]
+   },
+   "report": null,
+   "start": "2025-02-27",
+   "joint_out": "2025-05-12",
+   "first": {
+    "branch": "Senate",
+    "date": "2025-09-25"
+   },
+   "second": {
+    "branch": "House",
+    "date": "2026-06-04"
+   },
+   "formed": "2026-06-17",
+   "reported": null,
+   "originals": [
+    {
+     "bill": "S29",
+     "title": "An Act to establish the Massachusetts Data Privacy Act",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J33",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S33",
+     "title": "An Act establishing the Comprehensive Massachusetts Consumer Data Privacy Act",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J33",
+       "label": "Compliant"
+      }
+     ]
+    },
+    {
+     "bill": "S45",
+     "title": "An Act establishing the Massachusetts Data Privacy Act",
+     "referred": "2025-02-27",
+     "ratings": [
+      {
+       "c": "J33",
+       "label": "Compliant"
+      }
+     ]
+    }
+   ],
+   "drafts": [
+    "H5472",
+    "S2516",
+    "S2608"
+   ],
+   "joint_committees": [
+    {
+     "c": "J33",
+     "name": "Advanced Information Technology, the Internet and Cybersecurity"
+    }
+   ]
+  },
+  {
+   "bill": "H4769",
+   "companion": "S2993",
+   "subject": "Higher education",
+   "conferees": {
+    "House": [
+     "D. Rogers",
+     "Finn",
+     "Pease"
+    ],
+    "Senate": [
+     "Comerford",
+     "Rush",
+     "Dooner"
+    ]
+   },
+   "report": null,
+   "start": "2025-01-23",
+   "joint_out": "2025-10-30",
+   "first": {
+    "branch": "House",
+    "date": "2025-11-18"
+   },
+   "second": {
+    "branch": "Senate",
+    "date": "2026-02-26"
+   },
+   "formed": "2026-04-09",
+   "reported": null,
+   "originals": [
+    {
+     "bill": "H54",
+     "title": "An Act to build resilient infrastructure to generate higher-ed transformation",
+     "referred": "2025-01-23",
+     "ratings": [
+      {
+       "c": "J29",
+       "label": "Non-Compliant"
+      }
+     ]
+    }
+   ],
+   "drafts": [
+    "H4693",
+    "H4750",
+    "S2962"
+   ],
+   "joint_committees": [
+    {
+     "c": "J29",
+     "name": "Higher Education"
+    },
+    {
+     "c": "J32",
+     "name": "Bonding, Capital Expenditures and State Assets"
+    }
+   ]
+  },
+  {
+   "bill": "H4615",
+   "companion": "S2670",
+   "subject": "FY25 supplemental budget",
+   "conferees": {
+    "House": [
+     "Michlewitz",
+     "Ferrante",
+     "Smola"
+    ],
+    "Senate": [
+     "Rodrigues",
+     "Comerford",
+     "O'Connor"
+    ]
+   },
+   "report": null,
+   "start": "2025-08-18",
+   "joint_out": null,
+   "first": {
+    "branch": "House",
+    "date": "2025-10-15"
+   },
+   "second": {
+    "branch": "Senate",
+    "date": "2025-10-23"
+   },
+   "formed": "2025-10-30",
+   "reported": null,
+   "originals": [
+    {
+     "bill": "H4429",
+     "title": "An Act making appropriations for the fiscal year 2025 to provide for supplementing certain existing appropriations and for certain other activities and projects",
+     "referred": "2025-08-18",
+     "ratings": []
+    }
+   ],
+   "drafts": [
+    "H4601",
+    "S2655"
+   ],
+   "joint_committees": []
+  }
+ ]
+}
