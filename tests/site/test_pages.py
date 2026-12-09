@@ -372,6 +372,39 @@ def test_hearing_notice_report_embeds_every_notice(client: FlaskClient):
         assert client.get(asset).status_code == 200, asset
 
 
+def test_notice_cutoff_report_embeds_every_joint_notice(client: FlaskClient):
+    page = client.get("/reports/notice-before-after")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    assert 'class="site-header"' in html and 'href="/methodology"' in html
+    embedded = re.search(r'<script type="application/json" id="data">(.*?)</script>', html)
+    assert embedded is not None
+    data = json.loads(embedded.group(1))
+    notices = data["notices"]
+    assert all(n["c"].startswith("J") for n in notices)
+    assert html.count('<tr><td class="mono">') == len(notices)
+    # Exempt means announced before the cutoff, and nothing else.
+    assert all(n["exempt"] == (n["posted"] < data["cutoff"]) for n in notices)
+    assert all(n["met"] == (n["days"] >= 10) for n in notices)
+    # The dek's figures come from the data.
+    before = [n for n in notices if n["exempt"]]
+    after = [n for n in notices if not n["exempt"]]
+    dek = re.search(r'<p class="dek">(.*?)</p>', html, re.S)
+    assert dek is not None
+    for group in (before, after):
+        met = sum(n["met"] for n in group)
+        assert f"{met} of {len(group)} " in dek.group(1)
+        assert f"({round(100 * met / len(group))}%)" in dek.group(1)
+    # Every announcement lands in exactly one monthly column.
+    counts = [int(n) for n in re.findall(r'<span class="bar-n">(\d+)</span>', html)]
+    assert sum(counts) == len(notices)
+    assert re.search(r'<style|style="', html) is None
+    assets = re.findall(r'(?:href|src)="(/static/(?:css|js)/reports/notice_cutoff\.[a-z]+)\?', html)
+    assert len(assets) == 2
+    for asset in assets:
+        assert client.get(asset).status_code == 200, asset
+
+
 def _with_owed_nothing(bill_id: str = "H9999") -> dict:
     bundle = bundle_dict("J45")
     bundle["bills"].append(

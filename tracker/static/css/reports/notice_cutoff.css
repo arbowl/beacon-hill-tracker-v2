@@ -1,0 +1,101 @@
+.cutoff-report { --c-before: #a8a29e; --c-after: var(--c-accent); }
+.cutoff-report .notices { display: block; }
+.cutoff-report .notices strong { margin-right: 8px; }
+
+.cutoff-report .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; padding: 20px; background: var(--c-surface); border: 1px solid var(--c-rule); margin: 24px 0; }
+.cutoff-report .field { margin: 0; }
+.cutoff-report .field.grow { flex: 1 1 260px; }
+.cutoff-report .field.grow .select { width: 100%; }
+.cutoff-report .field.period { margin: 0 0 12px; }
+.cutoff-report .select { width: auto; }
+.cutoff-report .actions { display: flex; gap: 8px; }
+
+.cutoff-report .card-marker.before, .cutoff-report .swatch.before { background: var(--c-before); }
+.cutoff-report .card-marker.after, .cutoff-report .swatch.after { background: var(--c-after); }
+
+.cutoff-report .charts { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; padding-bottom: 8px; }
+@media (max-width: 860px) { .cutoff-report .charts { grid-template-columns: minmax(0, 1fr); } }
+
+/* Monthly bars: one column per month, filled to the share giving 10 days' notice. */
+.cutoff-report .months { display: flex; gap: 3px; align-items: stretch; height: 220px; overflow-x: auto; }
+.cutoff-report .month { position: relative; flex: 1 0 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 22px; }
+.cutoff-report .month.first-after::before { content: ""; position: absolute; left: -2px; top: 0; bottom: 0; border-left: 2px dashed var(--c-text); }
+.cutoff-report .month .bar-val { font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums; height: 16px; white-space: nowrap; }
+.cutoff-report .month .bar-track { flex: 1; width: 100%; max-width: 30px; display: flex; flex-direction: column-reverse; background: var(--c-rule); border-radius: 2px; overflow: hidden; }
+.cutoff-report .month.empty .bar-track { background: none; border: 1px dashed var(--c-rule); }
+.cutoff-report .month .bar-fill { display: block; width: 100%; transition: height .28s ease; }
+.cutoff-report .month.before .bar-fill { background: var(--c-before); }
+.cutoff-report .month.after .bar-fill { background: var(--c-after); }
+.cutoff-report .month .bar-label { font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; height: 26px; }
+.cutoff-report .month .bar-label small { display: block; font-weight: 400; color: var(--c-faint); font-size: 9px; white-space: nowrap; letter-spacing: -.02em; }
+.cutoff-report .month .bar-n { font-size: 11px; color: var(--c-faint); font-variant-numeric: tabular-nums; }
+
+/* Days-of-notice histogram: paired columns, each period as a share of its own total. */
+.cutoff-report .hist { position: relative; height: 196px; display: flex; align-items: flex-end; gap: 3px; border-bottom: 1px solid var(--c-faint); }
+.cutoff-report .hist .col { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; gap: 1px; }
+.cutoff-report .hist .col span { display: block; flex: 1 1 0; }
+.cutoff-report .hist .col:hover { opacity: .75; }
+.cutoff-report .hist .b { background: var(--c-before); }
+.cutoff-report .hist .a { background: var(--c-after); }
+.cutoff-report .hist .rule { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--c-text); pointer-events: none; }
+.cutoff-report .hist .rule b { position: absolute; top: 0; left: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.cutoff-report .hist-axis { position: relative; height: 18px; margin-top: 6px; color: var(--c-faint); font-size: 12px; }
+.cutoff-report .hist-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+.cutoff-report .legend.inline { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0 4px; }
+.cutoff-report .legend.inline li { padding: 0; }
+
+/* Committee dot plot: share giving 10 days' notice, before and after. */
+.cutoff-report .dots { display: flex; flex-direction: column; }
+.cutoff-report .drow { display: grid; grid-template-columns: 52px minmax(140px, 300px) minmax(0, 1fr) 190px; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--c-rule); cursor: pointer; }
+.cutoff-report .drow.on { background: var(--c-accent-tint); }
+.cutoff-report .drow .id { font-family: var(--font-mono); font-weight: 500; font-size: 14px; color: var(--c-accent); }
+.cutoff-report .drow .id a { color: inherit; text-decoration: none; }
+.cutoff-report .drow .name { font-family: var(--font-serif); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cutoff-report .dtrack { position: relative; height: 22px; }
+.cutoff-report .dtrack::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--c-rule); }
+.cutoff-report .dtrack .span { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: var(--c-faint); }
+.cutoff-report .dot { position: absolute; top: 50%; margin: -8px 0 0 -8px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--c-surface); box-sizing: content-box; }
+.cutoff-report .dot.b { background: var(--c-before); }
+.cutoff-report .dot.a { background: var(--c-after); }
+.cutoff-report .drow .val { font-size: 13px; color: var(--c-muted); text-align: right; font-variant-numeric: tabular-nums; }
+.cutoff-report .drow .val small { font-size: 11px; color: var(--c-faint); }
+.cutoff-report .drow .val strong { color: var(--c-text); font-weight: 600; }
+.cutoff-report .dscale { display: grid; grid-template-columns: 52px minmax(140px, 300px) minmax(0, 1fr) 190px; gap: 12px; color: var(--c-faint); font-size: 12px; padding-top: 6px; }
+.cutoff-report .dscale .ticks { display: flex; justify-content: space-between; }
+@media (max-width: 720px) {
+  .cutoff-report .drow, .cutoff-report .dscale { grid-template-columns: 52px minmax(0, 1fr) 110px; }
+  .cutoff-report .drow .name, .cutoff-report .dscale .pad2 { display: none; }
+}
+
+/* Table */
+.cutoff-report .data-table td { padding: 8px 12px 8px 0; }
+.cutoff-report .data-table th button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.cutoff-report .data-table th button:hover, .cutoff-report .data-table th[aria-sort] button { color: var(--c-text); }
+.cutoff-report .data-table th[aria-sort="ascending"] button::after { content: " \2191"; }
+.cutoff-report .data-table th[aria-sort="descending"] button::after { content: " \2193"; }
+.cutoff-report .data-table .mono { font-family: var(--font-mono); font-size: 14px; white-space: nowrap; }
+.cutoff-report .data-table .day { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cutoff-report .data-table .day small { color: var(--c-faint); font-size: 12px; margin-left: 4px; }
+.cutoff-report .data-table .cname { display: block; font-family: var(--font-serif); font-size: 13px; color: var(--c-muted); white-space: normal; }
+.cutoff-report .data-table .verdict { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.cutoff-report .data-table .verdict.short { color: var(--c-noncompliant); }
+.cutoff-report .data-table .verdict.given { color: var(--c-compliant); }
+.cutoff-report .data-table .verdict small { display: block; font-weight: 400; color: var(--c-faint); }
+.cutoff-report .data-table details summary { cursor: pointer; font-variant-numeric: tabular-nums; }
+.cutoff-report .data-table details .billlist { margin-top: 6px; font-family: var(--font-mono); font-size: 13px; line-height: 1.7; max-width: 46ch; text-align: left; }
+.cutoff-report .data-table details .billlist a { margin-right: 8px; }
+.cutoff-report .data-table.compact { margin: 16px 0; }
+.cutoff-report .more { margin-top: 16px; display: flex; gap: 8px; }
+
+.cutoff-report .aside { max-width: 80ch; }
+.cutoff-report .aside p, .cutoff-report .aside li { font-family: var(--font-serif); font-size: 15px; line-height: 1.7; }
+.cutoff-report .aside ul { padding-left: 20px; }
+.cutoff-report .aside li { margin-bottom: 8px; }
+
+.cutoff-report .notes { margin-top: 32px; font-size: 13px; color: var(--c-muted); max-width: 80ch; }
+
+.tip { position: fixed; pointer-events: none; z-index: 20; display: none; max-width: min(320px, 80vw);
+  background: var(--c-text); color: var(--c-bg); font-size: 13px; line-height: 1.55; padding: 8px 12px;
+  border-radius: 4px; box-shadow: 0 4px 12px rgba(28, 25, 23, .18); }
+.tip .t { font-family: var(--font-serif); font-weight: 700; margin-bottom: 2px; }

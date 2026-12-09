@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% macro pct(n, d) %}{{ (100 * n / d) | round | int if d else 0 }}%{% endmacro %}
+{% macro month(key) %}{{ ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')[key[5:] | int - 1] }}{% endmacro %}
+{% block title %}Hearing notice before and after the joint rules | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}Before the joint rules took effect on {{ cutoff | long_day }}, {{ pct(before.met, before.notices) }} of joint committee hearing announcements gave 10 days' notice. Afterward, {{ pct(after.met, after.notices) }} did. Every joint committee hearing notice in the 194th General Court, by committee and month.{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports/notice_cutoff.css', v=config.TRACKER_BUILD) }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/reports/notice_cutoff.js', v=config.TRACKER_BUILD) }}" defer></script>{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('Hearing notice before and after the joint rules', url_for('pages.notice_cutoff')))) }}{% endblock %}
+{% block main %}
+<div class="cutoff-report" data-bills="{{ url_for('bills.index', session=data.session) }}" data-committees="{{ url_for('committees.index', session=data.session) }}">
+<header class="page-head">
+  <p class="kicker">Analysis &middot; 194th General Court</p>
+  <h1>Hearing notice before and after the joint rules</h1>
+  <p class="dek">Before the joint rules took effect on {{ cutoff | long_day }}, {{ before.met }} of {{ before.notices }} joint committee hearing announcements ({{ pct(before.met, before.notices) }}) gave at least 10 days' notice. Afterward, {{ after.met | number }} of {{ after.notices }} ({{ pct(after.met, after.notices) }}) did. Of the {{ both }} committees that announced hearings in both periods, {{ rose }} gave 10 days' notice more often afterward and {{ fell }} less often.</p>
+  <p class="notices"><strong>Method</strong>Each row is one announcement of one joint committee hearing, dated as the bill history dates it, from {{ before.first | long_day }} to {{ after.last | long_day }}. Announcements made before {{ cutoff | long_day }} were exempt from the notice rules; they are measured here against the same 10-day period for comparison only, and the Tracker does not count them as violations anywhere else. A hearing whose bills were announced on different days counts once for each day.</p>
+</header>
+<div class="controls">
+  <div class="field grow"><label for="committee">Committee</label><select class="select" id="committee">
+    <option value="">All joint committees</option>
+    {% for id, c in data.committees | dictsort %}<option value="{{ id }}">{{ id }} {{ c.name }}</option>{% endfor %}
+  </select></div>
+  <div class="field"><label for="unit">Count</label><select class="select" id="unit"><option value="notices">Hearing notices</option><option value="bills">Bills</option></select></div>
+  <div class="actions"><button class="btn" id="reset" type="button">Clear selection</button></div>
+</div>
+<div class="scorecard" aria-live="polite">
+  <div class="card"><p class="card-label"><span class="card-marker before"></span>10 days given, before</p><p class="card-value" id="c-before">{{ pct(before.met, before.notices) }}</p><p class="card-sub" id="c-before-sub">{{ before.met }} of {{ before.notices }} hearing notices</p></div>
+  <div class="card"><p class="card-label"><span class="card-marker after"></span>10 days given, after</p><p class="card-value" id="c-after">{{ pct(after.met, after.notices) }}</p><p class="card-sub" id="c-after-sub">{{ after.met }} of {{ after.notices }} hearing notices</p></div>
+  <div class="card"><p class="card-label">Median notice, before</p><p class="card-value" id="c-mbefore">{{ before.median }} days</p><p class="card-sub" id="c-mbefore-sub">{{ before.first | long_day }} to {{ before.last | long_day }}</p></div>
+  <div class="card"><p class="card-label">Median notice, after</p><p class="card-value" id="c-mafter">{{ after.median }} days</p><p class="card-sub" id="c-mafter-sub">{{ after.first | long_day }} to {{ after.last | long_day }}</p></div>
+</div>
+<section class="section flush charts">
+  <div class="panel">
+    <h3>By month announced</h3>
+    <p class="caption">Share of each month's announcements that gave at least 10 days' notice. The number under each month is how many were announced. The line marks {{ cutoff | long_day }}; that month is split in two.</p>
+    <div class="months" id="months">
+      {% for m in months %}<div class="month {{ 'before' if m.exempt else 'after' }}{{ ' first-after' if m.part and not m.exempt }}" data-m="{{ m.key }}" data-p="{{ 'b' if m.exempt else 'a' }}"><span class="bar-val">{{ pct(m.met, m.notices) if m.notices }}</span><span class="bar-track"><span class="bar-fill"></span></span><span class="bar-label">{{ month(m.key) }}<small>{{ m.part or (m.key[:4] if m.key[5:] == '01' or loop.first) }}</small></span><span class="bar-n">{{ m.notices }}</span></div>{% endfor %}
+    </div>
+  </div>
+  <div class="panel">
+    <h3>Days of notice given</h3>
+    <p class="caption">Calendar days from announcement to hearing, as a share of each period's announcements. The line marks the 10 days the joint rules require.</p>
+    <div class="hist" id="hist" aria-hidden="true"></div>
+    <div class="hist-axis" id="hist-axis"></div>
+  </div>
+</section>
+<ul class="legend inline"><li><span class="swatch before"></span>Announced before {{ cutoff | long_day }}</li><li><span class="swatch after"></span>Announced on or after {{ cutoff | long_day }}</li></ul>
+<section class="section">
+  <div class="list-head"><h2>By committee</h2><span class="meta" id="cmeta">Share of announcements giving 10 days' notice, before and after</span></div>
+  <p class="caption">Each of the {{ both }} committees with announcements in both periods made between {{ fewest }} and {{ most }} before the cutoff, so one announcement can move a committee's earlier figure a long way. The number in parentheses is how many announcements each figure rests on.</p>
+  <div class="dots" id="dots"></div>
+</section>
+<section class="section">
+  <div class="list-head"><h2>Every hearing notice</h2><span class="meta" id="meta" aria-live="polite">{{ data.notices | length }} hearing notices</span></div>
+  <div class="field period"><label for="period">Period</label><select class="select" id="period"><option value="">Both periods</option><option value="before">Before {{ cutoff | long_day }}</option><option value="after">On or after {{ cutoff | long_day }}</option></select></div>
+  <div class="table-scroll">
+  <table class="data-table" id="table">
+    <thead><tr>
+      <th scope="col"><button type="button" data-key="c">Committee</button></th>
+      <th scope="col" aria-sort="descending"><button type="button" data-key="heard">Hearing</button></th>
+      <th scope="col"><button type="button" data-key="posted">Announced</button></th>
+      <th scope="col" class="num"><button type="button" data-key="days">Days</button></th>
+      <th scope="col" class="num"><button type="button" data-key="n">Bills</button></th>
+      <th scope="col"><button type="button" data-key="met">10 days</button></th>
+    </tr></thead>
+    <tbody id="tbody">
+    {% for n in data.notices | reverse %}<tr><td class="mono">{{ n.c }}</td><td class="day">{{ n.heard }}</td><td class="day">{{ n.posted }}</td><td class="num">{{ n.days }}</td><td class="num">{{ n.bills | length }}</td><td>{{ 'Given' if n.met else 'Short' }}{{ ' (exempt)' if n.exempt }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="empty" id="empty" hidden>No hearing notices match this selection.</p>
+  <p class="more" id="more-wrap" hidden><button class="btn small" id="more" type="button">Show all</button> <button class="btn small" id="export" type="button">Download these rows</button></p>
+</section>
+<section class="section aside" id="report-deadlines">
+  <h2>A note on report deadlines</h2>
+  <p>Hearing notice is the one requirement whose before-and-after comparison is straightforward: the same 10-day period, measured the same way, on either side of a single date. Report-out deadlines can be split the same way, by the date a bill was heard, but the result is closer to trivia than a finding.</p>
+  <table class="data-table compact">
+    <thead><tr><th scope="col">House bills in joint committees, heard</th><th scope="col" class="num">Bills</th><th scope="col" class="num">Hearings</th><th scope="col" class="num">Met deadline</th><th scope="col" class="num">Median days late</th><th scope="col">Median deadline</th></tr></thead>
+    <tbody>
+      {% for key, label in (('before', 'Before ' ~ (cutoff | long_day)), ('after', 'On or after ' ~ (cutoff | long_day))) %}{% set r = reports[key] %}<tr><td>{{ label }}</td><td class="num">{{ r.bills | number }}</td><td class="num">{{ r.hearings }}</td><td class="num">{{ pct(r.met, r.met + r.unmet) }}</td><td class="num">{{ r.median_late | int }}</td><td class="day">{{ r.due_median | long_day }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p>Bills heard before the cutoff met their deadline {{ pct(reports.before.met, reports.before.met + reports.before.unmet) }} of the time; bills heard afterward, {{ pct(reports.after.met, reports.after.met + reports.after.unmet) }}. Among bills reported after their deadline, the median was {{ reports.before.median_late | int }} days late before and {{ reports.after.median_late | int }} days late after. Several things limit what those figures can say:</p>
+  <ul>
+    <li><strong>The rule did not change on that date.</strong> Only House bills appear here, because only their deadline runs from the hearing date. That deadline comes from House Rule 27, adopted on February 25, 2025, before the first hearing in either group. {{ cutoff | long_day }} marks the joint rules, not this one.</li>
+    <li><strong>The deadlines fall at different times of year.</strong> Each deadline is counted from the hearing, so half of the earlier group's deadlines fell on or before {{ reports.before.due_median | long_day }}, and half of the later group's on or before {{ reports.after.due_median | long_day }}. Days late are counted from each bill's own deadline, and this comparison cannot separate the time of year from anything else.</li>
+    <li><strong>The bill counts overstate the number of decisions.</strong> The {{ reports.before.bills | number }} bills in the earlier group were heard at {{ reports.before.hearings }} hearings by {{ reports.before.committees }} committees, and the {{ reports.before.reported | number }} that were reported went out on {{ reports.before.report_dates }} distinct committee report dates. The later group's {{ reports.after.reported | number }} reported bills went out on {{ reports.after.report_dates }}.</li>
+    <li><strong>The public record shows dates, not process.</strong> A report deadline depends on more than a notice period does: extensions appear in the record for {{ reports.before.extended }} bills in the earlier group and {{ reports.after.extended }} in the later group, and the rules limit how far, and until when, a deadline can be extended. The record shows when a bill was heard and when it was reported, not what happened in between.</li>
+  </ul>
+</section>
+<div class="notes">
+  <p>The joint rules require a joint committee to announce a hearing at least 10 days in advance (Joint Rule 1D). A notice is counted as giving 10 days when the announcement that set the hearing date came at least 10 calendar days before it; restatements, corrections and changes of time or place posted afterward are not judged, and a hearing moved to a new date is judged on the announcement of the new date. Hearings with no announcement found in the bill history are not included. Committees of the House or Senate alone are not included, because their notice rules (House Rule 17A, Senate Rule 12) set different periods and no announcements by them fall before the cutoff.</p>
+  <p>The posting of committee votes and bill summaries is not compared here. The Tracker can see whether a vote record or summary has been posted, but not, for most documents, when it was first posted, so there is no timing to compare.</p>
+  <p>Generated {{ generated | long_day }} by the compliance checker, ruleset {{ data.ruleset }}. See the <a href="{{ url_for('pages.methodology') }}">methodology</a> for how each requirement is judged, and the <a href="{{ url_for('pages.hearing_notice') }}">hearing notice by day of the week</a> report for the period after the cutoff in more detail.</p>
+</div>
+<div class="tip" id="tip"></div>
+<script type="application/json" id="data">{{ data | tojson }}</script>
+</div>
+{% endblock %}

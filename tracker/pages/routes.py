@@ -1,5 +1,6 @@
 """Static pages and the contact form."""
 
+import calendar
 import csv
 import json
 import logging
@@ -166,6 +167,98 @@ def hearing_notice() -> str:
     )
 
 
+CUTOFF_DATA = Path(__file__).resolve().parent / "data" / "notice-cutoff-194.json"
+
+
+@cache
+def _cutoff_data() -> dict[str, Any]:
+    """Every joint committee hearing notice in the 194th, before and after the joint rules."""
+    return cast(dict[str, Any], json.loads(CUTOFF_DATA.read_text(encoding="utf-8")))
+
+
+def _whole(value: float) -> float | int:
+    return int(value) if value.is_integer() else value
+
+
+def _cutoff_tally(notices: list[dict[str, Any]]) -> dict[str, Any]:
+    met = [n for n in notices if n["met"]]
+    days = sorted(n["days"] for n in notices)
+    mid = len(days) // 2
+    return {
+        "notices": len(notices),
+        "met": len(met),
+        "bills": len({b for n in notices for b in n["bills"]}),
+        "committees": len({n["c"] for n in notices}),
+        "median": days[mid] if len(days) % 2 else _whole((days[mid - 1] + days[mid]) / 2),
+        "first": min(date.fromisoformat(n["posted"]) for n in notices),
+        "last": max(date.fromisoformat(n["posted"]) for n in notices),
+    }
+
+
+def _months(notices: list[dict[str, Any]], cutoff: date) -> list[dict[str, Any]]:
+    """Each calendar month from the first announcement to the last, empty months included.
+
+    The month the rules took effect is split in two, so no column mixes the periods.
+    """
+    columns = Counter((n["posted"][:7], n["exempt"]) for n in notices)
+    met = Counter((n["posted"][:7], n["exempt"]) for n in notices if n["met"])
+    first, last = min(k for k, _ in columns), max(k for k, _ in columns)
+    split = cutoff.strftime("%Y-%m")
+    year, month = int(first[:4]), int(first[5:])
+    months = []
+    while (key := f"{year:04d}-{month:02d}") <= last:
+        if key == split:
+            days = calendar.monthrange(year, month)[1]
+            halves = ((True, f"1\u2013{cutoff.day - 1}"), (False, f"{cutoff.day}\u2013{days}"))
+        else:
+            halves = ((key < split, ""),)
+        for exempt, part in halves:
+            months.append(
+                {
+                    "key": key,
+                    "exempt": exempt,
+                    "part": part,
+                    "notices": columns[key, exempt],
+                    "met": met[key, exempt],
+                }
+            )
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    return months
+
+
+@bp.get("/reports/notice-before-after")
+def notice_cutoff() -> str:
+    data = _cutoff_data()
+    notices = data["notices"]
+    before = [n for n in notices if n["exempt"]]
+    after = [n for n in notices if not n["exempt"]]
+    # Committees that announced hearings in both periods, and which way their record moved.
+    moved, sizes = [], []
+    for committee in sorted({n["c"] for n in before} & {n["c"] for n in after}):
+        b = _cutoff_tally([n for n in before if n["c"] == committee])
+        a = _cutoff_tally([n for n in after if n["c"] == committee])
+        moved.append(a["met"] / a["notices"] - b["met"] / b["notices"])
+        sizes.append(b["notices"])
+    return render_template(
+        "pages/reports/notice_cutoff.html",
+        data=data,
+        cutoff=date.fromisoformat(data["cutoff"]),
+        before=_cutoff_tally(before),
+        after=_cutoff_tally(after),
+        months=_months(notices, date.fromisoformat(data["cutoff"])),
+        both=len(moved),
+        rose=sum(d > 0 for d in moved),
+        fell=sum(d < 0 for d in moved),
+        fewest=min(sizes),
+        most=max(sizes),
+        reports={
+            period: r | {"due_median": date.fromisoformat(r["due_median"])}
+            for period, r in data["reports"].items()
+        },
+        generated=date.fromisoformat(data["generated"]),
+    )
+
+
 HR27_SESSION = 194
 HR27_COMPILED = date(2026, 12, 3)
 HR27_CSV = f"hr27-list_{HR27_COMPILED.isoformat()}.csv"
@@ -223,6 +316,7 @@ def report_pages() -> list[tuple[str, date]]:
         ("pages.timeline", date.fromisoformat(_timeline_data()["generated"])),
         ("pages.hr27", HR27_COMPILED),
         ("pages.hearing_notice", date.fromisoformat(_notice_data()["generated"])),
+        ("pages.notice_cutoff", date.fromisoformat(_cutoff_data()["generated"])),
     ]
 
 
