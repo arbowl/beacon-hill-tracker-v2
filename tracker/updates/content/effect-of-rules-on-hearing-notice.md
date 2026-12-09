@@ -1,5 +1,5 @@
 +++
-title = "Hearing Notice Before and After the Joint Rules"
+title = "When the Legislature Writes Its Own Rules, Does Anything Change?"
 published = 2026-12-09
 category = "analysis"
 summary = "Joint committees gave 10 days' hearing notice 16% of the time before the Joint Rules took effect and 70% of the time after."
@@ -7,9 +7,11 @@ summary = "Joint committees gave 10 days' hearing notice 16% of the time before 
 
 **Before the 2025 Joint Rules took effect on June 26, 2025, few joint committee hearing announcements gave at least 10 days' notice; since then, the majority have.**
 
-The Joint Rules state that ["Notification to the Sergeant-at-Arms for public hearings conducted shall not be less than 10 days prior to the time of such meetings"](/rules/194/hearing-notice) (Joint Rule 1D, paragraph 4). Hearings announced between the start of the session and June 26, 2025 were not yet subject to that rule. (The Tracker does not count them as violations. This analysis measures them against the same 10 days for comparison only.)
+The Joint Rules state that ["Notification to the Sergeant-at-Arms for public hearings conducted shall not be less than 10 days prior to the time of such meetings"](/rules/194/hearing-notice) (Joint Rule 1D, paragraph 4). Hearings announced between the start of the session and June 26, 2025 were not yet subject to that rule.
 
 [See the interactive report here.](/reports/notice-before-after)
+
+_N.B.: The Tracker uses 10 days' notice as a benchmark for comparison purposes only; before the Joint Rules were adopted, the standard was [72 hours](https://malegislature.gov/PressRoom/Detail?pressReleaseId=212), but that figure was not tracked for this report._
 
 **Key findings:**
 
