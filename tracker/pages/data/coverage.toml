@@ -3,6 +3,12 @@
 # article), or mentions (notes that it exists without using its data).
 
 [[coverage]]
+outlet = "MASSterList"
+headline = "In Boston visit, Rahm Emanuel talks corruption, DNC host cities and his new book"
+published = 2026-12-09
+kind = "mentions"
+
+[[coverage]]
 outlet = "MassLive"
 headline = "Who really owns your apartment? Increasingly, it's Wall Street"
 published = 2026-12-07
