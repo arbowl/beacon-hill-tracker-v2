@@ -3,6 +3,13 @@
 # article), or mentions (notes that it exists without using its data).
 
 [[coverage]]
+outlet = "MassLive"
+headline = "Who really owns your apartment? Increasingly, it's Wall Street"
+published = 2026-12-07
+url = "https://www.masslive.com/politics/2026/12/who-really-owns-your-apartment-increasingly-its-wall-street-bay-state-briefing.html"
+kind = "mentions"
+
+[[coverage]]
 outlet = "The Reading Observer"
 headline = "Written testimony to Legislature’s Joint Committee on Rules shows consensus on transparency reforms"
 published = 2026-12-03
