@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Where the time went: the bills in conference | Beacon Hill Compliance Tracker{% endblock %}
-{% block description %}{{ s.joint_n }} of the bills now before conference committees went through a joint committee first. Those committees took a median of {{ s.joint_median }} days to report them{% if s.all_longer %}; every one has spent longer since{% endif %}. Each conference bill traced back to the bills it came from.{% endblock %}
+{% block title %}Where the time went: Massachusetts bills in conference committee | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}{{ s.joint_n }} of the Massachusetts bills now before conference committees went through a joint committee first. Those committees took a median of {{ s.joint_median }} days to report them{% if s.all_longer %}; every one has spent longer since{% endif %}. Each conference bill traced back to the bills it came from.{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports/conference.css', v=config.TRACKER_BUILD) }}">{% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/reports/conference.js', v=config.TRACKER_BUILD) }}" defer></script>{% endblock %}
 {% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('Where the time went', url_for('pages.conference')))) }}{% endblock %}

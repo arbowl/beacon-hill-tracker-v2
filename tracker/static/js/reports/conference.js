@@ -87,7 +87,8 @@
       const step = sc.span > 500 ? 100 : 50;
       for (let n = 0; n <= sc.span; n += step) ticks.push([(100 * n) / sc.span, n ? `${n} days` : "Start"]);
     }
-    $("axis").innerHTML = ticks.map(([p, l]) => `<span class="tick" style="left:${p}%">${l}</span>`).join("");
+    $("axis").innerHTML = ticks.map(([p, l]) => `<span class="tick" data-l="${p}">${l}</span>`).join("");
+    $("axis").querySelectorAll("[data-l]").forEach((t) => { t.style.left = `${t.dataset.l}%`; });
     return ticks;
   }
 
@@ -132,7 +133,7 @@
             const a = sc.x(c, s.from);
             const b = sc.x(c, s.to);
             const cls = [`seg st-${s.key}`, i === 0 ? "first" : "", i === c.stages.length - 1 ? "last" : "", !c.reported && s.key === "conference" ? "open" : ""].join(" ");
-            return `<span class="${cls}" style="left:${a}%;width:${Math.max(0, b - a)}%" data-hint="${c.bill}|${i}"></span>`;
+            return `<span class="${cls}" data-l="${a}" data-w="${Math.max(0, b - a)}" data-hint="${c.bill}|${i}"></span>`;
           })
           .join("");
         const done = c.reported ? `<span class="done">reported</span>` : "";
@@ -141,6 +142,10 @@
           `<span class="val"><strong>${num(c.total)}</strong> days</span></div>`;
       })
       .join("");
+    $("rows").querySelectorAll(".seg").forEach((s) => {
+      s.style.left = `${s.dataset.l}%`;
+      s.style.width = `${s.dataset.w}%`;
+    });
     guides(sc, ticks);
     table(cs);
   }
