@@ -83,6 +83,18 @@ def test_chamber_filter(client: FlaskClient, published: None):
     assert "No bill segments match" in _text(client, "/?committee=S")
 
 
+def test_bill_chamber_search(client: FlaskClient, published: None, db: Connection):
+    for letter in ("H", "S"):
+        n = db.execute(
+            "SELECT count(*) AS n FROM current_tenures WHERE committee_id LIKE 'J%%'"
+            " AND bill_id LIKE %s",
+            (letter + "%",),
+        ).fetchone()["n"]
+        for q in (letter, letter.lower()):
+            html = _text(client, f"/?committee=J&q={q}")
+            assert f"of {n:,}" in html if n else "No bill segments match" in html
+
+
 @pytest.mark.parametrize(
     "query",
     [
