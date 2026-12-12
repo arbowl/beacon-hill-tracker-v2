@@ -1,0 +1,93 @@
+/* Purple means "fake" and nothing else on this page. The compliance colors keep their
+   usual meaning, and the 2025 rules take the site's navy. */
+.demo-report { --c-fake: #7e22ce; --c-fake-tint: #faf5ff; }
+.demo-report .fake-tag { display: inline-block; font-family: var(--font-ui); font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; line-height: 1.2; padding: 3px 7px; border-radius: 3px; background: var(--c-fake); color: #fff; white-space: nowrap; }
+.demo-report .fake-banner { display: flex; gap: 12px; align-items: baseline; margin-top: 24px; padding: 14px 18px; background: var(--c-fake-tint); border: 2px dashed var(--c-fake); }
+.demo-report .fake-banner p { margin: 0; max-width: 90ch; }
+.demo-report .page-head { padding-top: 32px; }
+.demo-report .card-marker.real, .demo-report .swatch.real { background: var(--c-accent); }
+.demo-report .card-marker.mix, .demo-report .swatch.mix { background: var(--c-fake); }
+
+/* Rule swapper: one row per requirement, the real rule beside the made-up one. */
+.demo-report .presets { display: flex; gap: 8px; }
+.demo-report .swap { display: grid; grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin: 0; padding: 14px 0; border: 0; border-bottom: 1px solid var(--c-rule); }
+.demo-report .swap legend { float: left; padding: 12px 0 0; font-family: var(--font-serif); font-weight: 700; font-size: 15px; }
+.demo-report .swap legend a { color: var(--c-text); }
+.demo-report .option { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-content: start; padding: 12px 14px 12px 40px; background: var(--c-surface); border: 1px solid var(--c-rule); cursor: pointer; }
+.demo-report .option input { position: absolute; left: 14px; top: 15px; margin: 0; accent-color: var(--c-accent); }
+.demo-report .option.fake input { accent-color: var(--c-fake); }
+.demo-report .option.fake { border-style: dashed; }
+.demo-report .option.real:has(input:checked) { border-color: var(--c-accent); background: var(--c-accent-tint); box-shadow: inset 0 0 0 1px var(--c-accent); }
+.demo-report .option.fake:has(input:checked) { border-color: var(--c-fake); background: var(--c-fake-tint); }
+.demo-report .option:focus-within { outline: 2px solid var(--c-link); outline-offset: 2px; }
+.demo-report .option .who { font-size: 12px; font-weight: 600; color: var(--c-muted); }
+.demo-report .option .cite { font-weight: 400; color: var(--c-faint); border: 0; text-decoration: none; cursor: inherit; }
+.demo-report .option .term { grid-column: 1; font-weight: 600; }
+.demo-report .option .note { grid-column: 1; font-size: 13px; color: var(--c-muted); }
+.demo-report .option .count { grid-column: 2; grid-row: 1 / span 3; align-self: center; text-align: right; font-size: 12px; color: var(--c-muted); }
+.demo-report .option .count strong { display: block; font-size: 20px; font-weight: 600; color: var(--c-text); }
+@media (max-width: 800px) {
+  .demo-report .swap { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .demo-report .swap legend { float: none; padding: 14px 0 0; }
+}
+
+.demo-report .controls { padding: 20px 0 0; }
+.demo-report .field { margin: 0; }
+.demo-report .field.grow .select { width: 100%; max-width: 480px; }
+.demo-report .filters { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 16px 0; }
+.demo-report .filters .select, .demo-report .filters .input { width: auto; }
+
+/* Ratings */
+.demo-report .r-M { background: var(--c-compliant); }
+.demo-report .r-P { background: var(--c-provisional); }
+.demo-report .r-U { background: var(--c-noncompliant); }
+.demo-report .bars { display: grid; gap: 14px; }
+.demo-report .bar-name { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+.demo-report .bar { display: flex; gap: 2px; height: 32px; }
+.demo-report .bar span { display: flex; align-items: center; justify-content: center; min-width: 2px; overflow: hidden; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; transition: width .28s ease; }
+.demo-report .legend.inline { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 16px 0 4px; }
+.demo-report .legend.inline li { padding: 0; }
+
+/* Committee dot plot */
+.demo-report .drow, .demo-report .dscale { display: grid; grid-template-columns: 52px minmax(140px, 300px) minmax(0, 1fr) 150px; gap: 12px; align-items: center; }
+.demo-report .drow { padding: 8px 0; border-bottom: 1px solid var(--c-rule); cursor: pointer; }
+.demo-report .drow.on { background: var(--c-accent-tint); }
+.demo-report .drow .id { font-family: var(--font-mono); font-weight: 500; font-size: 14px; }
+.demo-report .drow .id a { color: var(--c-accent); text-decoration: none; }
+.demo-report .drow .name { font-family: var(--font-serif); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.demo-report .dtrack { position: relative; height: 22px; margin: 0 8px; }
+.demo-report .dtrack::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--c-rule); }
+.demo-report .dtrack .span { position: absolute; top: 50%; height: 2px; margin-top: -1px; background: var(--c-faint); }
+.demo-report .dot { position: absolute; top: 50%; margin: -8px 0 0 -8px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--c-surface); box-sizing: content-box; }
+.demo-report .dot.real { background: var(--c-accent); }
+.demo-report .dot.mix { background: var(--c-fake); }
+.demo-report .drow .val { font-size: 13px; color: var(--c-muted); text-align: right; }
+.demo-report .drow .val strong { color: var(--c-text); font-weight: 600; }
+.demo-report .dscale { color: var(--c-faint); font-size: 12px; padding-top: 6px; }
+.demo-report .dscale .ticks { display: flex; justify-content: space-between; }
+@media (max-width: 720px) {
+  .demo-report .drow, .demo-report .dscale { grid-template-columns: 44px minmax(0, 1fr) 100px; }
+  .demo-report .drow .name, .demo-report .dscale .pad { display: none; }
+}
+
+/* Segments. The scroll box holds its visually hidden heading, so phones do not scroll sideways. */
+.demo-report .table-scroll { position: relative; }
+.demo-report .data-table td { padding: 10px 12px 10px 0; }
+.demo-report .data-table .cname { display: block; font-family: var(--font-serif); font-size: 13px; color: var(--c-muted); }
+.demo-report .rating { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.demo-report .rating.M { color: var(--c-compliant); }
+.demo-report .rating.P { color: var(--c-provisional-ink); }
+.demo-report .rating.U { color: var(--c-noncompliant); }
+.demo-report .why > td { background: var(--c-surface); padding: 4px 16px 16px; }
+.demo-report .why table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+.demo-report .why th, .demo-report .why td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--c-rule); }
+.demo-report .why tr:last-child > * { border-bottom: 0; }
+.demo-report .why tbody th { font-weight: 600; font-size: 13px; text-transform: none; letter-spacing: 0; color: var(--c-text); }
+.demo-report .why .rating { display: block; }
+.demo-report .more { margin-top: 16px; display: flex; gap: 8px; }
+.demo-report .notes { margin-top: 32px; font-size: 13px; color: var(--c-muted); max-width: 80ch; }
+
+.tip { position: fixed; pointer-events: none; z-index: 20; display: none; max-width: min(320px, 80vw);
+  background: var(--c-text); color: var(--c-bg); font-size: 13px; line-height: 1.55; padding: 8px 12px;
+  border-radius: 4px; box-shadow: 0 4px 12px rgba(28, 25, 23, .18); }
+.tip .t { font-family: var(--font-serif); font-weight: 700; margin-bottom: 2px; }

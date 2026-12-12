@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% macro pct(n) %}{{ '%.1f' | format(100 * n / s.segments) }}%{% endmacro %}
+{% macro rule(i, name, href, cite, real, real_note, fake, fake_note) %}
+<fieldset class="swap" data-rule="{{ i }}">
+  <legend><a href="{{ href }}">{{ name }}</a></legend>
+  <label class="option real"><input type="radio" name="rule-{{ i }}" value="0">
+    <span class="who">2025 rule <span class="cite">{{ cite }}</span></span>
+    <span class="term">{{ real }}</span><span class="note">{{ real_note }}</span>
+    <span class="count"><strong id="v-base-{{ i }}">{{ s.unmet.base[i] | number }}</strong> violations</span></label>
+  <label class="option fake"><input type="radio" name="rule-{{ i }}" value="1" checked>
+    <span class="who"><span class="fake-tag">Fake</span> Made-up rule</span>
+    <span class="term">{{ fake }}</span><span class="note">{{ fake_note }}</span>
+    <span class="count"><strong id="v-fake-{{ i }}">{{ s.unmet.fake[i] | number }}</strong> violations</span></label>
+</fieldset>
+{% endmacro %}
+{% block title %}Swapping the rules: a demonstration with fake rules | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}A demonstration using fake rules that nobody has proposed. It judges the same 194th General Court records under the 2025 Joint Rules and under a made-up set, to show the Tracker can follow new rules in 2027.{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports/rules_demo.css', v=config.TRACKER_BUILD) }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/reports/rules_demo.js', v=config.TRACKER_BUILD) }}" defer></script>{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('Swapping the rules: a demonstration with fake rules', url_for('pages.rules_demo')))) }}{% endblock %}
+{% block main %}
+<div class="demo-report" data-bills="{{ url_for('bills.index', session=data.session) }}" data-committees="{{ url_for('committees.index', session=data.session) }}">
+<div class="fake-banner" role="note"><span class="fake-tag">Fake</span><p><strong>One of the two rulesets on this page is made up.</strong> Nobody has proposed or adopted it. The bills, dates and records are real; any result that uses a fake rule is not a finding about any committee.</p></div>
+<header class="page-head">
+  <p class="kicker">Demonstration &middot; 194th General Court</p>
+  <h1>Swapping the rules: a demonstration with fake rules</h1>
+  <p class="dek">The same {{ s.segments | number }} joint committee bill segments, judged twice. Under the 2025 Joint Rules, {{ pct(s.base_clear) }} have no violation. Under a made-up set of rules, {{ pct(s.fake_clear) }} would. Swap the rules one at a time to see what each one changes.</p>
+</header>
+<section class="section flush">
+  <div class="list-head"><h2>Choose the rules</h2><span class="presets"><button class="btn small" type="button" id="all-real">All 2025 rules</button> <button class="btn small" type="button" id="all-fake">All fake rules</button></span></div>
+  <div class="swaps">
+  {{ rule(0, 'Reporting deadline', '/rules/194/reporting-deadline', 'Joint Rule 10, House Rule 27', 'About 60 days after the hearing for House bills; early December for Senate bills', 'Later for some bills, and extensions are allowed', '180 days after the first hearing', 'The same for every bill, with no extensions') }}
+  {{ rule(1, 'Hearing notice', '/rules/194/hearing-notice', 'Joint Rule 1D', "10 days' notice", 'Hearings announced before June 26, 2025 are exempt', "5 days' notice", 'No exemptions') }}
+  {{ rule(2, 'Plain-language summary', '/rules/194/summary', 'Joint Rule 1C', 'Posted before the hearing', 'Hearings held before June 26, 2025 are exempt', 'Posted before the hearing', 'No exemptions') }}
+  {{ rule(3, 'Committee votes', '/rules/194/vote', 'Joint Rule 1D', 'Posted within 48 hours', 'Votes before June 26, 2025 are exempt, and automatic study orders need no vote record', 'Posted within 72 hours', 'No exemptions, and every report needs a vote record') }}
+  </div>
+  <div class="controls"><div class="field grow"><label for="committee">Committee</label><select class="select" id="committee">
+    <option value="">All joint committees</option>
+    {% for id, name in data.committees | dictsort %}<option value="{{ id }}">{{ id }} {{ name }}</option>{% endfor %}
+  </select></div></div>
+</section>
+<div class="scorecard" aria-live="polite">
+  <div class="card"><p class="card-label"><span class="card-marker real"></span>No violation, 2025 Joint Rules</p><p class="card-value" id="c-base">{{ pct(s.base_clear) }}</p><p class="card-sub" id="c-base-sub">{{ s.base_clear | number }} of {{ s.segments | number }} segments</p></div>
+  <div class="card"><p class="card-label"><span class="card-marker mix"></span>No violation, <span class="mix-name">all fake rules</span></p><p class="card-value" id="c-mix">{{ pct(s.fake_clear) }}</p><p class="card-sub" id="c-mix-sub">{{ s.fake_clear | number }} of {{ s.segments | number }} segments</p></div>
+  <div class="card"><p class="card-label">No longer Non-Compliant</p><p class="card-value" id="c-cleared">{{ s.cleared | number }}</p><p class="card-sub">segments, compared with the 2025 rules</p></div>
+  <div class="card"><p class="card-label">Newly Non-Compliant</p><p class="card-value" id="c-added">{{ s.newly_unmet | number }}</p><p class="card-sub">segments, compared with the 2025 rules</p></div>
+</div>
+<section class="section flush">
+  <div class="panel">
+    <h3>How the segments are rated</h3>
+    <p class="caption">One violation of any rule makes a segment Non-Compliant. Provisional means a deadline hasn't arrived or a record is missing.</p>
+    <div class="bars" id="bars"></div>
+    <ul class="legend inline"><li><span class="swatch r-M"></span>Compliant</li><li><span class="swatch r-P"></span>Provisional</li><li><span class="swatch r-U"></span>Non-Compliant</li></ul>
+  </div>
+</section>
+<section class="section">
+  <div class="list-head"><h2>By committee</h2><span class="meta">Share of segments with no violation</span></div>
+  <ul class="legend inline"><li><span class="swatch real"></span>2025 Joint Rules</li><li><span class="swatch mix"></span><span class="mix-name">All fake rules</span></li></ul>
+  <div class="dots" id="dots"></div>
+</section>
+<section class="section">
+  <div class="list-head"><h2>Every bill segment</h2><span class="meta" id="meta" aria-live="polite">{{ s.changed | number }} of {{ s.segments | number }} segments change rating</span></div>
+  <div class="filters">
+    <div class="field"><label for="change">Show</label><select class="select" id="change"><option value="changed">Rating changes</option><option value="cleared">No longer Non-Compliant</option><option value="added">Newly Non-Compliant</option><option value="">Every segment</option></select></div>
+    <div class="field"><label for="q">Bill number</label><input class="input" id="q" type="search" placeholder="H1234" autocomplete="off"></div>
+  </div>
+  <div class="table-scroll"><table class="data-table" id="table">
+    <thead><tr><th scope="col">Bill</th><th scope="col">Committee</th><th scope="col">2025 Joint Rules</th><th scope="col"><span class="mix-name">All fake rules</span></th><th scope="col"><span class="visually-hidden">Details</span></th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table></div>
+  <noscript><p>The list of segments needs JavaScript.</p></noscript>
+  <p class="empty" id="empty" hidden>No segments match this selection.</p>
+  <p class="more" id="more-wrap" hidden><button class="btn small" id="more" type="button">Show 50 more</button> <button class="btn small" id="export" type="button">Download these rows</button></p>
+</section>
+<div class="notes">
+  <p><strong>What this shows.</strong> The Tracker keeps its records of what committees did separate from the rules it judges them by. Either can change without the other. The fake rules loosely follow the 2025 ones so that the two can be compared, but a ruleset can also be written from scratch.</p>
+  <p><strong>What it doesn't show.</strong> These are not predictions. Committees were working under the 2025 rules and might have acted differently under others. The Tracker takes no position on what the next rules should say.</p>
+  <p>A <a href="{{ url_for('pages.methodology') }}">segment</a> is one bill as handled by one committee. &ldquo;2025 Joint Rules&rdquo; includes the House and Senate rules that the Joint Rules rely on for reporting deadlines. Only joint committees are included, because they are the ones the 2025 rules hold to all four requirements. Violation counts beside each rule are per requirement, so one segment can appear in more than one.</p>
+  <p>Generated {{ generated | long_day }} by the compliance checker, rulesets {{ data.ruleset }} (2025) and {{ data.fake_ruleset }} (fake).</p>
+</div>
+<div class="tip" id="tip"></div>
+<script type="application/json" id="data">{{ data | tojson }}</script>
+</div>
+{% endblock %}

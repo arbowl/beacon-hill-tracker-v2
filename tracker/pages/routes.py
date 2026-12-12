@@ -355,6 +355,56 @@ def conference() -> str:
     )
 
 
+RULES_DEMO_DATA = Path(__file__).resolve().parent / "data" / "rules-demo-194.json"
+
+
+@cache
+def _rules_demo_data() -> dict[str, Any]:
+    """Every joint committee segment judged under the 2025 rules and under a made-up set."""
+    return cast(dict[str, Any], json.loads(RULES_DEMO_DATA.read_text(encoding="utf-8")))
+
+
+def _rating(statuses: str) -> str:
+    """A segment's rating from its requirements' statuses, as the checker rolls them up."""
+    if "U" in statuses:
+        return "U"
+    return "P" if "P" in statuses else "M"
+
+
+@cache
+def _rules_demo_summary() -> dict[str, Any]:
+    """Headline figures with every rule swapped, for SEO and no-JS readers."""
+    data = _rules_demo_data()
+    counts = Counter(outcome for _, _, outcome in data["segments"])
+    ratings: Counter[tuple[str, str]] = Counter()
+    unmet = {"base": [0] * 4, "fake": [0] * 4}
+    for i, (base, fake, _, _) in enumerate(data["outcomes"]):
+        ratings[_rating(base), _rating(fake)] += counts[i]
+        for side, statuses in (("base", base), ("fake", fake)):
+            for r, status in enumerate(statuses):
+                unmet[side][r] += counts[i] * (status == "U")
+    return {
+        "segments": len(data["segments"]),
+        "base_clear": sum(n for (b, _), n in ratings.items() if b != "U"),
+        "fake_clear": sum(n for (_, f), n in ratings.items() if f != "U"),
+        "changed": sum(n for (b, f), n in ratings.items() if b != f),
+        "cleared": sum(n for (b, f), n in ratings.items() if b == "U" and f != "U"),
+        "newly_unmet": sum(n for (b, f), n in ratings.items() if b != "U" and f == "U"),
+        "unmet": unmet,
+    }
+
+
+@bp.get("/reports/rules-demo")
+def rules_demo() -> str:
+    data = _rules_demo_data()
+    return render_template(
+        "pages/reports/rules_demo.html",
+        data=data,
+        s=_rules_demo_summary(),
+        generated=date.fromisoformat(data["generated"]),
+    )
+
+
 def report_pages() -> list[tuple[str, date]]:
     """Each page under /reports/, by endpoint, with the date its data was compiled."""
     return [
@@ -363,6 +413,7 @@ def report_pages() -> list[tuple[str, date]]:
         ("pages.hearing_notice", date.fromisoformat(_notice_data()["generated"])),
         ("pages.notice_cutoff", date.fromisoformat(_cutoff_data()["generated"])),
         ("pages.conference", date.fromisoformat(_conference_data()["generated"])),
+        ("pages.rules_demo", date.fromisoformat(_rules_demo_data()["generated"])),
     ]
 
 

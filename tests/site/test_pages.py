@@ -417,6 +417,35 @@ def test_notice_cutoff_report_embeds_every_joint_notice(client: FlaskClient):
         assert client.get(asset).status_code == 200, asset
 
 
+def test_rules_demo_report_says_its_rules_are_fake(client: FlaskClient):
+    page = client.get("/reports/rules-demo")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    assert 'class="site-header"' in html and 'href="/methodology"' in html
+    for tag in ("title", "h1"):
+        assert re.search(rf"<{tag}>[^<]*fake", html), tag
+    assert re.search(r'<meta name="description" content="[^"]*fake', html)
+    assert html.index('class="fake-banner"') < html.index('class="dek"')
+    # Every option that applies a made-up rule is marked as one.
+    options = re.findall(r'<label class="option fake">(.*?)</label>', html, re.S)
+    assert len(options) == 4 and all('<span class="fake-tag">Fake</span>' in o for o in options)
+    embedded = re.search(r'<script type="application/json" id="data">(.*?)</script>', html)
+    assert embedded is not None
+    data = json.loads(embedded.group(1))
+    assert all(c.startswith("J") for _, c, _ in data["segments"])
+    # The dek's figures come from the data.
+    dek = re.search(r'<p class="dek">(.*?)</p>', html, re.S)
+    assert dek is not None
+    for side in (0, 1):
+        clear = sum("U" not in data["outcomes"][o][side] for _, _, o in data["segments"])
+        assert f"{100 * clear / len(data['segments']):.1f}%" in dek.group(1)
+    assert re.search(r'<style|style="', html) is None
+    assets = re.findall(r'(?:href|src)="(/static/(?:css|js)/reports/rules_demo\.[a-z]+)\?', html)
+    assert len(assets) == 2
+    for asset in assets:
+        assert client.get(asset).status_code == 200, asset
+
+
 def _with_owed_nothing(bill_id: str = "H9999") -> dict:
     bundle = bundle_dict("J45")
     bundle["bills"].append(
