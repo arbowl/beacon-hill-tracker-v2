@@ -73,9 +73,9 @@
   <p class="more" id="more-wrap" hidden><button class="btn small" id="more" type="button">Show 50 more</button> <button class="btn small" id="export" type="button">Download these rows</button></p>
 </section>
 <div class="notes">
-  <p><strong>What this shows.</strong> The Tracker keeps its records of what committees did separate from the rules it judges them by. Either can change without the other. The fake rules loosely follow the 2025 ones so that the two can be compared, but a ruleset can also be written from scratch.</p>
-  <p><strong>What it doesn't show.</strong> These are not predictions. Committees were working under the 2025 rules and might have acted differently under others. The Tracker takes no position on what the next rules should say.</p>
-  <p>A <a href="{{ url_for('pages.methodology') }}">segment</a> is one bill as handled by one committee. &ldquo;2025 Joint Rules&rdquo; includes the House and Senate rules that the Joint Rules rely on for reporting deadlines. Only joint committees are included, because they are the ones the 2025 rules hold to all four requirements. Violation counts beside each rule are per requirement, so one segment can appear in more than one.</p>
+  <p><strong>What this shows:</strong> The Tracker keeps its records of what committees did separate from the rules it judges them by. Either can change without the other. The fake rules loosely follow the 2025 ones so that the two can be compared, but a ruleset can also be written from scratch.</p>
+  <p><strong>What this does NOT show:</strong> These are not predictions. Committees were working under the 2025 rules and might have acted differently under others. The Tracker takes no position on what the next rules should say.</p>
+  <p>A <a href="{{ url_for('pages.methodology') }}">segment</a> is one bill as handled by one committee. &ldquo;2025 Joint Rules&rdquo; includes the House and Senate rules that the Joint Rules rely on for reporting deadlines. Only joint committees are included, because they are the ones the 2025 rules hold to all four requirements. Violation counts beside each rule are per requirement so one segment can appear in more than one.</p>
   <p>Generated {{ generated | long_day }} by the compliance checker, rulesets {{ data.ruleset }} (2025) and {{ data.fake_ruleset }} (fake).</p>
 </div>
 <div class="tip" id="tip"></div>
