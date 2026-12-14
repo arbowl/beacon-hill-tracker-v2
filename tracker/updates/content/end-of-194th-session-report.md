@@ -1,7 +1,6 @@
 +++
 title = "End-of-Session Report"
 published = 2026-12-01
-pinned_until = 2027-01-31
 category = "announcement"
 summary = "A summary of what a year's worth of tracked data tells us about the Joint Rules in the 194th session of the Massachusetts General Court."
 +++

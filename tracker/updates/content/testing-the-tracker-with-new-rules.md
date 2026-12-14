@@ -1,6 +1,7 @@
 +++
 title = "Ready for New Rules in 2027?"
 published = 2026-12-11
+pinned_until = 2027-01-31
 category = "analysis"
 summary = "A demonstration with a fake set of rules shows that the Tracker can swap in new ones and judge the same records against them."
 +++
