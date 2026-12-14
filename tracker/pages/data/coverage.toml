@@ -3,6 +3,13 @@
 # article), or mentions (notes that it exists without using its data).
 
 [[coverage]]
+outlet = "MassLive"
+headline = "Healey sounds the alarm on AI: 'It scares the hell out of me' | Bay State Briefing"
+published = 2026-12-14
+url = "https://www.masslive.com/politics/2026/12/healey-sounds-the-alarm-on-ai-it-scares-the-hell-out-of-me-bay-state-briefing.html"
+kind = "cites_data"
+
+[[coverage]]
 outlet = "MASSterList"
 headline = "In Boston visit, Rahm Emanuel talks corruption, DNC host cities and his new book"
 published = 2026-12-09
