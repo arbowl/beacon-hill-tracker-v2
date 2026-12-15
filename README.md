@@ -97,7 +97,7 @@ uv run flask --app tracker keys revoke bht_ingest_ab12cd34   # by the prefix sho
 
 ### Scheduled jobs
 
-A deployment needs these five Render cron jobs. Each is safe to rerun: one that finds
+A deployment needs these six Render cron jobs. Each is safe to rerun: one that finds
 nothing new to do changes nothing and sends nothing.
 
 | Command | Schedule | What it does |
@@ -107,6 +107,7 @@ nothing new to do changes nothing and sends nothing.
 | `flask --app tracker emails weekly` | weekly | Sends the weekly summary, at most once per account per ISO week |
 | `flask --app tracker runs prune` | daily | Deletes detail no longer retained and abandons stale pushes |
 | `flask --app tracker dumps rebuild` | every 10 minutes | Rebuilds the downloads when the live data has changed |
+| `flask --app tracker seo indexnow` | daily | Submits pages changed in the last day to IndexNow search engines (Bing, Yandex, and others; not Google) |
 
 Every job needs `DATABASE_URL` and `SECRET_KEY`, i.e. the cron jobs should have the same environment
 as the web service. `alerts send`, `emails weekly` and `emails announce` also need
@@ -119,6 +120,14 @@ once each. Posts more than 3 days old are never sent. Other announcements can be
 
 ```
 uv run flask --app tracker emails announce notes/launch.txt  # subject on line 1; sent once per file name
+```
+
+`seo indexnow` needs `SITE_URL`. Rerunning it submits the same pages again, which is harmless. After the first deploy, submit the whole sitemap once by hand;
+if a daily run was missed, widen the window with `--days`:
+
+```
+uv run flask --app tracker seo indexnow --all --dry-run      # print the URLs, submit nothing
+uv run flask --app tracker seo indexnow --all
 ```
 
 Roles are granted only from these commands; no web route can change one. Only a webmaster

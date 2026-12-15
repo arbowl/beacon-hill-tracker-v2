@@ -1,4 +1,4 @@
-"""robots.txt and the XML sitemap for search engines."""
+"""robots.txt, the XML sitemap, and the IndexNow key for search engines."""
 
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -17,6 +17,7 @@ from tracker.db import pool
 from tracker.display import LEGISLATURE_TZ
 from tracker.pages.routes import report_pages
 from tracker.rules import pages as rule_pages
+from tracker.seo import indexnow
 from tracker.updates import posts
 from tracker.web import site_url
 
@@ -46,7 +47,7 @@ def _day(moment: datetime) -> date:
     return moment.astimezone(LEGISLATURE_TZ).date()
 
 
-def _entries() -> Iterator[SitemapEntry]:
+def sitemap_entries() -> Iterator[SitemapEntry]:
     for endpoint in _PAGES:
         yield SitemapEntry(url_for(endpoint))
     for endpoint, compiled in report_pages():
@@ -104,10 +105,15 @@ def robots() -> Response:
     return _public(Response(body, mimetype="text/plain"))
 
 
+@bp.get(f"/{indexnow.KEY}.txt")
+def indexnow_key() -> Response:
+    return _public(Response(indexnow.KEY, mimetype="text/plain"))
+
+
 @bp.get("/sitemap.xml")
 def sitemap() -> Response:
     root = ElementTree.Element("urlset", xmlns=_NAMESPACE)
-    for entry in _entries():
+    for entry in sitemap_entries():
         url = ElementTree.SubElement(root, "url")
         ElementTree.SubElement(url, "loc").text = site_url(entry.path)
         if entry.last_modified is not None:

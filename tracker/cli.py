@@ -1,11 +1,15 @@
-"""Host-only commands: `flask db|users|keys|runs|alerts|emails ...`. Roles are granted only here."""
+"""Host-only commands: `flask db|users|keys|runs|alerts|emails|seo ...`.
+
+Roles are granted only here.
+"""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import cast
+from urllib.error import HTTPError, URLError
 
 import click
 from flask import Flask, current_app, url_for
@@ -30,6 +34,8 @@ from tracker.mail.mailings import (
 )
 from tracker.publish import dumps
 from tracker.publish.lifecycle import RollbackError, prune, rollback
+from tracker.seo import indexnow
+from tracker.seo.routes import sitemap_entries
 from tracker.updates import posts
 
 db_cli = AppGroup("db", help="Schema migrations.")
@@ -39,6 +45,7 @@ runs_cli = AppGroup("runs", help="Published data.")
 dumps_cli = AppGroup("dumps", help="Data downloads.")
 alerts_cli = AppGroup("alerts", help="Watch alerts.")
 emails_cli = AppGroup("emails", help="Site-wide mailings.")
+seo_cli = AppGroup("seo", help="Search engines.")
 
 
 def _settings() -> Settings:
@@ -338,6 +345,54 @@ def dumps_rebuild(session: int | None) -> None:
     _rebuild_dumps(session)
 
 
+@seo_cli.command("indexnow")
+@click.option(
+    "--days",
+    type=click.IntRange(min=1),
+    default=1,
+    show_default=True,
+    help="Submit pages changed in this many days",
+)
+@click.option("--all", "everything", is_flag=True, help="Submit the whole sitemap (first run)")
+@click.option("--dry-run", is_flag=True, help="Print the URLs without submitting them")
+def seo_indexnow(days: int, everything: bool, dry_run: bool) -> None:
+    """Tell IndexNow search engines which pages changed (daily)."""
+    settings = _settings()
+    if settings.site_url is None:
+        raise click.ClickException("Set SITE_URL to submit pages")
+    with current_app.test_request_context():
+        if everything:
+            paths = [entry.path for entry in sitemap_entries()]
+        else:
+            with pool().connection() as conn:
+                paths = indexnow.changed_paths(conn, _today() - timedelta(days=days))
+    urls = [settings.site_link(path) for path in paths]
+    if dry_run:
+        for url in urls:
+            click.echo(url)
+        click.echo(f"{len(urls)} URLs, not submitted", err=True)
+        return
+    if not urls:
+        click.echo("no changed pages")
+        return
+    try:
+        for status, count in indexnow.submit(urls):
+            click.echo(f"submitted {count} URLs (HTTP {status})")
+    except HTTPError as exc:
+        raise click.ClickException(f"IndexNow refused: HTTP {exc.code} {exc.reason}") from exc
+    except URLError as exc:
+        raise click.ClickException(f"Could not reach IndexNow: {exc.reason}") from exc
+
+
 def register(app: Flask) -> None:
-    for group in (db_cli, users_cli, keys_cli, runs_cli, dumps_cli, alerts_cli, emails_cli):
+    for group in (
+        db_cli,
+        users_cli,
+        keys_cli,
+        runs_cli,
+        dumps_cli,
+        alerts_cli,
+        emails_cli,
+        seo_cli,
+    ):
         app.cli.add_command(group)
