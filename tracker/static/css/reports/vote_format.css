@@ -1,0 +1,51 @@
+.format-report { --c-page: var(--c-accent); --c-both: #8fb0d3; --c-document: #bd8f45; }
+.format-report .notices { display: block; }
+.format-report .notices strong { margin-right: 8px; }
+.format-report .scorecard { margin-top: 24px; }
+
+.format-report .f-page { fill: var(--c-page); }
+.format-report .f-both { fill: var(--c-both); }
+.format-report .f-document { fill: var(--c-document); }
+.format-report .f-none { fill: none; stroke: var(--c-rule); stroke-dasharray: 3 3; }
+.format-report .swatch.f-page { background: var(--c-page); }
+.format-report .swatch.f-both { background: var(--c-both); }
+.format-report .swatch.f-document { background: var(--c-document); }
+.format-report .legend.inline { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0; }
+.format-report .legend.inline li { padding: 0; }
+
+.format-report .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .format-report .charts { grid-template-columns: minmax(0, 1fr); } }
+.format-report .columns { display: block; width: 100%; height: auto; }
+@media (max-width: 600px) { .format-report .panel { overflow-x: auto; } .format-report .columns { width: 560px; } }
+.format-report .columns text { font-family: var(--font-ui); font-size: 13px; text-anchor: middle; fill: var(--c-text); font-variant-numeric: tabular-nums; }
+.format-report .columns .val { font-weight: 600; }
+.format-report .columns .year, .format-report .columns .n { font-size: 12px; fill: var(--c-faint); }
+.format-report .columns g:hover rect { opacity: .8; }
+.format-report p.aside { font-family: var(--font-serif); font-size: 15px; line-height: 1.7; max-width: 80ch; margin: 16px 0 0; }
+
+.format-report .data-table td { padding: 8px 12px 8px 0; }
+.format-report .data-table .day { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.format-report .data-table .mono { font-family: var(--font-mono); font-size: 14px; white-space: nowrap; }
+.format-report .data-table .cname { display: block; font-family: var(--font-serif); font-size: 13px; font-weight: 400; color: var(--c-muted); }
+.format-report .counts td { white-space: nowrap; }
+.format-report .counts small { color: var(--c-muted); font-size: 12px; }
+.format-report .counts .total td { font-weight: 600; border-bottom: 2px solid var(--c-text); }
+
+.format-report .grid th[scope="row"] { text-transform: none; letter-spacing: 0; border-bottom: 1px solid var(--c-rule); min-width: 190px; }
+.format-report .grid thead tr:first-child th { border-bottom: 0; }
+.format-report .grid thead tr:first-child th[rowspan] { border-bottom: 2px solid var(--c-text); vertical-align: bottom; }
+.format-report .grid td { min-width: 78px; vertical-align: middle; }
+.format-report .grid td:nth-child(6), .format-report .grid thead tr:last-child th:nth-child(5), .format-report .grid thead tr:first-child th:nth-child(3) { border-left: 1px solid var(--c-rule); padding-left: 12px; }
+.format-report .mini { display: block; width: 60px; height: 12px; }
+.format-report .grid small, .format-report .grid .nil { color: var(--c-faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.format-report .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; padding: 20px; background: var(--c-surface); border: 1px solid var(--c-rule); margin: 16px 0; }
+.format-report [hidden] { display: none; }
+.format-report .field { margin: 0; }
+.format-report .field.grow { flex: 1 1 260px; min-width: 0; }
+.format-report .select { width: auto; max-width: 100%; }
+.format-report .field.grow .select { width: 100%; }
+.format-report #bill { width: 120px; }
+.format-report .more { margin-top: 16px; display: flex; gap: 8px; }
+
+.format-report .notes { margin-top: 32px; font-size: 13px; color: var(--c-muted); max-width: 80ch; }

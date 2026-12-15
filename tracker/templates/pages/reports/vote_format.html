@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% macro pct(n, d) %}{{ (100 * n / d) | round | int if d else 0 }}%{% endmacro %}
+{% macro share(n, d) %}{% if d %}{{ n | number }} <small>({{ '%.1f' | format(100 * n / d) }}%)</small>{% else %}&ndash;{% endif %}{% endmacro %}
+{% macro month(key) %}{{ ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')[key[5:] | int - 1] }}{% endmacro %}
+{% macro hint(label, t) %}{{ label }}: {{ t.page | number }} web page only, {{ t.both | number }} both, {{ t.document | number }} document only{% endmacro %}
+{# One stacked column per period, as shares of the votes posted. SVG attributes need no inline styles. #}
+{% macro columns(rows, monthly) %}
+{% set w = 720 / rows | length %}{% set bw = w * 0.74 %}{% set top = 18 %}{% set h = 170 %}
+<svg class="columns" viewBox="0 0 720 236" aria-hidden="true">
+  {% for r in rows %}{% set x = loop.index0 * w + (w - bw) / 2 %}{% set mid = loop.index0 * w + w / 2 %}
+  <g>{% if r.posted %}<title>{{ hint((month(r.label) ~ ' ' ~ r.label[:4]) if monthly else r.label, r) }}</title>
+    {% set hp = h * r.page / r.posted %}{% set hb = h * r.both / r.posted %}{% set hd = h * r.document / r.posted %}
+    <rect class="f-page" x="{{ x | round(1) }}" y="{{ (top + h - hp) | round(1) }}" width="{{ bw | round(1) }}" height="{{ hp | round(1) }}"/>
+    <rect class="f-both" x="{{ x | round(1) }}" y="{{ (top + h - hp - hb) | round(1) }}" width="{{ bw | round(1) }}" height="{{ hb | round(1) }}"/>
+    <rect class="f-document" x="{{ x | round(1) }}" y="{{ top }}" width="{{ bw | round(1) }}" height="{{ hd | round(1) }}"/>
+    {% if not monthly %}<text class="val" x="{{ mid | round(1) }}" y="12">{{ pct(r.page + r.both, r.posted) }}</text>{% endif %}
+    {% else %}<rect class="f-none" x="{{ x | round(1) }}" y="{{ top }}" width="{{ bw | round(1) }}" height="{{ h }}"/>{% endif %}
+    <text x="{{ mid | round(1) }}" y="205">{{ month(r.label) if monthly else r.label[5:] }}</text>
+    {% if loop.first or (r.label[5:] in ('01', 'Q1')) %}<text class="year" x="{{ mid | round(1) }}" y="218">{{ r.label[:4] }}</text>{% endif %}
+    <text class="n" x="{{ mid | round(1) }}" y="232">{{ r.posted }}</text></g>
+  {% endfor %}
+</svg>
+{% endmacro %}
+{% set H = s.chambers.H %}{% set S = s.chambers.S %}
+{% block title %}How committee votes are posted: web page or document | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}In the 194th Massachusetts General Court, joint committee votes on Senate bills moved from document files to the bill's web page in July 2025. House bills followed, with one main exception. Every joint committee vote record, by chamber, quarter and committee.{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports/vote_format.css', v=config.TRACKER_BUILD) }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/reports/vote_format.js', v=config.TRACKER_BUILD) }}" defer></script>{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('How committee votes are posted', url_for('pages.vote_format')))) }}{% endblock %}
+{% block main %}
+<div class="format-report" data-bills="{{ url_for('bills.index', session=data.session) }}" data-committees="{{ url_for('committees.index', session=data.session) }}">
+<header class="page-head">
+  <p class="kicker">Analysis &middot; 194th General Court</p>
+  <h1>How committee votes are posted: web page or document</h1>
+  <p class="dek">Through {{ s.senate_last | long_day }}, {{ s.senate_before.document }} of {{ s.senate_before.posted }} joint committee votes on Senate bills were posted only as a document. Of the {{ s.senate_after.posted | number }} dated after that, {{ 'none' if not s.senate_after.document else s.senate_after.document }} were. Votes on House bills moved the same way but not all the way: {{ s.house_after.document }} of {{ s.house_after.posted | number }} since August 2025 ({{ pct(s.house_after.document, s.house_after.posted) }}) are document-only, {{ s.holdout_n }} of them from one committee.</p>
+  <p class="notices"><strong>Method</strong>Each record is one bill before one joint committee that heard it, from {{ s.first | long_day }} to {{ s.last | long_day }}. &ldquo;Web page&rdquo; means the tallies and members' names appear on a Committee Vote tab. &ldquo;Document&rdquo; means a file to open or download. Chamber is the bill's: in a joint committee, House and Senate members can vote separately. The joint rules require votes to be posted but do not say in what form, so, neither format is a violation.</p>
+</header>
+<div class="scorecard">
+  <div class="card"><p class="card-label">Senate bills, on a web page</p><p class="card-value">{{ pct(S.all.page + S.all.both, S.all.posted) }}</p><p class="card-sub">{{ (S.all.page + S.all.both) | number }} of {{ S.all.posted | number }} votes found</p></div>
+  <div class="card"><p class="card-label">House bills, on a web page</p><p class="card-value">{{ pct(H.all.page + H.all.both, H.all.posted) }}</p><p class="card-sub">{{ (H.all.page + H.all.both) | number }} of {{ H.all.posted | number }} votes found</p></div>
+  <div class="card"><p class="card-label">Senate bills, document only</p><p class="card-value">{{ S.all.document }}</p><p class="card-sub">the last dated {{ s.senate_last | long_day }}</p></div>
+  <div class="card"><p class="card-label">House bills, document only</p><p class="card-value">{{ H.all.document }}</p><p class="card-sub">{{ s.house_after.document }} dated August 2025 or later</p></div>
+</div>
+
+<section class="section">
+  <div class="list-head"><h2>By hearing date</h2><span class="meta">Share of posted votes by the quarter each bill was first heard</span></div>
+  <ul class="legend inline"><li><span class="swatch f-page"></span>Web page only</li><li><span class="swatch f-both"></span>Both</li><li><span class="swatch f-document"></span>Document only</li></ul>
+  <div class="charts">
+    {% for c in (H, S) %}<div class="panel"><h3>{{ c.name }} bills</h3><p class="caption">The figure above each column is the share on a web page, with or without a document. The number below is how many votes were found.</p>{{ columns(c.quarters, false) }}</div>{% endfor %}
+  </div>
+  <p class="aside">The hearing date treats every bill alike, but it blurs the change: many bills heard in spring 2025 were not voted on until after committees had begun using the web page.</p>
+</section>
+
+<section class="section">
+  <div class="list-head"><h2>By date of the vote record</h2><span class="meta">The same votes, by the month each one is dated</span></div>
+  <ul class="legend inline"><li><span class="swatch f-page"></span>Web page only</li><li><span class="swatch f-both"></span>Both</li><li><span class="swatch f-document"></span>Document only</li></ul>
+  <div class="charts">
+    {% for c in (H, S) %}<div class="panel"><h3>{{ c.name }} bills</h3><p class="caption">Outlined months have no votes.{% if c.undated %} {{ c.undated }} document-only votes have no date and are left out.{% endif %}</p>{{ columns(c.months, true) }}</div>{% endfor %}
+  </div>
+  <p class="aside">The joint rules were adopted on June 26, 2025, two weeks before the Senate's change. The dates line up; the record does not show why the practice changed.</p>
+</section>
+
+<section class="section">
+  <div class="list-head"><h2>The counts</h2><span class="meta">By quarter of first hearing; percentages are of votes found</span></div>
+  <div class="table-scroll">
+  <table class="data-table counts" id="counts">
+    <thead><tr><th scope="col">Bills</th><th scope="col">Heard</th><th scope="col" class="num">Votes found</th><th scope="col" class="num">Web page only</th><th scope="col" class="num">Both</th><th scope="col" class="num">Document only</th><th scope="col" class="num">No vote found</th></tr></thead>
+    {% for c in (H, S) %}<tbody>
+      {% for q in c.quarters %}<tr><td>{{ c.name }}</td><td class="day">{{ q.label }}</td><td class="num">{{ q.posted | number }}</td><td class="num">{{ share(q.page, q.posted) }}</td><td class="num">{{ share(q.both, q.posted) }}</td><td class="num">{{ share(q.document, q.posted) }}</td><td class="num">{{ q.none | number }}</td></tr>
+      {% endfor %}<tr class="total"><td>{{ c.name }}</td><td>All</td><td class="num">{{ c.all.posted | number }}</td><td class="num">{{ share(c.all.page, c.all.posted) }}</td><td class="num">{{ share(c.all.both, c.all.posted) }}</td><td class="num">{{ share(c.all.document, c.all.posted) }}</td><td class="num">{{ c.all.none | number }}</td></tr>
+    </tbody>{% endfor %}
+  </table>
+  </div>
+</section>
+
+<section class="section">
+  <div class="list-head"><h2>By committee</h2><span class="meta">{{ s.grid | length }} joint committees with a vote found, most document use first. 2025 Q2 includes the few bills heard that March</span></div>
+  <div class="table-scroll">
+  <table class="data-table grid" id="grid">
+    <thead>
+      <tr><th scope="col" rowspan="2">Committee</th><th scope="colgroup" colspan="{{ periods | length }}">House bills, by hearing date</th><th scope="colgroup" colspan="{{ periods | length }}">Senate bills, by hearing date</th></tr>
+      <tr>{% for _ in (H, S) %}{% for p in periods %}<th scope="col">{{ p }}</th>{% endfor %}{% endfor %}</tr>
+    </thead>
+    <tbody>
+    {% for g in s.grid %}<tr><th scope="row"><a class="mono" href="{{ url_for('committees.index', session=data.session) }}/{{ g.id }}">{{ g.id }}</a><span class="cname">{{ g.name | replace('Joint Committee on ', '') }}</span></th>
+      {% for t in g.cells %}<td>{% if t.posted %}{% set a = 60 * t.page / t.posted %}{% set b = 60 * t.both / t.posted %}<svg class="mini" viewBox="0 0 60 12" role="img" aria-label="{{ hint(periods[loop.index0 % (periods | length)], t) }}"><title>{{ hint(periods[loop.index0 % (periods | length)], t) }}</title><rect class="f-page" x="0" y="0" width="{{ a | round(1) }}" height="12"/><rect class="f-both" x="{{ a | round(1) }}" y="0" width="{{ b | round(1) }}" height="12"/><rect class="f-document" x="{{ (a + b) | round(1) }}" y="0" width="{{ (60 - a - b) | round(1) }}" height="12"/></svg><small>{{ t.posted }}</small>{% else %}<span class="nil">&ndash;</span>{% endif %}</td>{% endfor %}
+    </tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="section">
+  <div class="list-head"><h2>Every record</h2><span class="meta" id="meta" aria-live="polite">{{ data.records | length | number }} records</span></div>
+  <noscript><p>Searching the individual records needs JavaScript. All of the figures above are complete without it.</p></noscript>
+  <div class="controls" id="controls" hidden>
+    <div class="field"><label for="bill">Bill</label><input class="input" id="bill" type="search" placeholder="H1768" autocomplete="off"></div>
+    <div class="field"><label for="chamber">Chamber</label><select class="select" id="chamber"><option value="">House and Senate</option><option value="H">House bills</option><option value="S">Senate bills</option></select></div>
+    <div class="field grow"><label for="committee">Committee</label><select class="select" id="committee"><option value="">All joint committees</option>{% for id, name in data.committees | dictsort %}<option value="{{ id }}">{{ id }} {{ name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="format">Posted as</label><select class="select" id="format"><option value="">Any</option><option value="h">Web page only</option><option value="b">Both</option><option value="d">Document only</option><option value="n">No vote found</option></select></div>
+    <div class="actions"><button class="btn" id="reset" type="button">Clear</button></div>
+  </div>
+  <div class="table-scroll" id="records" hidden>
+  <table class="data-table">
+    <thead><tr><th scope="col">Bill</th><th scope="col">Committee</th><th scope="col">First heard</th><th scope="col">Posted as</th><th scope="col">Dated</th><th scope="col">Document found</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  </div>
+  <p class="empty" id="empty" hidden>No records match.</p>
+  <p class="more" id="more-wrap" hidden><button class="btn small" id="more" type="button">Show 200 more</button> <button class="btn small" id="export" type="button">Download these rows</button></p>
+</section>
+
+<div class="notes">
+  <p><strong>Locations:</strong> All {{ s.places['S', True] }} Senate-bill documents were linked from the bill's own page. {% if not s.places['H', True] %}None of the {{ s.places['H', False] }} House-bill records with a document were: those{% else %}Most House-bill documents{% endif %} were on the committee's Documents tab or attached to a hearing, and one document can cover dozens of bills.</p>
+  <p><strong>Date meaning:</strong> A web page is dated by the vote it records. A document is dated by when the site lists it as posted or, failing that, when the file was created. The page captures behind this report begin in November 2026, so the Tracker cannot see when a web page was first filled in. These figures show how votes of a given date are posted now, not how they looked at the time.</p>
+  <p><strong>Counting:</strong> Votes are often taken in batches, so one decision can account for many records. A bill heard by two joint committees has a record for each. A bill reported as part of a new draft or study order counts as posted if that measure's page shows the committee's vote. &ldquo;No vote found&rdquo; includes bills that may not have needed a vote, such as those sent to study under <a href="{{ url_for('pages.hr27') }}">House Rule 27</a>, and is not a count of violations. Left out are {{ data.left_out.no_hearing | number }} referrals with no hearing held by {{ generated | long_day }} and {{ data.left_out.not_searched }} the Tracker has not searched for votes.</p>
+  <p>Generated {{ generated | long_day }}. See the <a href="{{ url_for('pages.methodology') }}">methodology</a> for how the Tracker finds votes, and the <a href="/rules/194/vote">vote rule</a> for its text.</p>
+</div>
+<script type="application/json" id="data">{{ data | tojson }}</script>
+</div>
+{% endblock %}

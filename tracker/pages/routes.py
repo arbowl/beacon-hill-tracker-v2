@@ -405,6 +405,117 @@ def rules_demo() -> str:
     )
 
 
+VOTE_FORMAT_DATA = Path(__file__).resolve().parent / "data" / "vote-format-194.json"
+VOTE_PERIODS = ("2025 Q2", "2025 Q3", "2025 Q4", "2026")
+"""Columns of the committee grid: the few hearings in 2025 Q1 and in 2026 are grouped."""
+
+
+@cache
+def _vote_format_data() -> dict[str, Any]:
+    """Every bill heard by a joint committee in the 194th, and how its vote was posted.
+
+    A record is [bill, committee, heard, format, dated, places]; tools/vote_format.py builds it.
+    """
+    return cast(dict[str, Any], json.loads(VOTE_FORMAT_DATA.read_text(encoding="utf-8")))
+
+
+def _format_tally(records: list[list[Any]]) -> dict[str, int]:
+    """Records by format: page only, document only, both, none, and all with a vote."""
+    n = Counter(r[3] for r in records)
+    return {"page": n["h"], "document": n["d"], "both": n["b"], "none": n["n"]} | {
+        "posted": n["h"] + n["d"] + n["b"]
+    }
+
+
+def _quarter(day: str) -> str:
+    return f"{day[:4]} Q{(int(day[5:7]) + 2) // 3}"
+
+
+def _vote_period(day: str) -> str:
+    return "2026" if day >= "2026" else max(_quarter(day), VOTE_PERIODS[0])
+
+
+def _calendar_months(first: str, last: str) -> list[str]:
+    year, month = int(first[:4]), int(first[5:7])
+    months = []
+    while (key := f"{year:04d}-{month:02d}") <= last[:7]:
+        months.append(key)
+        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    return months
+
+
+@cache
+def _vote_format_summary() -> dict[str, Any]:
+    """Every figure on the page, so that it reads in full without JavaScript."""
+    data = _vote_format_data()
+    records = data["records"]
+    quarters = sorted({_quarter(r[2]) for r in records})
+    dated = [r for r in records if r[4]]
+    months = _calendar_months(min(r[4] for r in dated), max(r[4] for r in dated))
+    chambers = {}
+    for key, name in (("H", "House"), ("S", "Senate")):
+        own = [r for r in records if r[0][0] == key]
+        chambers[key] = {
+            "name": name,
+            "all": _format_tally(own),
+            "undated": sum(r[3] != "n" and not r[4] for r in own),
+            "quarters": [
+                {"label": q} | _format_tally([r for r in own if _quarter(r[2]) == q])
+                for q in quarters
+            ],
+            "months": [
+                {"label": m} | _format_tally([r for r in own if r[4] and r[4][:7] == m])
+                for m in months
+            ],
+        }
+    # The Senate's last document-only vote marks its switch.
+    last = max(r[4] for r in dated if r[0][0] == "S" and r[3] == "d")
+    senate = [r for r in dated if r[0][0] == "S"]
+    house = [r for r in dated if r[0][0] == "H"]
+    later = Counter(r[1] for r in house if r[3] == "d" and r[4] >= "2025-08")
+    holdout, holdout_n = later.most_common(1)[0]
+    grid = []
+    for committee, name in data["committees"].items():
+        own = [r for r in records if r[1] == committee]
+        tally = _format_tally(own)
+        if not tally["posted"]:
+            continue
+        cells = [
+            _format_tally([r for r in own if r[0][0] == c and _vote_period(r[2]) == p])
+            for c in "HS"
+            for p in VOTE_PERIODS
+        ]
+        share = (tally["document"] + tally["both"]) / tally["posted"]
+        grid.append({"id": committee, "name": name, "cells": cells, "share": share})
+    grid.sort(key=lambda g: (-g["share"], g["id"]))
+    return {
+        "chambers": chambers,
+        "senate_last": date.fromisoformat(last),
+        "senate_before": _format_tally([r for r in senate if r[4] <= last]),
+        "senate_after": _format_tally([r for r in senate if r[4] > last]),
+        "house_before": _format_tally([r for r in house if r[4] < "2025-08"]),
+        "house_after": _format_tally([r for r in house if r[4] >= "2025-08"]),
+        "holdout": data["committees"][holdout],
+        "holdout_n": holdout_n,
+        "places": Counter((r[0][0], "r" in r[5]) for r in records if r[3] in ("d", "b")),
+        "grid": grid,
+        "first": date.fromisoformat(records[0][2]),
+        "last": date.fromisoformat(records[-1][2]),
+    }
+
+
+@bp.get("/reports/vote-format")
+def vote_format() -> str:
+    data = _vote_format_data()
+    return render_template(
+        "pages/reports/vote_format.html",
+        data=data,
+        s=_vote_format_summary(),
+        periods=VOTE_PERIODS,
+        generated=date.fromisoformat(data["generated"]),
+    )
+
+
 def report_pages() -> list[tuple[str, date]]:
     """Each page under /reports/, by endpoint, with the date its data was compiled."""
     return [
@@ -414,6 +525,7 @@ def report_pages() -> list[tuple[str, date]]:
         ("pages.notice_cutoff", date.fromisoformat(_cutoff_data()["generated"])),
         ("pages.conference", date.fromisoformat(_conference_data()["generated"])),
         ("pages.rules_demo", date.fromisoformat(_rules_demo_data()["generated"])),
+        ("pages.vote_format", date.fromisoformat(_vote_format_data()["generated"])),
     ]
 
 

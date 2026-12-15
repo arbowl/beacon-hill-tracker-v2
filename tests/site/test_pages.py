@@ -417,6 +417,49 @@ def test_notice_cutoff_report_embeds_every_joint_notice(client: FlaskClient):
         assert client.get(asset).status_code == 200, asset
 
 
+def test_vote_format_report_figures_come_from_its_records(client: FlaskClient):
+    page = client.get("/reports/vote-format")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    assert 'class="site-header"' in html and 'href="/methodology"' in html
+    embedded = re.search(r'<script type="application/json" id="data">(.*?)</script>', html)
+    assert embedded is not None
+    data = json.loads(embedded.group(1))
+    records = data["records"]
+    assert all(c.startswith("J") and c in data["committees"] for _, c, *_ in records)
+    assert len({(bill, committee) for bill, committee, *_ in records}) == len(records)
+    for _, _, heard, form, dated, places in records:
+        assert form in "hdbn" and (form in "db") == bool(places)
+        assert dated is None or (form != "n" and dated >= heard)
+    # Each chamber's total row, and its quarters, account for every record.
+    counts = re.search(r'id="counts">(.*?)</table>', html, re.S)
+    assert counts is not None
+    rows = [
+        [re.sub(r"<.*?>", "", cell) for cell in re.findall(r"<td.*?>(.*?)</td>", row)]
+        for row in re.findall(r"<tr.*?>(.*?)</tr>", counts.group(1), re.S)
+    ]
+    for chamber, name in (("H", "House"), ("S", "Senate")):
+        own = [r for r in records if r[0][0] == chamber]
+        total = next(r for r in rows if r[:2] == [name, "All"])
+        quarters = [r for r in rows if r and r[0] == name and r[1] != "All"]
+        for column, forms in ((2, "hdb"), (3, "h"), (4, "b"), (5, "d"), (6, "n")):
+            expected = sum(r[3] in forms for r in own)
+            assert int(total[column].split()[0].replace(",", "")) == expected
+            found = (r[column].split()[0].replace(",", "") for r in quarters)
+            assert sum(int(n) for n in found if n.isdigit()) == expected
+    # The dek says the Senate stopped posting documents alone; the records must agree.
+    last = max(r[4] for r in records if r[0][0] == "S" and r[3] == "d")
+    after = [r for r in records if r[0][0] == "S" and r[4] and r[4] > last]
+    dek = re.search(r'<p class="dek">(.*?)</p>', html, re.S)
+    assert dek is not None
+    assert f"Of the {len(after):,} dated after that, none were" in dek.group(1)
+    assert re.search(r'<style|style="', html) is None
+    assets = re.findall(r'(?:href|src)="(/static/(?:css|js)/reports/vote_format\.[a-z]+)\?', html)
+    assert len(assets) == 2
+    for asset in assets:
+        assert client.get(asset).status_code == 200, asset
+
+
 def test_rules_demo_report_says_its_rules_are_fake(client: FlaskClient):
     page = client.get("/reports/rules-demo")
     assert page.status_code == 200

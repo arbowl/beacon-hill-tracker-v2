@@ -62,6 +62,7 @@ def test_sitemap_lists_each_report_with_its_compile_date(client: FlaskClient):
         "http://localhost/reports/notice-before-after": "2026-12-08",
         "http://localhost/reports/conference": "2026-12-09",
         "http://localhost/reports/rules-demo": "2026-12-11",
+        "http://localhost/reports/vote-format": "2026-12-15",
     }
 
 
