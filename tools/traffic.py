@@ -6,6 +6,7 @@ Runs on your own machine with only the standard library:
     python tools/traffic.py report --days 30      # referrers, pages, dwell time, downloads
     python tools/traffic.py report --goaccess human.log   # also write a log for GoAccess
     python tools/traffic.py prune --keep-days 90  # delete pulled lines older than that
+    python tools/traffic.py view                  # pull, report a day, open a GoAccess page
 
 `pull` needs RENDER_API_KEY and RENDER_SERVICE_ID (srv-...); RENDER_OWNER_ID is looked up
 when there is only one workspace. Lines are kept in TRAFFIC_DIR (default ./traffic-data), one
@@ -20,16 +21,20 @@ for them (and gets a 304); lines from before that change undercount returning vi
 """
 
 import argparse
+import http.client
 import itertools
 import json
 import os
 import re
+import shutil
 import statistics
+import subprocess
 import sys
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import webbrowser
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
@@ -41,6 +46,7 @@ MARKER = "tracker.traffic traffic "
 TEXT_FILTER = "*tracker.traffic traffic*"
 FIRST_PULL_DAYS = 30
 MAX_RATE_LIMIT_WAITS = 20
+MAX_FAILURES = 5
 PAGE_PAUSE_SECONDS = 1.0
 
 VISIT_GAP = timedelta(minutes=30)
@@ -75,11 +81,16 @@ def _get(path: str, params: list[tuple[str, str]], key: str) -> object:
     req = urllib.request.Request(
         url, headers={"Authorization": f"Bearer {key}", "Accept": "application/json"}
     )
-    for _ in range(MAX_RATE_LIMIT_WAITS):
+    failures = rate_limits = 0
+    while rate_limits < MAX_RATE_LIMIT_WAITS:
         try:
             with urllib.request.urlopen(req, timeout=60) as resp:
                 return json.load(resp)
         except urllib.error.HTTPError as exc:
+            if exc.code >= 500 and failures < MAX_FAILURES - 1:
+                failures += 1
+                _wait_to_retry(f"Render API {exc.code}", failures)
+                continue
             if exc.code != 429:
                 body = exc.read().decode(errors="replace")[:500]
                 raise SystemExit(f"Render API {exc.code} for {path}: {body}") from exc
@@ -87,7 +98,22 @@ def _get(path: str, params: list[tuple[str, str]], key: str) -> object:
             seconds = max(1, min(int(float(wait)), 600))
             print(f"Rate-limited by Render; waiting {seconds}s.", file=sys.stderr)
             time.sleep(seconds)
+            rate_limits += 1
+        except (OSError, http.client.HTTPException) as exc:  # timeouts, dropped connections
+            failures += 1
+            if failures >= MAX_FAILURES:
+                raise SystemExit(
+                    f"Could not reach Render after {failures} tries ({exc}). Pages already "
+                    "pulled are saved; run `pull` again later to continue."
+                ) from exc
+            _wait_to_retry(f"Render request failed ({exc})", failures)
     raise SystemExit("Render API kept rate-limiting; run `pull` again later to continue.")
+
+
+def _wait_to_retry(problem: str, failures: int) -> None:
+    seconds = 2**failures
+    print(f"{problem}; retrying in {seconds}s.", file=sys.stderr)
+    time.sleep(seconds)
 
 
 def _owner_id(key: str) -> str:
@@ -392,6 +418,32 @@ def prune(data_dir: Path, keep_days: int) -> None:
     print(f"Deleted {len(gone)} day files older than {cutoff}.")
 
 
+def view(
+    data_dir: Path,
+    days: int,
+    own_host: str | None,
+    top: int,
+    log: Path,
+    html: Path,
+    fetch: bool,
+    open_it: bool,
+) -> None:
+    """Pull, report, build the GoAccess page, and open it."""
+    goaccess = shutil.which("goaccess")
+    if goaccess is None:
+        sys.exit("goaccess is not on PATH; install it or use `report --goaccess` instead.")
+    if fetch:
+        pull(data_dir)
+    report(data_dir, days, own_host, top, log)
+    subprocess.run(
+        [goaccess, str(log), "--log-format=COMBINED", "--no-ip-validation", "-o", str(html)],
+        check=True,
+    )
+    print(f"Wrote {html}.")
+    if open_it:
+        webbrowser.open(html.resolve().as_uri())
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument(
@@ -406,11 +458,30 @@ def main(argv: list[str] | None = None) -> None:
     rep.add_argument("--goaccess", type=Path, help="also write people's requests here for GoAccess")
     pr = sub.add_parser("prune", help="delete pulled lines older than --keep-days")
     pr.add_argument("--keep-days", type=int, required=True)
+    vw = sub.add_parser("view", help="pull, report, and open a GoAccess page of people's traffic")
+    vw.add_argument("--days", type=int, default=1)
+    vw.add_argument("--site-host", help="the site's own host; inferred if omitted")
+    vw.add_argument("--top", type=int, default=20)
+    vw.add_argument("--log", type=Path, default=Path("human.log"))
+    vw.add_argument("--html", type=Path, default=Path("report.html"))
+    vw.add_argument("--no-pull", dest="fetch", action="store_false", help="skip the pull")
+    vw.add_argument("--no-open", dest="open_it", action="store_false", help="don't open a browser")
     args = parser.parse_args(argv)
     if args.command == "pull":
         pull(args.dir)
     elif args.command == "report":
         report(args.dir, args.days, args.site_host, args.top, args.goaccess)
+    elif args.command == "view":
+        view(
+            args.dir,
+            args.days,
+            args.site_host,
+            args.top,
+            args.log,
+            args.html,
+            args.fetch,
+            args.open_it,
+        )
     else:
         prune(args.dir, args.keep_days)
 

@@ -137,6 +137,7 @@ python tools/traffic.py pull                  # at least weekly: Render keeps lo
 python tools/traffic.py report --days 30      # people, referrers, pages, time on page, downloads
 python tools/traffic.py report --goaccess human.log   # also a bot-free log for GoAccess
 python tools/traffic.py prune --keep-days 90
+python tools/traffic.py view                  # all at once: pull, --days 1 report, open GoAccess page
 ```
 
 Pulled lines go to `traffic-data/` (git-ignored; set `TRAFFIC_DIR` to move it). The report

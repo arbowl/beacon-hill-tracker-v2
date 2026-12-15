@@ -1,6 +1,7 @@
 """tools/traffic.py reads traffic lines, drops bots, and measures visits."""
 
 import importlib.util
+import io
 from pathlib import Path
 from types import ModuleType
 
@@ -112,3 +113,34 @@ def test_report_runs_with_empty_sections(tool: ModuleType, tmp_path: Path, capsy
     out = capsys.readouterr().out
     assert "People: 1 visitor-days" in out
     assert "Download" in out and "(none)" in out
+
+
+def test_get_retries_timeouts_then_succeeds(
+    tool: ModuleType, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    replies = [TimeoutError("timed out"), ConnectionResetError("reset"), io.BytesIO(b"[1]")]
+
+    def urlopen(req: object, timeout: int) -> io.BytesIO:
+        reply = replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    monkeypatch.setattr(tool.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(tool.time, "sleep", lambda s: None)
+    assert tool._get("/logs", [], "key") == [1]
+    assert not replies
+
+
+def test_get_gives_up_cleanly(tool: ModuleType, monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = []
+
+    def urlopen(req: object, timeout: int) -> None:
+        calls.append(req)
+        raise TimeoutError("timed out")
+
+    monkeypatch.setattr(tool.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(tool.time, "sleep", lambda s: None)
+    with pytest.raises(SystemExit, match="run `pull` again"):
+        tool._get("/logs", [], "key")
+    assert len(calls) == tool.MAX_FAILURES
