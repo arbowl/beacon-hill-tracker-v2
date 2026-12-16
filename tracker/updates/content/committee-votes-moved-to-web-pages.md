@@ -1,5 +1,5 @@
 +++
-title = "How Committees Post Their Votes Has Changed"
+title = "Committees Adapted to New Rules"
 published = 2026-12-15
 category = "analysis"
 summary = "Joint committee votes on Senate bills moved from document files to the bill's web page in July 2025. House bills followed, with one main exception."
