@@ -153,6 +153,18 @@ def test_etag_and_cache_headers(client: FlaskClient, app, published: None):
     assert redeployed.status_code == 200, "a new build must not revalidate pages from the old one"
 
 
+def test_bill_page_revalidates_until_the_next_publish(client: FlaskClient, pusher: Pusher):
+    pusher.push({"J19": bundle_dict("J19")})
+    first = client.get("/bills/194/H10")
+    assert first.headers["Cache-Control"] == "public, max-age=60"
+    held = {"If-None-Match": first.headers["ETag"]}
+    again = client.get("/bills/194/H10", headers=held)
+    assert again.status_code == 304 and not again.data
+    assert client.get("/bills/194/H10?x=1", headers=held).status_code == 200
+    pusher.push({"J45": bundle_dict("J45")})
+    assert client.get("/bills/194/H10", headers=held).status_code == 200
+
+
 def test_bill_page_and_audit(client: FlaskClient, published: None):
     _text(client, "/bills/194/h.10", status=301)
     html = _text(client, "/bills/194/H10")

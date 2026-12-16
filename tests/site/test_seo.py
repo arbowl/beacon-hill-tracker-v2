@@ -3,6 +3,7 @@
 import json
 import re
 from datetime import date
+from urllib.robotparser import RobotFileParser
 from xml.etree import ElementTree
 
 from flask import Flask
@@ -25,12 +26,22 @@ def _sitemap(client: FlaskClient) -> dict[str, str | None]:
     return found
 
 
-def test_robots_allows_everything_and_names_the_sitemap(client: FlaskClient):
+def test_robots_limits_crawlers_and_names_the_sitemap(client: FlaskClient):
     response = client.get("/robots.txt")
     assert response.status_code == 200 and response.mimetype == "text/plain"
-    assert response.get_data(as_text=True) == (
-        "User-agent: *\nDisallow:\n\nSitemap: http://localhost/sitemap.xml\n"
-    )
+    robots = RobotFileParser()
+    robots.parse(response.text.splitlines())
+    assert robots.site_maps() == ["http://localhost/sitemap.xml"]
+    bill, card = "/bills/194/H10", "/cards/bill/194/H10.png"
+    for agent in ("Googlebot", "Twitterbot", "facebookexternalhit"):
+        assert all(robots.can_fetch(agent, p) for p in ("/", bill, card, "/static/css/site.css"))
+    for agent in ("meta-webindexer", "Amazonbot"):
+        assert robots.can_fetch(agent, bill) and not robots.can_fetch(agent, card)
+    for agent in ("Googlebot", "meta-webindexer", "Amazonbot"):
+        assert not robots.can_fetch(agent, "/embed?kind=bill&bill=H10")
+        assert not robots.can_fetch(agent, f"/signin?next={bill}")
+    for agent in ("AwarioBot", "ElevenlabsCrawler", "MJ12bot", "ShapBot"):
+        assert not robots.can_fetch(agent, bill)
 
 
 def test_sitemap_urls_use_the_site_url(client: FlaskClient, app: Flask):

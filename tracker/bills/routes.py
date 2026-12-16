@@ -7,11 +7,12 @@ from werkzeug.wrappers import Response
 
 from beacon_contract.v1 import ComplianceLabel
 from tracker.bills import queries
+from tracker.cards.routes import version
 from tracker.dashboard.filters import CHAMBERS, normalize_bill_id
 from tracker.db import pool
 from tracker.enums import WatchKind
 from tracker.watch.button import watch_button
-from tracker.web import site_status
+from tracker.web import page_etag, respond_cacheable, site_status
 
 bp = Blueprint("bills", __name__, url_prefix="/bills")
 
@@ -51,14 +52,19 @@ _OWED_NOTHING_SUMMARY = (
 
 
 @bp.get("/<int:session>/<bill_id>")
-def bill(session: int, bill_id: str) -> Response | str:
+def bill(session: int, bill_id: str) -> Response:
     canonical = normalize_bill_id(bill_id)
     if canonical is None:
         abort(404)
     if canonical != bill_id:
         return redirect(url_for("bills.bill", session=session, bill_id=canonical), 301)
-    if site_status() is None:
+    status = site_status()
+    if status is None:
         abort(404)
+    # The version changes on every publish and rollback, even when as_of does not.
+    etag, fresh = page_etag(status.as_of, f"bill|{version()}|{request.full_path}")
+    if fresh:
+        return Response(status=304, headers={"ETag": f'"{etag}"'})
     with pool().connection() as conn:
         segments = queries.bill_segments(conn, session, bill_id)
         owed_nothing = queries.bill_owed_nothing(conn, session, bill_id)
@@ -66,7 +72,7 @@ def bill(session: int, bill_id: str) -> Response | str:
             abort(404)
         audits = {s["tenure_id"]: queries.audit(conn, session, s["tenure_id"]) for s in segments}
     first = segments[0] if segments else owed_nothing[0]
-    return render_template(
+    body = render_template(
         "bill.html",
         session=session,
         bill_id=bill_id,
@@ -78,6 +84,7 @@ def bill(session: int, bill_id: str) -> Response | str:
         audits=audits,
         watch=watch_button(WatchKind.BILL, session, bill_id),
     )
+    return respond_cacheable(body, etag)
 
 
 @bp.get("/<int:session>/<bill_id>/audit")

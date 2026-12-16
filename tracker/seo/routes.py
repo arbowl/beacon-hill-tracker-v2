@@ -36,6 +36,14 @@ _PAGES = (
     "updates.index",
 )
 
+# Every bill page links to its own copy of these, and neither belongs in a search index.
+_NOT_CRAWLED = ("/embed", "/signin")
+# Crawlers that fetch every bill's share image, at about 50 KB each. Others still may:
+# link previews need the images.
+_NO_BILL_CARDS = ("meta-webindexer", "Amazonbot")
+# Heavy crawlers that send the site no readers.
+_BLOCKED = ("AwarioBot", "ElevenlabsCrawler", "MJ12bot", "ShapBot")
+
 
 @dataclass(frozen=True)
 class SitemapEntry:
@@ -101,8 +109,18 @@ def _public(response: Response) -> Response:
 
 @bp.get("/robots.txt")
 def robots() -> Response:
-    body = f"User-agent: *\nDisallow:\n\nSitemap: {site_url(url_for('seo.sitemap'))}\n"
-    return _public(Response(body, mimetype="text/plain"))
+    # A crawler obeys only the most specific group naming it, so each group is complete.
+    groups = (
+        (("*",), _NOT_CRAWLED),
+        (_NO_BILL_CARDS, (*_NOT_CRAWLED, "/cards/bill/")),
+        (_BLOCKED, ("/",)),
+    )
+    blocks = [
+        "\n".join([*(f"User-agent: {a}" for a in agents), *(f"Disallow: {p}" for p in paths)])
+        for agents, paths in groups
+    ]
+    blocks.append(f"Sitemap: {site_url(url_for('seo.sitemap'))}")
+    return _public(Response("\n\n".join(blocks) + "\n", mimetype="text/plain"))
 
 
 @bp.get(f"/{indexnow.KEY}.txt")
