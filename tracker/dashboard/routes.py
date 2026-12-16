@@ -3,12 +3,14 @@
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
+from urllib.parse import urlencode
 
 from flask import (
     Blueprint,
     Response,
     abort,
     make_response,
+    redirect,
     render_template,
     request,
     url_for,
@@ -89,6 +91,12 @@ def _selection(
 
 @bp.get("/")
 def index() -> Response:
+    # Mailing tools and social sites tag links with their own parameters (emci, utm_source).
+    args = list(request.args.items(multi=True))
+    known = [(k, v) for k, v in args if k in DashboardFilters.model_fields]
+    if len(known) != len(args):
+        query = urlencode(known)
+        return redirect(url_for("dashboard.index") + (f"?{query}" if query else ""), 302)
     try:
         filters = DashboardFilters.from_args(request.args.to_dict())
     except ValidationError as exc:

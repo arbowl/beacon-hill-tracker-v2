@@ -105,12 +105,26 @@ def test_bill_chamber_search(client: FlaskClient, published: None, db: Connectio
         "committee=HJ",
         "sort=up",
         "after=zzz",
-        "nonsense=1",
         "q=" + "x" * 101,
     ],
 )
 def test_invalid_filters_are_400(client: FlaskClient, published: None, query: str):
     _text(client, f"/?{query}", status=400)
+
+
+@pytest.mark.parametrize(
+    "query, location",
+    [
+        ("emci=e02dd3b9-9ef9&emdi=340aeafd-a5f9&ceid=36025672", "/"),
+        ("utm_source=x&committee=J19&q=a%26b", "/?committee=J19&q=a%26b"),
+        ("status=bogus&nonsense=1", "/?status=bogus"),
+    ],
+)
+def test_unknown_parameters_are_dropped(
+    client: FlaskClient, published: None, query: str, location: str
+):
+    response = client.get(f"/?{query}")
+    assert response.status_code == 302 and response.location == location
 
 
 def test_htmx_fragment_swaps_out_of_band(client: FlaskClient, published: None):
