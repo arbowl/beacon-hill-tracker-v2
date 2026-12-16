@@ -261,7 +261,7 @@ def notice_cutoff() -> str:
 
 
 HR27_SESSION = 194
-HR27_COMPILED = date(2026, 12, 3)
+HR27_COMPILED = date(2026, 12, 16)
 HR27_CSV = f"hr27-list_{HR27_COMPILED.isoformat()}.csv"
 STUDY_ORDER_TEXT = re.compile(r"^Accompanied a study order, see (H\d+) \(under House Rule 27\)$")
 
@@ -273,7 +273,7 @@ class Hr27Row(BaseModel):
 
     bill: Annotated[str, StringConstraints(pattern=r"^H\d+$")]
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-    chamber: str
+    committee: Annotated[str, StringConstraints(pattern=r"^Joint Committee on ")]
     day: date = Field(alias="date")
     count: int
     text: Annotated[str, StringConstraints(pattern=STUDY_ORDER_TEXT.pattern)]
@@ -283,6 +283,11 @@ class Hr27Row(BaseModel):
     def study_order(self) -> str:
         """The study order bill the action text names."""
         return cast(re.Match[str], STUDY_ORDER_TEXT.match(self.text)).group(1)
+
+    @property
+    def committee_short(self) -> str:
+        """The committee's subject, e.g. "Judiciary"."""
+        return self.committee.removeprefix("Joint Committee on ").removeprefix("the ")
 
 
 @cache
@@ -307,6 +312,7 @@ def hr27() -> str:
         first_day=min(r.day for r in rows),
         last_day=max(r.day for r in rows),
         orders=Counter(r.study_order for r in rows),
+        committees=Counter((r.committee_short, r.committee) for r in rows),
         dates=Counter(r.day for r in rows),
     )
 

@@ -4,15 +4,17 @@
   const body = $("table").tBodies[0];
   const rows = Array.from(body.rows);
   const heads = Array.from($("table").tHead.rows[0].cells);
-  const FIELDS = ["q", "order", "day"];
-  const COLUMNS = ["bill", "title", "chamber", "date", "count", "text", "link"];
+  const FIELDS = ["q", "committee", "order", "day"];
+  const COLUMNS = ["bill", "title", "committee", "date", "count", "text", "link"];
   const fold = (s) =>
     s.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, "-");
   const haystack = new Map();
   const num = (n) => n.toLocaleString("en-US");
   const billNumber = (s) => Number(s.slice(1));
+  const committeeName = (r) => r.querySelector(".committee").textContent;
   const COMPARE = {
     bill: (a, b) => billNumber(a.dataset.bill) - billNumber(b.dataset.bill),
+    committee: (a, b) => committeeName(a).localeCompare(committeeName(b), "en-US"),
     order: (a, b) => billNumber(a.dataset.order) - billNumber(b.dataset.order),
     day: (a, b) => a.dataset.day.localeCompare(b.dataset.day),
     title: (a, b) => a.dataset.title.localeCompare(b.dataset.title, "en-US"),
@@ -23,14 +25,15 @@
   rows.forEach((r) => haystack.set(r, fold(`${r.dataset.bill} ${r.dataset.order} ${r.dataset.title}`)));
   // Every word must appear in the bill number, study order number or title.
   const query = () => fold($("q").value).split(/\s+/).filter(Boolean);
-  const matches = (r, q, order, day) =>
+  const matches = (r, q, committee, order, day) =>
     q.every((w) => haystack.get(r).includes(w)) &&
+    (!committee || r.dataset.committee === committee) &&
     (!order || r.dataset.order === order) &&
     (!day || r.dataset.day === day);
 
   function render() {
-    const q = query(), order = $("order").value, day = $("day").value;
-    shown = rows.filter((r) => matches(r, q, order, day));
+    const q = query(), committee = $("committee").value, order = $("order").value, day = $("day").value;
+    shown = rows.filter((r) => matches(r, q, committee, order, day));
     const cmp = COMPARE[sort.key];
     shown.sort((a, b) => sort.dir * cmp(a, b) || COMPARE.bill(a, b));
     const visible = new Set(shown);
@@ -67,7 +70,7 @@
   const cell = (v) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   function exportCsv() {
     const lines = shown.map((r) =>
-      [r.dataset.bill, r.dataset.title, r.dataset.chamber, r.dataset.day, r.dataset.count, r.dataset.text, r.dataset.link]
+      [r.dataset.bill, r.dataset.title, r.dataset.committee, r.dataset.day, r.dataset.count, r.dataset.text, r.dataset.link]
         .map(cell).join(",")
     );
     const blob = new Blob([[COLUMNS.join(","), ...lines].join("\r\n") + "\r\n"], { type: "text/csv" });

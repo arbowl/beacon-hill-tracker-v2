@@ -2,6 +2,7 @@
 
 import json
 import re
+from collections import Counter
 from datetime import date
 from html import unescape
 
@@ -349,6 +350,11 @@ def test_hr27_lists_every_row_of_the_dataset(client: FlaskClient):
         "H5241",
         "2026-03-16",
     )
+    assert data[0] == "bill,title,committee,date,count,text,link"
+    committees = re.findall(r'data-committee="([^"]+)"', html)
+    assert len(committees) == len(rows)
+    options = re.findall(r'<option value="(Joint Committee on [^"]+)">[^<]+ \((\d+)\)', html)
+    assert {c: int(n) for c, n in options} == Counter(committees)
     for asset in re.findall(r'(?:href|src)="(/static/(?:css|js)/reports/hr27\.[a-z]+)\?', html):
         assert client.get(asset).status_code == 200, asset
 

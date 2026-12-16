@@ -57,7 +57,7 @@ def test_sitemap_lists_each_report_with_its_compile_date(client: FlaskClient):
     reports = {u: m for u, m in found.items() if "/reports/" in u}
     assert reports == {
         "http://localhost/reports/timeline": "2026-11-29",
-        "http://localhost/reports/hr27": "2026-12-03",
+        "http://localhost/reports/hr27": "2026-12-16",
         "http://localhost/reports/hearing-notice": "2026-12-07",
         "http://localhost/reports/notice-before-after": "2026-12-08",
         "http://localhost/reports/conference": "2026-12-09",
@@ -228,7 +228,7 @@ def test_hr27_report_is_a_dataset_with_its_csv(client: FlaskClient):
     html = client.get("/reports/hr27").get_data(as_text=True)
     dataset = _by_type(html)["Dataset"]
     assert dataset["url"] == "http://localhost/reports/hr27"
-    assert dataset["dateModified"] == "2026-12-03"
+    assert dataset["dateModified"] == "2026-12-16"
     start, end = (date.fromisoformat(d) for d in dataset["temporalCoverage"].split("/"))
     assert start <= end
     (download,) = dataset["distribution"]

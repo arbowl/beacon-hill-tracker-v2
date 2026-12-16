@@ -1,9 +1,12 @@
 +++
 title = "House Rule 27 Sent 1,000+ Bills to Study Without Vote"
 published = 2026-12-03
+updated = 2026-12-16
 category = "analysis"
 summary = "The procedural mechanism allows legislation to leave committee without a conventional recorded vote."
 +++
+
+_Updated December 16, 2026: The dataset now shows which committee sent each bill to study, and the committee breakdown below is new. Rerunning the analysis on current data found the same 1,013 bills._
 
 **Over 1,000 Massachusetts bills have been sent to study under House Rule 27. The procedural mechanism allows legislation to leave committee without a conventional recorded vote, leaving constituents without a public record of how individual legislators would have voted.**
 
@@ -20,3 +23,15 @@ Unlike a conventional committee disposition, the House Rule 27 timeout mechanism
 The Boston Globe explored this phenomenon in its May 5, 2026 investigation, headlined ["The bloodless murder of legislation"](https://www.bostonglobe.com/2026/05/05/metro/legislature-transparency-loophole-committee-votes/), where data from the Tracker identified examples of House Rule 27 through April 2026.
 
 Rather than focusing on individual controversies, the analysis makes it possible to examine the broader pattern: which committees used the mechanism, which bills were affected, when the study orders were filed, and what legislation disappeared from the active legislative process.
+
+## Which committees used it
+
+Nineteen joint committees sent bills to study under House Rule 27. Five of them account for 835 of the 1,013 bills (82%):
+
+- Judiciary: 399
+- Public Service: 180
+- Public Safety and Homeland Security: 98
+- Election Laws: 88
+- Housing: 70
+
+The [dataset](/reports/hr27) can be filtered by committee to see the rest.

@@ -1,11 +1,14 @@
+.hr27 .notices { display: block; }
+.hr27 .notices strong { margin-right: 8px; }
 .hr27 .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; padding: 20px; background: var(--c-surface); border: 1px solid var(--c-rule); margin: 24px 0; }
 .hr27 .field { margin: 0; }
 .hr27 .field.grow { flex: 1 1 220px; }
-.hr27 .select { width: auto; }
+.hr27 .select { width: auto; max-width: 100%; }
 .hr27 .actions { display: flex; gap: 8px; }
 
-.hr27 .data-table td:first-child, .hr27 .data-table td:nth-child(3), .hr27 .data-table .day { white-space: nowrap; }
+.hr27 .data-table td:first-child, .hr27 .data-table td:nth-child(4), .hr27 .data-table .day { white-space: nowrap; }
 .hr27 .data-table .title { font-family: var(--font-serif); font-size: 14px; line-height: 1.5; min-width: 280px; }
+.hr27 .data-table .committee { font-size: 14px; min-width: 160px; }
 .hr27 .data-table td { padding: 8px 12px 8px 0; }
 .hr27 .data-table th button { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 .hr27 .data-table th button:hover { color: var(--c-text); }

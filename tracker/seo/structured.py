@@ -108,7 +108,7 @@ def hr27_dataset(count: int, first: date, last: date, compiled: date, csv_path: 
         "name": "Bills sent to study under House Rule 27, 194th General Court",
         "description": f"{count:,} Massachusetts House bills whose history on malegislature.gov"
         " shows them accompanying a study order under House Rule 27 in the 194th General"
-        " Court, with the study order and the date of the action.",
+        " Court, with the committee, the study order and the date of the action.",
         "url": site_url(url_for("pages.hr27")),
         "keywords": ["House Rule 27", "study order", "Massachusetts House", "committee votes"],
         **_dataset_terms(),
