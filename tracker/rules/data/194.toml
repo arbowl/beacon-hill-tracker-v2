@@ -7,7 +7,7 @@ session = 194
 requirement = "hearing_notice"
 slug = "hearing-notice"
 name = "Hearing notice"
-title = "Hearing notice: the 10-day rule for Massachusetts legislative hearings"
+title = "Hearing notice: The 10-day rule for Massachusetts legislative hearings"
 description = "What the Massachusetts Legislature's joint rules require for notice of committee hearings, 10 days ahead and more than 72 hours for agenda changes, and how the Tracker checks it in the 194th General Court."
 
 [[page.clause]]
@@ -26,7 +26,7 @@ text = "Said agenda and docket of bills to be heard may only be amended upon agr
 requirement = "summary_posted"
 slug = "summary"
 name = "Bill summaries"
-title = "Bill summaries: the plain-language summary rule for Massachusetts legislative hearings"
+title = "Bill summaries: The plain-language summary rule for Massachusetts legislative hearings"
 description = "What the Massachusetts Legislature's joint rules require for plain-language bill summaries before a committee hearing, and how the Tracker checks it in the 194th General Court."
 
 [[page.clause]]
@@ -39,7 +39,7 @@ text = "(2)The schedule of committee hearings shall designate which branch will 
 requirement = "votes_posted"
 slug = "vote"
 name = "Committee votes"
-title = "Committee votes: the 48-hour roll call rule in the Massachusetts Legislature"
+title = "Committee votes: The 48-hour roll call rule in the Massachusetts Legislature"
 description = "What the Massachusetts Legislature's joint rules require for posting committee roll call votes within 48 hours, and how the Tracker checks it in the 194th General Court."
 
 [[page.clause]]
@@ -52,7 +52,7 @@ text = "A chair of the committee shall provide to the members of their branch on
 requirement = "report_out_deadline"
 slug = "reporting-deadline"
 name = "Reporting deadlines"
-title = "Reporting deadlines: when Massachusetts legislative committees must report bills"
+title = "Reporting deadlines: When Massachusetts legislative committees must report bills"
 description = "The deadlines by which Massachusetts joint committees must make a final report on bills under Joint Rule 10 and House Rule 27, with extensions, and how the Tracker checks them in the 194th General Court."
 
 [[page.clause]]
