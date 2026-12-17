@@ -73,6 +73,13 @@ url = "https://newbedfordlight.org/how-much-progress-did-new-bedfords-legislator
 kind = "cites_data"
 
 [[coverage]]
+outlet = "CommonWealth Beacon"
+headline = "The top 5 CommonWealth Beacon commentary topics in 2025"
+published = 2025-12-30
+url = "https://commonwealthbeacon.org/opinion/the-top-5-commonwealth-beacon-commentary-topics-in-2025/"
+kind = "mentions"
+
+[[coverage]]
 outlet = "Politico Massachusetts Playbook"
 headline = "Legislature hits the halfway mark"
 published = 2025-11-19
