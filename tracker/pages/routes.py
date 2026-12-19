@@ -522,6 +522,100 @@ def vote_format() -> str:
     )
 
 
+EXTENSIONS_DATA = Path(__file__).resolve().parent / "data" / "extensions-194.json"
+EXTENSION_CAP = "2026-03-18"
+"""The third Wednesday in March of the second annual session: House Rule 27's outer limit."""
+EXTENSION_WEEKS = 12
+"""The landing chart shows this many weeks either side of the deadline, plus an overflow bin."""
+
+
+@cache
+def _extensions_data() -> dict[str, Any]:
+    """Every House bill segment whose reporting deadline the Tracker extended, and its outcome.
+
+    A record is [bill, committee, heard, base_due, extended_to, due, reported, outcome,
+    disposition]; tools/extensions.py builds it.
+    """
+    return cast(dict[str, Any], json.loads(EXTENSIONS_DATA.read_text(encoding="utf-8")))
+
+
+def _days_between(first: str, second: str) -> int:
+    return (date.fromisoformat(second) - date.fromisoformat(first)).days
+
+
+def _extension_tally(records: list[list[Any]]) -> dict[str, int]:
+    """Outcomes of a group of records: on time split by study, late split by days late."""
+    late = [_days_between(r[5], r[6]) for r in records if r[7] == "l"]
+    on_time = [r for r in records if r[7] == "o"]
+    return {
+        "total": len(records),
+        "on_time": len(on_time),
+        "on_time_study": sum(r[8] == "s" for r in on_time),
+        "late": len(late),
+        "late_week": sum(d <= 7 for d in late),
+        "late_month": sum(7 < d <= 30 for d in late),
+        "late_more": sum(d > 30 for d in late),
+        "none": sum(r[7] == "n" for r in records),
+        "pending": sum(r[7] == "p" for r in records),
+    }
+
+
+def _landing_bins(records: list[list[Any]]) -> list[dict[str, Any]]:
+    """Reports by week relative to the deadline measured against, with an overflow bin each side.
+
+    Bin 0 holds reports from 6 days early through the deadline itself; bin 1 holds reports 1 to
+    7 days late.
+    """
+    weeks = EXTENSION_WEEKS
+    counts: Counter[int] = Counter()
+    for r in records:
+        if r[6]:
+            days = _days_between(r[5], r[6])
+            week = (days + 6) // 7 if days > 0 else -((-days) // 7)
+            counts[max(-weeks, min(weeks + 1, week))] += 1
+    return [{"week": w, "n": counts[w]} for w in range(-weeks, weeks + 2)]
+
+
+@cache
+def _extensions_summary() -> dict[str, Any]:
+    """Every figure on the page, so that it reads in full without JavaScript."""
+    data = _extensions_data()
+    records = data["records"]
+    late_days = sorted(_days_between(r[5], r[6]) for r in records if r[7] == "l")
+    to_cap = [r for r in records if r[4] == EXTENSION_CAP]
+    committees = []
+    for committee, name in data["committees"].items():
+        own = [r for r in records if r[1] == committee]
+        committees.append({"id": committee, "name": name} | _extension_tally(own))
+    committees.sort(key=lambda c: (-c["total"], c["id"]))
+    dispositions = Counter((r[7], r[8]) for r in records)
+    return {
+        "all": _extension_tally(records),
+        "to_cap": _extension_tally(to_cap),
+        "other": _extension_tally([r for r in records if r[4] != EXTENSION_CAP]),
+        "capped": sum(r[4] > EXTENSION_CAP for r in records),
+        "late_median": late_days[len(late_days) // 2] if late_days else 0,
+        "dispositions": dispositions,
+        "bins": _landing_bins(records),
+        "weeks": EXTENSION_WEEKS,
+        "committees": committees,
+        "heard_first": date.fromisoformat(min(r[2] for r in records)),
+        "heard_last": date.fromisoformat(max(r[2] for r in records)),
+        "cap": date.fromisoformat(EXTENSION_CAP),
+    }
+
+
+@bp.get("/reports/extensions")
+def extensions() -> str:
+    data = _extensions_data()
+    return render_template(
+        "pages/reports/extensions.html",
+        data=data,
+        s=_extensions_summary(),
+        generated=date.fromisoformat(data["generated"]),
+    )
+
+
 def report_pages() -> list[tuple[str, date]]:
     """Each page under /reports/, by endpoint, with the date its data was compiled."""
     return [
@@ -532,6 +626,7 @@ def report_pages() -> list[tuple[str, date]]:
         ("pages.conference", date.fromisoformat(_conference_data()["generated"])),
         ("pages.rules_demo", date.fromisoformat(_rules_demo_data()["generated"])),
         ("pages.vote_format", date.fromisoformat(_vote_format_data()["generated"])),
+        ("pages.extensions", date.fromisoformat(_extensions_data()["generated"])),
     ]
 
 

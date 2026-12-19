@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% macro pct(n, d) %}{{ (100 * n / d) | round | int if d else 0 }}%{% endmacro %}
+{% macro pct1(n, d) %}{{ '%.1f' | format(100 * n / d) if d else '0' }}%{% endmacro %}
+{% set A = s.all %}
+{% set SEGMENTS = (
+  ('on_time_reported', 'On time', 'o-report'),
+  ('on_time_study', 'On time, sent to study', 'o-study'),
+  ('late_week', 'Late by 1 to 7 days', 'l-week'),
+  ('late_month', 'Late by 8 to 30 days', 'l-month'),
+  ('late_more', 'Late by more than 30 days', 'l-more'),
+  ('none', 'Not reported', 'none'),
+  ('pending', 'Not reported, deadline ahead', 'pending'),
+) %}
+{% macro value(t, key) %}{{ t.on_time - t.on_time_study if key == 'on_time_reported' else t[key] }}{% endmacro %}
+{# One horizontal bar per group, its segments in the order of SEGMENTS. SVG attributes need no inline styles. #}
+{% macro outcome_bar(label, t) %}
+<div class="bar-row">
+  <p class="bar-label">{{ label }} <small>{{ t.total | number }} bill segments &middot; {{ pct1(t.on_time, t.total) }} on time</small></p>
+  <svg class="bar" viewBox="0 0 600 22" preserveAspectRatio="none" role="img" {% set parts = [] %}{% for key, name, _ in SEGMENTS %}{% if value(t, key) | int %}{% set _ = parts.append(value(t, key) ~ ' ' ~ name | lower) %}{% endif %}{% endfor %}aria-label="{{ label }}: {{ parts | join(', ') }}">
+    {% set ns = namespace(x=0) %}
+    {% for key, name, cls in SEGMENTS %}{% set n = value(t, key) | int %}{% if n %}{% set w = 600 * n / t.total %}
+    <rect class="{{ cls }}" x="{{ ns.x | round(2) }}" y="0" width="{{ w | round(2) }}" height="22"><title>{{ name }}: {{ n | number }} ({{ pct1(n, t.total) }})</title></rect>
+    {% set ns.x = ns.x + w %}{% endif %}{% endfor %}
+  </svg>
+</div>
+{% endmacro %}
+{% block title %}Did reporting deadline extensions help? | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}In the 194th Massachusetts General Court, joint committees reported {{ pct1(A.on_time, A.total) }} of House bills by an extended reporting deadline. Every extended House bill segment, its deadlines and its outcome, by committee.{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports/extensions.css', v=config.TRACKER_BUILD) }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/reports/extensions.js', v=config.TRACKER_BUILD) }}" defer></script>{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('Reporting deadline extensions', url_for('pages.extensions')))) }}{% endblock %}
+{% block main %}
+<div class="ext-report" data-bills="{{ url_for('bills.index', session=data.session) }}" data-committees="{{ url_for('committees.index', session=data.session) }}">
+<header class="page-head">
+  <p class="kicker">Analysis &middot; 194th General Court</p>
+  <h1>Did reporting deadline extensions help?</h1>
+  <p class="dek">Of the {{ A.total | number }} House bill segments whose reporting deadline was extended, joint committees reported {{ A.on_time | number }} ({{ pct1(A.on_time, A.total) }}) by the extended deadline. {{ A.late | number }} ({{ pct1(A.late, A.total) }}) were reported after it, a median of {{ s.late_median }} days late, and {{ A.none | number }} ({{ pct1(A.none, A.total) }}) have not been reported.</p>
+  <p class="notices"><strong>Method</strong>Each record is one House bill before one joint committee, heard between {{ s.heard_first | long_day }} and {{ s.heard_last | long_day }}, with an extension the Tracker recognizes under <a href="/rules/194/reporting-deadline">House Rule 27</a>. The deadline is the one shown on the bill's Tracker page: the latest recognized extension, capped at {{ s.cap | long_day }} where it runs past that date. &ldquo;On time&rdquo; means the committee reported the bill by that deadline.</p>
+</header>
+<div class="scorecard">
+  <div class="card"><p class="card-label">Extended</p><p class="card-value">{{ A.total | number }}</p><p class="card-sub">House bill segments</p></div>
+  <div class="card"><p class="card-label">Reported on time</p><p class="card-value" data-with="{{ pct1(A.on_time, A.total) }}" data-without="{{ pct1(A.on_time - A.on_time_study, A.total) }}">{{ pct1(A.on_time, A.total) }}</p><p class="card-sub" data-with="{{ A.on_time | number }} of {{ A.total | number }}" data-without="{{ (A.on_time - A.on_time_study) | number }} of {{ A.total | number }}, not counting study orders">{{ A.on_time | number }} of {{ A.total | number }}</p></div>
+  <div class="card"><p class="card-label">Reported late</p><p class="card-value">{{ A.late | number }}</p><p class="card-sub">median {{ s.late_median }} days after the deadline</p></div>
+  <div class="card"><p class="card-label">Not reported</p><p class="card-value">{{ (A.none + A.pending) | number }}</p><p class="card-sub">as of {{ generated | long_day }}</p></div>
+</div>
+
+<section class="section">
+  <div class="list-head"><h2>Outcomes</h2><span class="meta">Measured against the extended deadline</span></div>
+  <ul class="legend inline">{% for key, name, cls in SEGMENTS %}{% if key != 'pending' or A.pending %}<li><span class="swatch {{ cls }}"></span>{{ name }}</li>{% endif %}{% endfor %}</ul>
+  <div class="panel bars">
+    {{ outcome_bar('All extended bill segments', A) }}
+    {{ outcome_bar('Extended to ' ~ (s.cap | long_day) ~ ', the latest date allowed', s.to_cap) }}
+    {{ outcome_bar('Extended to an earlier date', s.other) }}
+  </div>
+  <p class="aside">A study order filed by the deadline counts as a report under the rule. {{ A.on_time - A.on_time_study }} of the {{ A.on_time }} on-time reports were bills reported out of committee or accompanying another bill; {{ A.on_time_study }} were sent to study. Of the {{ A.late | number }} late reports, {{ s.dispositions['l', 's'] | number }} were study orders.{% if s.capped %} {{ s.capped }} extensions named a date past {{ s.cap | long_day }}, and are measured against that date instead.{% endif %}</p>
+  <p class="aside">For comparison, {{ data.comparison.met | number }} of the {{ data.comparison.segments | number }} House bill segments heard before December 17, 2025 without an extension ({{ pct1(data.comparison.met, data.comparison.segments) }}) were reported by their original deadline. The two groups aren't directly comparable: extended bills had more time, and a committee may be more likely to extend a bill it expects to act on.</p>
+</section>
+
+<section class="section">
+  <div class="list-head"><h2>When reports landed</h2><span class="meta">Reports by week before or after the extended deadline</span></div>
+  {% set bins = s.bins %}{% set peak = bins | map(attribute='n') | max %}{% set w = 720 / bins | length %}{% set bw = w * 0.78 %}{% set top = 16 %}{% set h = 170 %}
+  <div class="panel">
+    <p class="caption">Each column is a week. The dashed line is the deadline; the outer columns gather everything more than {{ s.weeks }} weeks early or late. Reports close to the line are the ones most sensitive to how a deadline is read.</p>
+    <svg class="landing" viewBox="0 0 720 222" role="img" aria-label="{{ A.late_week }} reports came within a week after the deadline, and {{ bins | selectattr('week', 'le', 0) | map(attribute='n') | sum }} on or before it">
+      {% for b in bins %}{% set x = loop.index0 * w + (w - bw) / 2 %}{% set bh = (h * b.n / peak) if peak else 0 %}
+      <g><title>{% if loop.first %}{{ s.weeks }} weeks or more early{% elif loop.last %}More than {{ s.weeks }} weeks late{% elif b.week <= 0 %}{{ -b.week * 7 }} to {{ -b.week * 7 + 6 }} days early{% else %}{{ b.week * 7 - 6 }} to {{ b.week * 7 }} days late{% endif %}: {{ b.n }} reports</title>
+        <rect class="{{ 'early' if b.week <= 0 else 'late' }}" x="{{ x | round(1) }}" y="{{ (top + h - bh) | round(1) }}" width="{{ bw | round(1) }}" height="{{ bh | round(1) }}"/>
+        {% if b.n %}<text class="n" x="{{ (loop.index0 * w + w / 2) | round(1) }}" y="{{ (top + h - bh - 4) | round(1) }}">{{ b.n }}</text>{% endif %}</g>
+      {% endfor %}
+      {% set line = (s.weeks + 1) * w %}<line class="deadline" x1="{{ line | round(1) }}" x2="{{ line | round(1) }}" y1="4" y2="{{ top + h }}"/>
+      {% for b in bins %}{% if loop.first or loop.last or (b.week % 4 == 0 and b.week | abs < s.weeks) %}<text class="axis{{ ' start' if loop.first }}{{ ' end' if loop.last }}" x="{{ (loop.index0 * w + (w - bw) / 2 if loop.first else loop.index0 * w + (w + bw) / 2 if loop.last else loop.index0 * w + w / 2) | round(1) }}" y="{{ top + h + 20 }}">{% if loop.first %}earlier{% elif loop.last %}later{% elif b.week == 0 %}deadline{% else %}{{ '%+d' | format(b.week) }} wk{% endif %}</text>{% endif %}{% endfor %}
+    </svg>
+  </div>
+</section>
+
+<section class="section">
+  <div class="list-head"><h2>By committee</h2><span class="meta">{{ s.committees | length }} joint committees, most extensions first; committees with fewer than 10 are greyed</span></div>
+  <label class="toggle" hidden><input type="checkbox" id="study" checked> Count study orders filed by the deadline as on time</label>
+  <div class="table-scroll">
+  <table class="data-table committees" id="committees">
+    <thead><tr><th scope="col">Committee</th><th scope="col" class="num">Extended</th><th scope="col" class="num">On time</th><th scope="col" class="num">Share on time</th><th scope="col" class="num">Late</th><th scope="col" class="num">Not reported</th></tr></thead>
+    <tbody>
+    {% for c in s.committees %}<tr{% if c.total < 10 %} class="small-n"{% endif %}>
+      <th scope="row"><a class="mono" href="{{ url_for('committees.index', session=data.session) }}/{{ c.id }}">{{ c.id }}</a><a class="cname" href="?committee={{ c.id }}#every" data-filter="{{ c.id }}">{{ c.name | replace('Joint Committee on the ', '') | replace('Joint Committee on ', '') }}</a></th>
+      <td class="num">{{ c.total | number }}</td>
+      <td class="num" data-with="{{ c.on_time | number }}" data-without="{{ (c.on_time - c.on_time_study) | number }}">{{ c.on_time | number }}</td>
+      <td class="num" data-with="{{ pct(c.on_time, c.total) }}" data-without="{{ pct(c.on_time - c.on_time_study, c.total) }}">{{ pct(c.on_time, c.total) }}</td>
+      <td class="num">{{ c.late | number }}</td>
+      <td class="num">{{ (c.none + c.pending) | number }}</td>
+    </tr>{% endfor %}
+    </tbody>
+    <tfoot><tr class="total"><th scope="row">All</th><td class="num">{{ A.total | number }}</td><td class="num" data-with="{{ A.on_time | number }}" data-without="{{ (A.on_time - A.on_time_study) | number }}">{{ A.on_time | number }}</td><td class="num" data-with="{{ pct(A.on_time, A.total) }}" data-without="{{ pct(A.on_time - A.on_time_study, A.total) }}">{{ pct(A.on_time, A.total) }}</td><td class="num">{{ A.late | number }}</td><td class="num">{{ (A.none + A.pending) | number }}</td></tr></tfoot>
+  </table>
+  </div>
+</section>
+
+<section class="section" id="every">
+  <div class="list-head"><h2>Every record</h2><span class="meta" id="meta" aria-live="polite">{{ data.records | length | number }} records</span></div>
+  <noscript><p>Searching the individual records needs JavaScript. All of the figures above are complete without it.</p></noscript>
+  <div class="controls" id="controls" hidden>
+    <div class="field grow"><label for="q">Search</label><input class="input" id="q" type="search" placeholder="Bill number or words from the title" autocomplete="off"></div>
+    <div class="field grow"><label for="committee">Committee</label><select class="select" id="committee"><option value="">All joint committees</option>{% for id, name in data.committees | dictsort %}<option value="{{ id }}">{{ id }} {{ name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="outcome">Outcome</label><select class="select" id="outcome"><option value="">Any</option><option value="o">On time</option><option value="l">Late</option><option value="n">Not reported</option>{% if A.pending %}<option value="p">Deadline ahead</option>{% endif %}</select></div>
+    <div class="field"><label for="disposition">Report</label><select class="select" id="disposition"><option value="">Any</option><option value="r">Reported out</option><option value="a">Accompanied another bill</option><option value="s">Sent to study</option><option value="d">Discharged</option></select></div>
+    <div class="actions"><button class="btn" id="reset" type="button">Clear</button></div>
+  </div>
+  <div class="table-scroll" id="records" hidden>
+  <table class="data-table">
+    <thead><tr><th scope="col">Bill</th><th scope="col">Committee</th><th scope="col">Heard</th><th scope="col">Original deadline</th><th scope="col">Extended to</th><th scope="col">Reported</th><th scope="col">Outcome</th></tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  </div>
+  <p class="empty" id="empty" hidden>No records match.</p>
+  <p class="more" id="more-wrap" hidden><button class="btn small" id="more" type="button">Show 200 more</button> <button class="btn small" id="export" type="button">Download these rows</button></p>
+</section>
+
+<div class="notes">
+  <p><strong>Deadline logic:</strong> Reporting deadlines are the hardest part of the Tracker to get right. Extension entries on the Legislature's site are written by hand and don't follow a single format: some bills are extended more than once, some extensions name dates past what the rules allow, and some are recorded on bills where the rules don't provide for one. The overall pattern holds, but an individual bill can land on the wrong side of the line by a few days; {{ A.late_week }} of the late reports came within a week of the deadline. Compare any single bill to the <a href="https://malegislature.gov/" rel="noopener">official record</a> before citing it.</p>
+  <p><strong>Counting:</strong> A bill before two joint committees has a record for each. The report date is the committee's final report as the Tracker reads it from the bill history, and the report type comes from the history entries on that date. Left out are {{ data.left_out.unrecognized | default(0) }} extensions recorded on House bills heard on or after December 17, 2025, for which House Rule 27 makes no extension provision. Senate bills fall under Joint Rule 10, which has no provision for extensions, and are not included.</p>
+  <p>Generated {{ generated | long_day }}. See the <a href="{{ url_for('pages.methodology') }}">methodology</a> for how the Tracker computes deadlines, and the <a href="/rules/194/reporting-deadline">reporting deadline rule</a> for its text.</p>
+</div>
+<script type="application/json" id="data">{{ data | tojson }}</script>
+</div>
+{% endblock %}

@@ -492,6 +492,56 @@ def test_vote_format_report_figures_come_from_its_records(client: FlaskClient):
         assert client.get(asset).status_code == 200, asset
 
 
+def test_extensions_report_figures_come_from_its_records(client: FlaskClient):
+    page = client.get("/reports/extensions")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    assert 'class="site-header"' in html and 'href="/methodology"' in html
+    embedded = re.search(r'<script type="application/json" id="data">(.*?)</script>', html)
+    assert embedded is not None
+    data = json.loads(embedded.group(1))
+    records = data["records"]
+    assert len({(bill, committee) for bill, committee, *_ in records}) == len(records)
+    for bill, committee, heard, base, extended, due, reported, outcome, kind in records:
+        assert bill.startswith("H") and committee in data["committees"] and bill in data["titles"]
+        assert heard < base < extended and due <= extended
+        assert outcome in "olnp" and (outcome in "ol") == bool(reported) == bool(kind)
+        assert kind is None or kind in "rasd"
+        if reported:
+            assert (reported <= due) == (outcome == "o")
+    # The dek's on-time count and share are the records'.
+    on_time = sum(r[7] == "o" for r in records)
+    dek = re.search(r'<p class="dek">(.*?)</p>', html, re.S)
+    assert dek is not None
+    assert f"reported {on_time:,} ({100 * on_time / len(records):.1f}%)" in dek.group(1)
+    # Each committee row counts its own records, and the rows add up to the footer.
+    table = re.search(r'id="committees">(.*?)</table>', html, re.S)
+    assert table is not None
+    rows = re.findall(r'<tr[^>]*>\s*<th scope="row">(.*?)</th>(.*?)</tr>', table.group(1), re.S)
+    by_committee = Counter(r[1] for r in records)
+    totals = Counter()
+    for head, cells in rows:
+        figures = [
+            int(re.sub(r"<.*?>|,|%", "", c)) for c in re.findall(r"<td.*?>(.*?)</td>", cells)
+        ]
+        found = re.search(r">(J\d+)</a>", head)
+        if found is None:
+            assert unescape(re.sub(r"<.*?>", "", head)) == "All"
+            assert figures[0] == len(records) == totals["total"]
+            assert figures[1] == on_time == totals["on_time"]
+            continue
+        own = [r for r in records if r[1] == found.group(1)]
+        assert figures[0] == by_committee[found.group(1)] == len(own)
+        assert figures[1] == sum(r[7] == "o" for r in own)
+        assert figures[3] == sum(r[7] == "l" for r in own)
+        totals.update(total=figures[0], on_time=figures[1])
+    assert re.search(r'<style|style="', html) is None
+    assets = re.findall(r'(?:href|src)="(/static/(?:css|js)/reports/extensions\.[a-z]+)\?', html)
+    assert len(assets) == 2
+    for asset in assets:
+        assert client.get(asset).status_code == 200, asset
+
+
 def test_rules_demo_report_says_its_rules_are_fake(client: FlaskClient):
     page = client.get("/reports/rules-demo")
     assert page.status_code == 200

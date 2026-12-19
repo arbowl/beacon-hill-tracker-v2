@@ -1,0 +1,70 @@
+.ext-report {
+  --c-o-report: var(--c-accent); --c-o-study: #8fb0d3;
+  --c-l-week: #e3c48f; --c-l-month: #c4924a; --c-l-more: #8a5a1c;
+  --c-none: #a8a29e;
+}
+.ext-report .notices { display: block; }
+.ext-report .notices strong { margin-right: 8px; }
+.ext-report .scorecard { margin-top: 24px; }
+.ext-report [hidden] { display: none; }
+
+.ext-report .o-report { fill: var(--c-o-report); }
+.ext-report .o-study { fill: var(--c-o-study); }
+.ext-report .l-week { fill: var(--c-l-week); }
+.ext-report .l-month { fill: var(--c-l-month); }
+.ext-report .l-more { fill: var(--c-l-more); }
+.ext-report .none { fill: var(--c-none); }
+.ext-report .pending { fill: none; stroke: var(--c-none); stroke-dasharray: 3 3; }
+.ext-report .swatch.o-report { background: var(--c-o-report); }
+.ext-report .swatch.o-study { background: var(--c-o-study); }
+.ext-report .swatch.l-week { background: var(--c-l-week); }
+.ext-report .swatch.l-month { background: var(--c-l-month); }
+.ext-report .swatch.l-more { background: var(--c-l-more); }
+.ext-report .swatch.none { background: var(--c-none); }
+.ext-report .swatch.pending { border: 1px dashed var(--c-none); }
+.ext-report .legend.inline { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0; }
+.ext-report .legend.inline li { padding: 0; }
+
+.ext-report .bars { gap: 18px; }
+.ext-report .bar-label { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+.ext-report .bar-label small { font-weight: 400; color: var(--c-muted); margin-left: 6px; }
+.ext-report .bar { display: block; width: 100%; height: 22px; }
+.ext-report .bar rect:hover { opacity: .8; }
+.ext-report p.aside { font-family: var(--font-serif); font-size: 15px; line-height: 1.7; max-width: 80ch; margin: 16px 0 0; }
+
+.ext-report .landing { display: block; width: 100%; max-width: 960px; height: auto; margin: 0 auto; }
+@media (max-width: 600px) { .ext-report .panel { overflow-x: auto; } .ext-report .landing { width: 600px; } }
+.ext-report .landing .early { fill: var(--c-o-report); }
+.ext-report .landing .late { fill: var(--c-l-month); }
+.ext-report .landing g:hover rect { opacity: .8; }
+.ext-report .landing text { font-family: var(--font-ui); text-anchor: middle; font-variant-numeric: tabular-nums; }
+.ext-report .landing .n { font-size: 10px; fill: var(--c-muted); }
+.ext-report .landing .axis { font-size: 12px; fill: var(--c-faint); }
+.ext-report .landing .axis.start { text-anchor: start; }
+.ext-report .landing .axis.end { text-anchor: end; }
+.ext-report .landing .deadline { stroke: var(--c-text); stroke-width: 1.5; stroke-dasharray: 4 3; }
+
+.ext-report .toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 12px 0; cursor: pointer; }
+.ext-report .data-table td { padding: 8px 12px 8px 0; }
+.ext-report .data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.ext-report .data-table .day { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ext-report .data-table .mono { font-family: var(--font-mono); font-size: 14px; white-space: nowrap; }
+.ext-report .data-table .cname, .ext-report .data-table .title, .ext-report .data-table .sub { display: block; font-family: var(--font-serif); font-size: 13px; font-weight: 400; color: var(--c-muted); }
+.ext-report .data-table .title { min-width: 220px; max-width: 46ch; line-height: 1.45; }
+.ext-report .data-table .source { font-size: 12px; color: var(--c-muted); }
+.ext-report .committees th[scope="row"] { text-transform: none; letter-spacing: 0; border-bottom: 1px solid var(--c-rule); min-width: 220px; }
+.ext-report .committees a.cname { color: var(--c-muted); }
+.ext-report .committees a.cname:hover { color: var(--c-link); }
+.ext-report .committees .small-n td, .ext-report .committees .small-n a { color: var(--c-faint); }
+.ext-report .committees .total th, .ext-report .committees .total td { font-weight: 600; border-top: 2px solid var(--c-text); }
+.ext-report .outcome { white-space: nowrap; }
+.ext-report .outcome.o { color: var(--c-accent); font-weight: 600; }
+
+.ext-report .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; padding: 20px; background: var(--c-surface); border: 1px solid var(--c-rule); margin: 16px 0; }
+.ext-report .field { margin: 0; }
+.ext-report .field.grow { flex: 1 1 240px; min-width: 0; }
+.ext-report .select { width: auto; max-width: 100%; }
+.ext-report .field.grow .select { width: 100%; }
+.ext-report .more { margin-top: 16px; display: flex; gap: 8px; }
+
+.ext-report .notes { margin-top: 32px; font-size: 13px; color: var(--c-muted); max-width: 80ch; }
