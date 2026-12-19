@@ -27,12 +27,12 @@
 
   <article class="prose">
     <h2 id="terms">Bills and bill segments</h2>
-    <p>A <strong>bill</strong> is a single numbered piece of legislation, such as H10. A <strong>bill segment</strong> is that bill as one committee saw it. When H10 is referred to the Judiciary and later to House Ways and Means, it has two segments, and each committee's segment is checked separately.</p>
+    <p>A <strong>bill</strong> is a single numbered piece of legislation, such as H10. A <strong>bill segment</strong> is that bill as one committee saw it. When H10 is referred to the Judiciary and later to House Ways and Means, it has two segments. Each committee's segment is checked separately.</p>
     <p>Most figures on the dashboard count bill segments. When the Tracker says a number of <em>bills</em> were affected, each bill is counted once, no matter how many of its segments had a detected violation.</p>
     <p>Sometimes a bill appears on a committee's list but the bill history does not show it being referred there. The Tracker lists that segment as Provisional, with the note "referral not found in the bill history", and checks no requirements for it until the referral appears.</p>
-    <p>Some referrals owe nothing under the rules tracked here. The committees on Bills in the Third Reading, for example, only examine and correct bills ordered to a third reading (House Rule 22, Senate Rule 33), and an open House referral owes a posted vote only once the committee reports. These referrals are shown on the bill's page as <strong>No applicable requirements</strong>, with the reason. They are not bill segments: they have no label and are left out of every count and rate.</p>
-    <p>When a committee folds several bills into one study order or new draft, the bills it accompanies can travel with it to the next committee, often the House or Senate Rules committee, without being referred there themselves. Those bills are shown on their page as <strong>No applicable requirements</strong> too, with a link to the study order or draft, which is the document checked under that committee's rules. A new draft substituted on the floor for a bill ordered to a third reading is treated the same way: the committee on Bills in the Third Reading held only the bill it replaced, which is linked instead.</p>
-    <p>Rarely, the legislative record itself leaves out how a bill came before a committee, for example a transfer between committees that was never entered in the bill history. Each such case is reviewed by hand. The bill is shown as <strong>No applicable requirements</strong> with a note explaining what the record omits, and nothing about that referral is judged.</p>
+    <p>Some referrals owe nothing under the rules tracked here. The committees on Bills in the Third Reading, for example, only examine and correct bills ordered to a third reading (House Rule 22, Senate Rule 33, Session 194), and an open House referral only owes a posted vote once the committee reports. These referrals are shown on the bill's page as <strong>No applicable requirements</strong> with the reason. They are not bill segments; they have no label and are left out of every count and rate.</p>
+    <p>When a committee folds several bills into one study order or new draft, the bills it accompanies can travel with it to the next committee (often the House or Senate Rules committee) without being referred there themselves. Those bills are shown on their page as <strong>No applicable requirements</strong> too, with a link to the study order or draft, which is the document checked under that committee's rules. A new draft substituted on the floor for a bill ordered to a third reading is treated the same way: the committee on Bills in the Third Reading held only the bill it replaced which is linked instead.</p>
+    <p>Rarely, the legislative record itself leaves out how a bill came before a committee, for example, a transfer between committees that was never entered in the bill history. Each such case is reviewed by hand. The bill is shown as <strong>No applicable requirements</strong> with a note explaining what the record omits. In such cases, nothing about that referral is judged.</p>
 
     <h2 id="requirements">The four requirements</h2>
     <figure class="flow">
@@ -78,21 +78,21 @@
     <p>Each bill segment gets one of three labels. <strong>No violation detected</strong>: every requirement that applies is detected as met. <strong>Violation detected</strong>: the Tracker detected at least one violation. <strong>Provisional</strong>: anything else, such as a deadline that has not arrived.</p>
     <p>Each requirement on a segment is shown as <strong>Met</strong>, <strong>Pending</strong> (not yet determinable, for example because the deadline has not arrived), <strong>Not shown</strong> (the public record does not show the requirement being met, which the Tracker counts as a detected violation), or <strong>Not applicable</strong>.</p>
     <p>A detected violation means the public record does not show the requirement being met. It may reflect a gap in what was posted online rather than in what the committee did.</p>
-    <p>The headline compliance rate is the share of segments with no detected violation: those labeled No violation detected plus those labeled Provisional, divided by all segments. Provisional segments count toward the rate because nothing in the public record shows a violation for them yet; they keep their own label so readers can set them aside. Data files and URLs use the short names Compliant, Provisional, and Non-Compliant for the three labels.</p>
+    <p>The headline compliance rate is the share of segments with no detected violation: those labeled No violation detected plus those labeled Provisional, divided by all segments. Provisional segments count toward the rate because nothing in the public record shows a violation for them yet; they keep their own label so readers can set them aside. Data files and URLs sometimes use the short names Compliant, Provisional, and Non-Compliant for the three labels.</p>
 
     <h2 id="provisional">Why "provisional"</h2>
     <p>A requirement is pending when its deadline has not arrived, when the timing is ambiguous, when the data needed is missing, or when a document needs review. Pending items are not counted as violations. Each one says why it is pending in its audit trail.</p>
 
     <h2 id="charts">Reading the charts</h2>
     <p>The <strong>attrition funnel</strong> follows bill segments through the requirements in the order a bill meets them. Each stage counts the segments with every requirement so far either met or not yet applicable. Because a requirement that has not applied counts as passed, a committee that has heard few bills shows little drop at the hearing-notice stage. The last stage equals the number of segments with no violation detected.</p>
-    <p>The <strong>range across committees</strong> uses a stricter measure: the share of <em>determined</em> segments with every applicable requirement met, leaving provisional segments out. It is drawn as one unnamed dot per committee, to show how widely the figures vary without singling any committee out. Names appear on hover and in the <a href="{{ url_for('committees.current') }}">committee table</a>. Committees with fewer than 20 determined segments are not drawn.</p>
+    <p>The <strong>range across committees</strong> uses a stricter measure: the share of <em>determined</em> segments with every applicable requirement met, leaving provisional segments out. It is drawn as one unnamed dot per committee to show how widely the figures vary without singling any committee out. Names appear on hover and in the <a href="{{ url_for('committees.current') }}">committee table</a>. Committees with fewer than 20 determined segments are not drawn.</p>
     <p>The <strong>change figures</strong> on the compliance rate compare it with the most recent update at least 24 hours and at least 7 days earlier.</p>
 
     <h2 id="limits">Limits</h2>
     <ul>
       <li>The Tracker sees only what malegislature.gov publishes. A document posted somewhere else, or posted and later removed, may not be found.</li>
       <li>When a search for a document comes up empty, the audit trail says whether every source was checked or the search was incomplete. An incomplete search is not proof of absence.</li>
-      <li>Rule interpretations are the Tracker's, and each one is open to challenge: every derivation step cites the rule text it relied on.</li>
+      <li>Rule interpretations are the Tracker's, and each one is open to challenge. Every derivation step cites the rule text it relied on.</li>
       <li>Nothing on this site is a legal finding, and none of it states or implies why a requirement was or was not met.</li>
     </ul>
 
@@ -123,7 +123,7 @@
 
     <h2 id="data">Data downloads</h2>
     <p>Signed-in readers can download the full current dataset from their watchlist. Both files are rebuilt after every update, and each is listed with its sha256 so a copy can be checked.</p>
-    <p><code>current.csv.gz</code> has one row per bill segment. Its columns use the Tracker's internal names, which map to the labels on this site as follows:</p>
+    <p><code>current.csv.gz</code> has one row per bill segment. Its columns use the Tracker's internal names which map to the labels on this site as follows:</p>
     <table>
       <thead><tr><th>In the file</th><th>On the site</th></tr></thead>
       <tbody>
