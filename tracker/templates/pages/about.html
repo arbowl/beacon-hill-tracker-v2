@@ -1,20 +1,20 @@
 {% extends "base.html" %}
 {% block title %}About | Beacon Hill Compliance Tracker{% endblock %}
-{% block description %}An independent project that puts the public record of how Massachusetts legislative committees follow the joint rules in one place.{% endblock %}
+{% block description %}The Beacon Hill Compliance Tracker analyzes the public-facing record of the Massachusetts Legislature and compares it to its transparency-oriented joint rules.{% endblock %}
 {% block main %}
 <header class="page-head">
   <p class="kicker">About</p>
   <h1>About the Tracker</h1>
-  <p class="dek">The Beacon Hill Compliance Tracker gathers the public record of how Massachusetts legislative committees follow the joint rules into one place, for anyone to read and draw their own conclusions from.</p>
+  <p class="dek">The Beacon Hill Compliance Tracker analyzes the public-facing record of the Massachusetts Legislature and compares it to its transparency-oriented joint rules.</p>
 </header>
 <article class="prose">
-  <h2>What it does</h2>
-  <p>The joint rules of the Massachusetts General Court require committees to give notice of hearings, post bill summaries, post their votes, and report bills out by a deadline. The Tracker checks each bill each committee handles against those four requirements by referring to the <a href="https://malegislature.gov/">official website</a>. The Tracker does not rely on third-party legislative trackers or APIs; instead, it reads the public-facing pages of the Legislature's website the way a citizen would. For each item, the Tracker records what it found and how it arrived at that conclusion.</p>
-  <p>These requirements exist so the public can see how bills move through committee. Checking them by hand is not practical: the record is spread across thousands of pages, committees post summaries and votes in different places and formats, and deadlines pass every day. The Tracker reads the whole record every night and produces a daily snapshot by morning.</p>
-  <h2>What it does not do</h2>
-  <p>The Tracker does not grade, rank, or endorse anyone, and it takes no position on any bill. A detected violation means the public record as the Tracker scanned it does not show a requirement being met; it is not an accusation, and it may reflect a gap in what was posted rather than in what a committee did. The <a href="{{ url_for('pages.methodology') }}">methodology</a> explains how each finding is reached and where the method has limits.</p>
-  <h2>Who runs it</h2>
-  <p>My name is <a href="https://linkedin.com/in/drewbowler">Drew Bowler</a>. I build and run the Tracker on my own as an independent project. It receives no funding and has no sponsors. Outside the Tracker I take part in civic advocacy, but the Tracker itself is not affiliated with the Legislature, any campaign, or any advocacy group, and its findings come only from the public record checked against the rules as written.</p>
+  <h2>What the Tracker does</h2>
+  <p>The joint rules of the Massachusetts General Court require committees to give notice of hearings, post bill summaries, post their votes, and report bills out by a deadline. The Tracker checks each bill each committee handles against those four requirements by referring to the <a href="https://malegislature.gov/">official website</a>. The Legislature provides an API, but I deliberately don't use it (or any third-party legislative trackers). I made the Tracker to read the public-facing official legislative record; the purpose is to automate the discovery of what an everyday citizen such as myself could find. For each item, the Tracker records what it found and how it arrived at that conclusion.</p>
+  <p>These requirements exist so the public can see how bills move through committee. Checking them by hand isn't practical. Committees post summaries and votes in different places and formats, and with thousands of bills in play, some deadline passes nearly every day. At three minutes per bill segment, a manual check of a typical legislative session would take close to 30 days of continuous effort.</p>
+  <h2>How to read a finding</h2>
+  <p>A detected violation doesn't mean a rule was definitely broken; it means the Tracker couldn't find evidence on the Legislature's website that it was followed. Sometimes the work happened and the posting didn't, or a document went up somewhere the Tracker doesn't search yet. The Tracker doesn't rank committees, and I don't take positions on bills. The <a href="{{ url_for('pages.methodology') }}">methodology</a> goes into how each finding is reached and where the method falls short.</p>
+  <h2>About me</h2>
+  <p>My name is <a href="https://linkedin.com/in/drewbowler">Drew Bowler</a>. I build and run the Tracker on my own, and it isn't funded or sponsored by anyone. Outside of the Tracker I'm involved in civic advocacy, but the Tracker isn't officially affiliated with the Legislature, any campaign, or any advocacy group. Its findings are based only on the public record and the text of the rules.</p>
   <p>Anyone can check how the Tracker reaches its findings in its <a href="https://github.com/arbowl/beacon-hill-compliance-tracker-v2/">public source code</a>. If you have a correction, a question, or a use for the data, please <a href="{{ url_for('pages.contact') }}">get in touch</a>.</p>
   {% set latest = latest_update() %}
   <p>I post announcements and longer analysis on the <a href="{{ url_for('updates.index') }}">updates page</a>{% if latest %}. The latest is <a href="{{ url_for('updates.show', slug=latest.slug) }}">{{ latest.meta.title }}</a>, posted {{ latest.meta.published | long_day }}{% endif %}.</p>

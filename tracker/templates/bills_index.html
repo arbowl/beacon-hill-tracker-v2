@@ -7,7 +7,7 @@
 <header class="page-head">
   <p class="kicker">{{ session | ordinal }} General Court</p>
   <h1>Bills in the {{ session | ordinal }} General Court</h1>
-  <p class="dek">{{ total | number }} bills have a record on the Tracker, listed by number in blocks of {{ range_size }}. Each bill's page shows what the public record shows in every committee it was referred to.</p>
+  <p class="dek">{{ total | number }} bills have a record on the Tracker, listed by number in blocks of {{ range_size }}. Each bill's page has its results for every committee it was referred to.</p>
 </header>
 {% for name, ranges in chambers %}
 <section class="section flush">

@@ -5,7 +5,7 @@
 <header class="page-head">
   <p class="kicker">Press</p>
   <h1>For reporters and researchers</h1>
-  <p class="dek">You are welcome to cite the Tracker's figures. A few notes help keep them accurate in print.</p>
+  <p class="dek">You're welcome to cite the Tracker's figures. The notes below cover what's easiest to get wrong, mostly what a "detected violation" means and how bills are counted.</p>
 </header>
 <article class="prose">
   <h2>Citing the data</h2>
@@ -30,6 +30,6 @@
   {% set latest = latest_update() %}
   <p>Announcements, analysis, and coverage I have written about are on the <a href="{{ url_for('updates.index') }}">updates page</a>{% if latest %}. The latest is <a href="{{ url_for('updates.show', slug=latest.slug) }}">{{ latest.meta.title }}</a>, posted {{ latest.meta.published | long_day }}{% endif %}.</p>
   <h2>Questions</h2>
-  <p>I am happy to walk through how a figure was produced, or to check a specific bill before publication. Use the <a href="{{ url_for('pages.contact') }}">contact form</a> and mention your deadline.</p>
+  <p>If you're working on a story and want to know how a number was calculated, or want me to double-check a bill before it runs, send a note through the <a href="{{ url_for('pages.contact') }}">contact form</a>. Let me know when you're filing and I'll get to it first.</p>
 </article>
 {% endblock %}

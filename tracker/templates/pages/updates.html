@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Updates | Beacon Hill Compliance Tracker{% endblock %}
-{% block description %}Announcements, press coverage, and longer analysis from the person who runs the Beacon Hill Compliance Tracker.{% endblock %}
+{% block description %}Announcements and longer analysis from Drew Bowler, who runs the Beacon Hill Compliance Tracker, plus press coverage of the project.{% endblock %}
 {% block main %}
 <header class="page-head">
   <p class="kicker">Updates</p>
   <h1>Updates</h1>
-  <p class="dek">Announcements about the Tracker, coverage of it in the news, and longer analysis of what the public record shows.</p>
+  <p class="dek">Announcements about the Tracker and longer write-ups on what I've found in the data.</p>
 </header>
 {% if total %}
 <form class="update-filters" action="{{ url_for('updates.index') }}" method="get" role="search"
