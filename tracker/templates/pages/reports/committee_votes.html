@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% macro pct1(n, d) %}{{ '%.1f' | format(100 * n / d) if d else '0' }}%{% endmacro %}
+{% set A = s.views[0].all %}
+{% set CHOICES = (
+  ('favorable', 'Favorable', 'v-fav'),
+  ('reserve', 'Reserve Right', 'v-res'),
+  ('no_action', 'No Action', 'v-none'),
+  ('adverse', 'Adverse', 'v-adv'),
+) %}
+{# One horizontal bar of member votes, its segments in the order of CHOICES. SVG attributes need no inline styles. #}
+{% macro vote_bar(label, t, keys) %}
+{% set ns = namespace(total=0, x=0) %}{% for key, _, _ in CHOICES %}{% if key in keys %}{% set ns.total = ns.total + t[key] %}{% endif %}{% endfor %}
+<div class="bar-row">
+  <p class="bar-label">{{ label }} <small>{{ ns.total | number }} member votes</small></p>
+  <svg class="bar" viewBox="0 0 600 22" preserveAspectRatio="none" role="img" {% set parts = [] %}{% for key, name, _ in CHOICES %}{% if key in keys and t[key] %}{% set _ = parts.append(t[key] | number ~ ' ' ~ name) %}{% endif %}{% endfor %}aria-label="{{ label }}: {{ parts | join(', ') }}">
+    {% set ns.x = 0 %}
+    {% for key, name, cls in CHOICES %}{% if key in keys and t[key] %}{% set w = 600 * t[key] / ns.total %}
+    <rect class="{{ cls }}" x="{{ ns.x | round(2) }}" y="0" width="{{ w | round(2) }}" height="22"><title>{{ name }}: {{ t[key] | number }} ({{ pct1(t[key], ns.total) }})</title></rect>
+    {% set ns.x = ns.x + w %}{% endif %}{% endfor %}
+  </svg>
+  <ul class="bar-values">{% for key, name, cls in CHOICES %}{% if key in keys %}<li><span class="swatch {{ cls }}"></span>{{ name }} {{ pct1(t[key], ns.total) }}</li>{% endif %}{% endfor %}</ul>
+</div>
+{% endmacro %}
+{% macro share(n, t) %}<td class="num" data-v="{{ n / t.members if t.members else 0 }}" title="{{ n | number }} of {{ t.members | number }} member votes">{{ pct1(n, t.members) }}</td>{% endmacro %}
+{% block title %}How often do committee members vote no? | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}In the 194th Massachusetts General Court, {{ pct1(A.no_adverse, A.votes) }} of the committee votes posted on bill pages had no Adverse votes. How members voted, by motion and committee.{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports/committee_votes.css', v=config.TRACKER_BUILD) }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/reports/committee_votes.js', v=config.TRACKER_BUILD) }}" defer></script>{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('How often committee members vote no', url_for('pages.committee_votes')))) }}{% endblock %}
+{% block main %}
+<div class="votes-report">
+<header class="page-head">
+  <p class="kicker">Analysis &middot; 194th General Court</p>
+  <h1>How often do committee members vote no?</h1>
+  <p class="dek">Of the {{ A.votes | number }} committee votes posted on bill pages this session, {{ A.no_adverse | number }} ({{ pct1(A.no_adverse, A.votes) }}) had no Adverse votes. Of {{ A.members | number }} member votes cast, {{ A.adverse | number }} ({{ pct1(A.adverse, A.members) }}) were Adverse.</p>
+  <p class="notices"><strong>Method</strong>Each record is one committee's vote as posted on a bill's Committee Vote tab, dated {{ s.first | long_day }} to {{ s.last | long_day }}. Members vote Favorable or Adverse (for or against the motion), Reserve Right (a conscious decision to neither support nor oppose the bill as it currently exists), or No Action (no response). Votes posted only as documents aren't included, and neither are bills that never got a vote.</p>
+</header>
+<div class="scorecard">
+  <div class="card"><p class="card-label">Votes</p><p class="card-value">{{ A.votes | number }}</p><p class="card-sub">posted on Committee Vote tabs</p></div>
+  <div class="card"><p class="card-label">No Adverse votes</p><p class="card-value">{{ pct1(A.no_adverse, A.votes) }}</p><p class="card-sub">{{ A.no_adverse | number }} of {{ A.votes | number }} votes</p></div>
+  <div class="card"><p class="card-label">Adverse member votes</p><p class="card-value">{{ A.adverse | number }}</p><p class="card-sub">of {{ A.members | number }} cast</p></div>
+</div>
+
+<div class="motion-filter" id="motion" role="group" aria-label="Motion" hidden>
+  <span class="filter-label">Motion</span>
+  {% for v in s.views %}<button class="btn small" type="button" data-view="{{ v.key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ v.label }} <small>{{ v.all.votes | number }}</small></button>{% endfor %}
+</div>
+
+{% for v in s.views %}{% set T = v.all %}
+<div class="view" data-view="{{ v.key }}"{% if not loop.first %} hidden{% endif %}>
+<section class="section">
+  <div class="list-head"><h2>How members voted</h2><span class="meta">{{ v.label }}: {{ T.votes | number }} votes, {{ pct1(T.no_adverse, T.votes) }} with no Adverse</span></div>
+  <div class="panel bars">
+    {{ vote_bar('Every member vote', T, ('favorable', 'reserve', 'no_action', 'adverse')) }}
+    {{ vote_bar('Member votes other than Favorable', T, ('reserve', 'no_action', 'adverse')) }}
+  </div>
+  {% if v.key == 's' %}<p class="aside">On a study motion, Favorable means in favor of studying the bill, which usually ends it. An Adverse vote here is closer to a vote for the bill.</p>{% endif %}
+  {% if v.key == 'o' %}<p class="aside">These motions are worded in ways that don't say what was voted on, such as &ldquo;Poll&rdquo; or the committee's name, plus a few votes to accompany another bill or that a bill ought not to pass.</p>{% endif %}
+</section>
+
+<section class="section">
+  <div class="list-head"><h2>By committee</h2><span class="meta">{{ v.committees | length }} committees, most votes first; committees with fewer than 10 votes are greyed</span></div>
+  <div class="table-scroll">
+  <table class="data-table committees">
+    <thead>
+      <tr><th scope="col" rowspan="2">Committee</th><th scope="col" rowspan="2" class="num">Votes</th><th scope="col" rowspan="2" class="num">No Adverse</th><th scope="colgroup" colspan="3" class="group">Share of member votes</th></tr>
+      <tr><th scope="col" class="num">Adverse</th><th scope="col" class="num">Reserve Right</th><th scope="col" class="num">No Action</th></tr>
+    </thead>
+    <tbody>
+    {% for c in v.committees %}<tr{% if c.votes < 10 %} class="small-n"{% endif %}>
+      <th scope="row" data-v="{{ c.name }}"><span class="mono">{{ c.id }}</span><span class="cname">{{ c.name | replace('Joint Committee on the ', '') | replace('Joint Committee on ', '') }}</span></th>
+      <td class="num" data-v="{{ c.votes }}">{{ c.votes | number }}</td>
+      <td class="num" data-v="{{ c.no_adverse / c.votes }}" title="{{ c.no_adverse | number }} of {{ c.votes | number }} votes">{{ pct1(c.no_adverse, c.votes) }}</td>
+      {{ share(c.adverse, c) }}{{ share(c.reserve, c) }}{{ share(c.no_action, c) }}
+    </tr>{% endfor %}
+    </tbody>
+    <tfoot><tr class="total"><th scope="row">All</th><td class="num">{{ T.votes | number }}</td><td class="num" title="{{ T.no_adverse | number }} of {{ T.votes | number }} votes">{{ pct1(T.no_adverse, T.votes) }}</td>{{ share(T.adverse, T) }}{{ share(T.reserve, T) }}{{ share(T.no_action, T) }}</tr></tfoot>
+  </table>
+  </div>
+</section>
+</div>
+{% endfor %}
+
+<div class="notes">
+  <p><strong>Counting:</strong> A vote is one committee's poll as shown on one bill's Committee Vote tab. When other bills accompany a new draft or study order, that vote shows on each of their tabs; it's counted once. The percentages in the last three columns are of member votes, not of votes; hover over a figure to see the count. Motion types come from the wording of the question on the tab, which isn't consistent from committee to committee, so the filter is approximate. Left out {{ 'is' if data.left_out.empty == 1 else 'are' }} {{ data.left_out.empty | default(0) }} poll{{ '' if data.left_out.empty == 1 else 's' }} where no member voted Favorable, Adverse or Reserve Right.</p>
+  <p><strong>Coverage:</strong> Early in the session, many committees posted votes as attached documents instead of on the bill's page (see <a href="{{ url_for('pages.vote_format') }}">how committee votes are posted</a>). Those votes aren't read here. Bills that left committee without a vote, such as those sent to study under <a href="{{ url_for('pages.hr27') }}">House Rule 27</a>, have no vote to count.</p>
+  <p>Generated {{ generated | long_day }}. See the <a href="{{ url_for('pages.methodology') }}">methodology</a> for how the Tracker finds votes, and the <a href="/rules/194/vote">vote rule</a> for its text.</p>
+</div>
+</div>
+{% endblock %}

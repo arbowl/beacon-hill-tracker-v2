@@ -5,6 +5,7 @@ import re
 from collections import Counter
 from datetime import date
 from html import unescape
+from pathlib import Path
 
 import pytest
 from flask.testing import FlaskClient
@@ -537,6 +538,54 @@ def test_extensions_report_figures_come_from_its_records(client: FlaskClient):
         totals.update(total=figures[0], on_time=figures[1])
     assert re.search(r'<style|style="', html) is None
     assets = re.findall(r'(?:href|src)="(/static/(?:css|js)/reports/extensions\.[a-z]+)\?', html)
+    assert len(assets) == 2
+    for asset in assets:
+        assert client.get(asset).status_code == 200, asset
+
+
+def test_committee_votes_report_figures_come_from_its_records(client: FlaskClient):
+    page = client.get("/reports/committee-votes")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    assert 'class="site-header"' in html and 'href="/methodology"' in html
+    data = json.loads(
+        (
+            Path(__file__).resolve().parents[2] / "tracker/pages/data/committee-votes-194.json"
+        ).read_text()
+    )
+    records = data["records"]
+    assert len({(bill, committee) for bill, committee, *_ in records}) == len(records)
+    for bill, committee, _dated, motion, *votes in records:
+        assert bill[0] in "HS" and committee in data["committees"]
+        assert motion in "pdso" and all(n >= 0 for n in votes) and sum(votes[:3]) > 0
+    # No member names reach the page or its data.
+    assert "member" not in json.dumps(records)
+    # The dek's counts are the records'.
+    no_adverse = sum(r[5] == 0 for r in records)
+    adverse = sum(r[5] for r in records)
+    dek = re.search(r'<p class="dek">(.*?)</p>', html, re.S)
+    assert dek is not None
+    assert f"{no_adverse:,} ({100 * no_adverse / len(records):.1f}%) had no Adverse" in dek.group(1)
+    assert f"{adverse:,} ({100 * adverse / sum(sum(r[4:]) for r in records):.1f}%)" in dek.group(1)
+    # One view per motion filter; each committee row counts its own records, and the rows add up.
+    views = re.findall(r'<div class="view" data-view="(\w+)"(?: hidden)?>(.*?)</table>', html, re.S)
+    assert [key for key, _ in views] == ["all", "p", "d", "s", "o"]
+    assert sum(" hidden>" in m.group(0) for m in re.finditer(r'<div class="view"[^>]*>', html)) == 4
+    for key, body in views:
+        own = records if key == "all" else [r for r in records if r[3] == key]
+        rows = re.findall(
+            r'<th scope="row" data-v="[^"]*"><span class="mono">(\w+)</span>'
+            r'.*?<td class="num" data-v="(\d+)"',
+            body,
+            re.S,
+        )
+        assert rows and sum(int(n) for _, n in rows) == len(own)
+        for committee, n in rows:
+            assert int(n) == sum(r[1] == committee for r in own)
+    assert re.search(r'<style|style="', html) is None
+    assets = re.findall(
+        r'(?:href|src)="(/static/(?:css|js)/reports/committee_votes\.[a-z]+)\?', html
+    )
     assert len(assets) == 2
     for asset in assets:
         assert client.get(asset).status_code == 200, asset

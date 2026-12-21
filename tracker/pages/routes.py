@@ -616,6 +616,77 @@ def extensions() -> str:
     )
 
 
+COMMITTEE_VOTES_DATA = Path(__file__).resolve().parent / "data" / "committee-votes-194.json"
+VOTE_MOTIONS = (
+    ("all", "All votes"),
+    ("p", "Ought to pass"),
+    ("d", "New draft"),
+    ("s", "Study"),
+    ("o", "Other"),
+)
+"""The motion filter: a key in each record (all for every record) and its label."""
+
+
+@cache
+def _committee_votes_data() -> dict[str, Any]:
+    """Every committee vote posted on a Committee Vote tab in the 194th, as tallies.
+
+    A record is [bill, committee, dated, motion, favorable, adverse, reserve, no_action];
+    tools/committee_votes.py builds it.
+    """
+    return cast(dict[str, Any], json.loads(COMMITTEE_VOTES_DATA.read_text(encoding="utf-8")))
+
+
+def _vote_tally(records: list[list[Any]]) -> dict[str, int]:
+    """Votes, how many had no Adverse member, and the member votes cast each way."""
+    favorable, adverse, reserve, no_action = (sum(r[i] for r in records) for i in range(4, 8))
+    return {
+        "votes": len(records),
+        "no_adverse": sum(r[5] == 0 for r in records),
+        "favorable": favorable,
+        "adverse": adverse,
+        "reserve": reserve,
+        "no_action": no_action,
+        "members": favorable + adverse + reserve + no_action,
+    }
+
+
+@cache
+def _committee_votes_summary() -> dict[str, Any]:
+    """Every figure on the page, for each motion filter, so it reads in full without JavaScript."""
+    data = _committee_votes_data()
+    records = data["records"]
+    views = []
+    for key, label in VOTE_MOTIONS:
+        own = records if key == "all" else [r for r in records if r[3] == key]
+        committees = []
+        for committee, name in data["committees"].items():
+            mine = [r for r in own if r[1] == committee]
+            if mine:
+                committees.append({"id": committee, "name": name} | _vote_tally(mine))
+        committees.sort(key=lambda c: (-c["votes"], c["id"]))
+        views.append(
+            {"key": key, "label": label, "all": _vote_tally(own), "committees": committees}
+        )
+    dated = sorted(r[2] for r in records if r[2])
+    return {
+        "views": views,
+        "first": date.fromisoformat(dated[0]),
+        "last": date.fromisoformat(dated[-1]),
+    }
+
+
+@bp.get("/reports/committee-votes")
+def committee_votes() -> str:
+    data = _committee_votes_data()
+    return render_template(
+        "pages/reports/committee_votes.html",
+        data=data,
+        s=_committee_votes_summary(),
+        generated=date.fromisoformat(data["generated"]),
+    )
+
+
 def report_pages() -> list[tuple[str, date]]:
     """Each page under /reports/, by endpoint, with the date its data was compiled."""
     return [
@@ -627,6 +698,7 @@ def report_pages() -> list[tuple[str, date]]:
         ("pages.rules_demo", date.fromisoformat(_rules_demo_data()["generated"])),
         ("pages.vote_format", date.fromisoformat(_vote_format_data()["generated"])),
         ("pages.extensions", date.fromisoformat(_extensions_data()["generated"])),
+        ("pages.committee_votes", date.fromisoformat(_committee_votes_data()["generated"])),
     ]
 
 
