@@ -48,9 +48,19 @@ log = logging.getLogger(__name__)
 @bp.get("/methodology")
 def methodology() -> str:
     with pool().connection() as conn:
+        # Only refs the current runs cite: a renumbered rule leaves its old ref in clauses.
         rows = conn.execute(
-            "SELECT DISTINCT ON (source, rule, paragraph) source, rule, paragraph, text"
-            " FROM clauses ORDER BY source, rule, paragraph, first_seen_at DESC"
+            "SELECT DISTINCT ON (c.source, c.rule, c.paragraph)"
+            "   c.source, c.rule, c.paragraph, c.text"
+            " FROM clauses c"
+            " WHERE (c.text_hash, c.source, c.rule, coalesce(c.paragraph, 0)) IN"
+            "   (SELECT cite->>'text_hash', cite->'ref'->>'source', cite->'ref'->>'rule',"
+            "     coalesce((cite->'ref'->>'paragraph')::int, 0)"
+            "   FROM committee_current cc"
+            "   JOIN tenures t ON t.run_id = cc.run_id AND t.committee_id = cc.committee_id"
+            "   JOIN requirement_audit a ON a.run_id = t.run_id AND a.tenure_id = t.tenure_id,"
+            "   jsonb_array_elements(a.clauses) cite)"
+            " ORDER BY c.source, c.rule, c.paragraph, c.first_seen_at DESC"
         ).fetchall()
     rule_order = {"JOINT": 0, "SENATE": 1, "HOUSE": 2}
     clauses = [

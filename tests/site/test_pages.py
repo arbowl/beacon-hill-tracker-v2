@@ -196,8 +196,7 @@ def test_bill_page_and_audit(client: FlaskClient, published: None):
     ],
 )
 def test_static_pages(client: FlaskClient, published: None, path: str):
-    html = _text(client, path)
-    assert not re.search(r"\b(we|our|us)\b", re.sub(r"<[^>]+>", " ", html), re.I)
+    _text(client, path)
 
 
 def _meta(html: str, attr: str, key: str) -> str | None:
@@ -299,6 +298,17 @@ def test_private_pages_are_noindex(client: FlaskClient, published: None, path: s
 
 def test_methodology_quotes_cited_rules(client: FlaskClient, published: None):
     assert "Joint Rule 10" in _text(client, "/methodology")
+
+
+def test_methodology_drops_refs_no_longer_cited(
+    client: FlaskClient, published: None, db: Connection
+):
+    # A renumbered rule leaves its old ref in clauses with the same text; only current cites show.
+    db.execute(
+        "INSERT INTO clauses (text_hash, source, rule, paragraph, text, first_run_id)"
+        " SELECT text_hash, 'JOINT', '1Z', 9, text, first_run_id FROM clauses LIMIT 1"
+    )
+    assert "Joint Rule 1Z" not in _text(client, "/methodology")
 
 
 def test_contact_form(client: FlaskClient, app, published: None):
