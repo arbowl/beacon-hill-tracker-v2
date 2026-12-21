@@ -329,6 +329,8 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; line-height: 1.25
 .prose table { width: 100%; border-collapse: collapse; font-family: var(--font-ui); font-size: 14px; margin: 0 0 24px; }
 .prose th, .prose td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--c-rule); vertical-align: top; }
 .prose th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--c-muted); border-bottom: 2px solid var(--c-text); }
+.short-version { font-family: var(--font-serif); font-size: 16px; line-height: 1.65; max-width: 80ch; margin: 32px 0 0; padding: 16px 20px; background: var(--c-accent-tint); border-left: 3px solid var(--c-accent); }
+.short-version strong { font-family: var(--font-ui); }
 .with-toc { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; padding-top: 32px; }
 @media (max-width: 960px) { .with-toc { grid-template-columns: 1fr; gap: 16px; } }
 .toc { position: sticky; top: 16px; font-size: 14px; align-self: start; }
