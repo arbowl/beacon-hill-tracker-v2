@@ -378,9 +378,7 @@ INCOMPLETE_REJECTIONS: dict[str, Callable[[dict], None]] = {
 }
 
 
-@pytest.mark.parametrize(
-    "mutate", INCOMPLETE_REJECTIONS.values(), ids=INCOMPLETE_REJECTIONS.keys()
-)
+@pytest.mark.parametrize("mutate", INCOMPLETE_REJECTIONS.values(), ids=INCOMPLETE_REJECTIONS.keys())
 def test_rejects_record_gap(mutate: Callable[[dict], None]):
     b = _incomplete()
     mutate(b)

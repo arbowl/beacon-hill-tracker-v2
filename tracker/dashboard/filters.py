@@ -99,7 +99,10 @@ class DashboardFilters(BaseModel):
 
     @property
     def bill_prefix(self) -> str | None:
-        """'h.10' -> 'H10' when q looks like a bill number, 'h' -> 'H' for a whole chamber's bills."""
+        """'h.10' -> 'H10' when q looks like a bill number.
+
+        'h' -> 'H' for a whole chamber's bills.
+        """
         if self.q.upper() in ("H", "S"):
             return self.q.upper()
         return normalize_bill_id(self.q)
