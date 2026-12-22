@@ -76,6 +76,7 @@ def test_sitemap_lists_each_report_with_its_compile_date(client: FlaskClient):
         "http://localhost/reports/vote-format": "2026-12-15",
         "http://localhost/reports/extensions": "2026-12-18",
         "http://localhost/reports/committee-votes": "2026-12-21",
+        "http://localhost/reports/missed-requirements": "2026-12-21",
     }
 
 

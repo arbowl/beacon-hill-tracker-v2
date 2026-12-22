@@ -697,6 +697,118 @@ def committee_votes() -> str:
     )
 
 
+MISSED_DATA = Path(__file__).resolve().parent / "data" / "missed-requirements-194.json"
+MISSED_REQUIREMENTS = (
+    ("r", "Reporting deadline"),
+    ("h", "Hearing notice"),
+    ("v", "Votes posted"),
+    ("s", "Summary posted"),
+)
+"""The letters a record's missed requirements are written with, in order, and their names."""
+MISSED_GROUPS = ("None", "One", "Two", "Three", "Four")
+MISSED_ROWS = 50
+"""Bill segments listed before "Show more"."""
+
+
+@cache
+def _missed_data() -> dict[str, Any]:
+    """Every joint committee bill segment of the 194th that all four requirements applied to.
+
+    A record is [bill, committee, referred, missed, days_late, notice_days];
+    tools/missed_requirements.py builds it.
+    """
+    return cast(dict[str, Any], json.loads(MISSED_DATA.read_text(encoding="utf-8")))
+
+
+@cache
+def _missed_summary() -> dict[str, Any]:
+    """The figures on the page and the chart's geometry, so it reads in full without JavaScript.
+
+    The chart is an UpSet plot: a column per combination of missed requirements, grouped by how
+    many were missed, with a dot for each requirement in the combination.
+    """
+    data = _missed_data()
+    records = data["records"]
+    combos = Counter(r[3] for r in records)
+    counts = [sum(n for c, n in combos.items() if len(c) == size) for size in range(5)]
+    left, pitch, gap, base, height = 300, 48, 20, 316, 210
+    row_y = {key: 348 + 30 * i for i, (key, _) in enumerate(MISSED_REQUIREMENTS)}
+    peak = max(combos.values())
+    x = left
+    groups = []
+    for size, label in enumerate(MISSED_GROUPS):
+        own = sorted((c for c in combos if len(c) == size), key=lambda c: (-combos[c], c))
+        columns = []
+        for i, combo in enumerate(own):
+            names = [name for key, name in MISSED_REQUIREMENTS if key in combo]
+            dots = [row_y[key] for key, _ in MISSED_REQUIREMENTS if key in combo]
+            columns.append(
+                {
+                    "key": combo or "none",
+                    "names": " + ".join(names) or "None missed",
+                    "n": combos[combo],
+                    "x": x + i * pitch,
+                    "h": round(height * combos[combo] / peak, 1),
+                    "dots": dots,
+                }
+            )
+        width = pitch * len(own)
+        groups.append(
+            {
+                "size": size,
+                "label": label,
+                "n": counts[size],
+                "x": x,
+                "w": width,
+                "columns": columns,
+            }
+        )
+        x += width + gap
+    totals = [
+        {"key": key, "name": name, "y": row_y[key], "n": sum(key in r[3] for r in records)}
+        for key, name in MISSED_REQUIREMENTS
+    ]
+    committees = []
+    for committee, name in data["committees"].items():
+        sizes = Counter(len(r[3]) for r in records if r[1] == committee)
+        n = sizes.total()
+        committees.append(
+            {
+                "id": committee,
+                "name": name,
+                "n": n,
+                "sizes": [sizes[i] for i in range(5)],
+                "multiple": n - sizes[0] - sizes[1],
+            }
+        )
+    committees.sort(key=lambda c: (-c["multiple"] / c["n"], c["id"]))
+    return {
+        "total": len(records),
+        "counts": counts,
+        "multiple": sum(counts[2:]),
+        "groups": groups,
+        "totals": totals,
+        "peak_total": max(t["n"] for t in totals),
+        "width": x - gap,
+        "base": base,
+        "pitch": pitch,
+        "committees": committees,
+        "first_rows": sorted(records, key=lambda r: -len(r[3]))[:MISSED_ROWS],
+    }
+
+
+@bp.get("/reports/missed-requirements")
+def missed_requirements() -> str:
+    data = _missed_data()
+    return render_template(
+        "pages/reports/missed_requirements.html",
+        data=data,
+        s=_missed_summary(),
+        requirements=MISSED_REQUIREMENTS,
+        generated=date.fromisoformat(data["generated"]),
+    )
+
+
 def report_pages() -> list[tuple[str, date]]:
     """Each page under /reports/, by endpoint, with the date its data was compiled."""
     return [
@@ -709,6 +821,7 @@ def report_pages() -> list[tuple[str, date]]:
         ("pages.vote_format", date.fromisoformat(_vote_format_data()["generated"])),
         ("pages.extensions", date.fromisoformat(_extensions_data()["generated"])),
         ("pages.committee_votes", date.fromisoformat(_committee_votes_data()["generated"])),
+        ("pages.missed_requirements", date.fromisoformat(_missed_data()["generated"])),
     ]
 
 

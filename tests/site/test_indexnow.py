@@ -1,7 +1,7 @@
 """The IndexNow key file and the command that submits changed pages."""
 
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from email.message import Message
 from typing import Any
 from urllib.error import HTTPError
@@ -16,6 +16,7 @@ from flask.testing import FlaskClient
 from tests.conftest import Pusher, bundle_dict
 from tracker.config import Settings
 from tracker.db import Connection
+from tracker.display import LEGISLATURE_TZ
 from tracker.seo import indexnow
 from tracker.updates import posts
 
@@ -113,7 +114,7 @@ def test_includes_recent_posts_only(app: Flask):
             'summary = "Summary"\n+++\nBody\n',
         )
 
-    today = date.today()
+    today = datetime.now(LEGISLATURE_TZ).date()
     posts.install(app, (post("new", today), post("old", today - timedelta(days=30))))
     assert [u for u in _urls(app) if "/updates/" in u] == [f"{SITE}/updates/new"]
 

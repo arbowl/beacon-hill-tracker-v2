@@ -114,6 +114,9 @@ as the web service. `alerts send`, `emails weekly` and `emails announce` also ne
 `SMTP_HOST`, `MAIL_FROM` and `SITE_URL`, and fail without them. Only `dumps rebuild`
 builds the downloads. Publishing leaves them as they were. Before the first publish it exits with "No data has been published".
 
+Posts in `tracker/updates/content/` stay off the site until their `published` date arrives
+(Boston time). No restart is needed.
+
 Posts in `tracker/updates/content/` with `category = "announcement"` are emailed by the hourly
 `alerts send` once their `published` date arrives, to accounts that opted in to announcements,
 once each. Posts more than 3 days old are never sent. Other announcements can be sent by hand:

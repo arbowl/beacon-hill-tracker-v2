@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% macro pct1(n, d) %}{{ '%.1f' | format(100 * n / d) if d else '0' }}%{% endmacro %}
+{% macro short(name) %}{{ name | replace('Joint Committee on the ', '') | replace('Joint Committee on ', '') }}{% endmacro %}
+{% set BASE = s.base %}
+{% block title %}How many rules does one bill miss? | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}Of {{ s.total | number }} bill segments that all four tracked rules applied to in the 194th Massachusetts General Court, {{ pct1(s.multiple, s.total) }} missed two or more. Which requirements were missed together, by committee.{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports/missed_requirements.css', v=config.TRACKER_BUILD) }}">{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/reports/missed_requirements.js', v=config.TRACKER_BUILD) }}" defer></script>{% endblock %}
+{% block structured_data %}{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('How many rules one bill misses', url_for('pages.missed_requirements')))) }}{% endblock %}
+{% block main %}
+<div class="missed-report" data-bills="{{ url_for('bills.index', session=data.session) }}">
+<header class="page-head">
+  <p class="kicker">Analysis &middot; 194th General Court</p>
+  <h1>How many rules does one bill miss?</h1>
+  <p class="dek">All four tracked requirements applied to {{ s.total | number }} joint committee bill segments this session. {{ s.counts[0] | number }} ({{ pct1(s.counts[0], s.total) }}) missed none, {{ s.counts[1] | number }} ({{ pct1(s.counts[1], s.total) }}) missed one, and {{ s.multiple | number }} ({{ pct1(s.multiple, s.total) }}) missed two or more.</p>
+  <p class="notices"><strong>Method</strong>A bill segment is one bill's time in one committee. Only segments where all four requirements applied are counted, so every one of them could have missed anywhere from none to four. This counts how many requirements were missed, not how badly, and the Tracker doesn't treat any one of them as worse than another.</p>
+</header>
+
+<div class="controls" id="controls" hidden>
+  <div class="field"><label for="committee">Committee</label><select class="select" id="committee">
+    <option value="">All joint committees</option>
+    {% for id, name in data.committees | dictsort %}<option value="{{ id }}">{{ id }} {{ short(name) }}</option>{% endfor %}
+  </select></div>
+  <div class="actions"><button class="btn" id="reset" type="button">Clear selection</button></div>
+</div>
+
+<section class="section">
+  <div class="list-head"><h2>What was missed together</h2><span class="meta" id="chart-meta" aria-live="polite">{{ s.total | number }} bill segments, all joint committees</span></div>
+  <p class="aside">Each column is one combination, and the filled dots under it show which requirements were missed. Columns are grouped by how many that is.<span id="hint" hidden> Select a column, or a group's heading, to list its bills.</span></p>
+  <div class="table-scroll">
+  <svg class="upset" id="upset" viewBox="0 0 {{ s.width }} 466" role="group" aria-label="Bill segments by the combination of requirements missed">
+    <text class="axis-title" x="0" y="330">Times missed</text>
+    {% for t in s.totals %}
+    {% if loop.index is odd %}<rect class="stripe" x="0" y="{{ t.y - 15 }}" width="{{ s.width }}" height="30"/>{% endif %}
+    <text class="req" x="8" y="{{ t.y + 4 }}">{{ t.name }}</text>
+    <rect class="total-bar" data-total="{{ t.key }}" x="146" y="{{ t.y - 6 }}" width="{{ (90 * t.n / s.peak_total) | round(1) }}" height="12"/>
+    <text class="total-n" data-total-n="{{ t.key }}" x="{{ (152 + 90 * t.n / s.peak_total) | round(1) }}" y="{{ t.y + 4 }}">{{ t.n | number }}</text>
+    {% endfor %}
+    {% for g in s.groups %}
+    <g class="group" data-size="{{ g.size }}">
+      <rect class="hit" x="{{ g.x }}" y="0" width="{{ g.w }}" height="70"/>
+      <text class="g-label" x="{{ g.x + g.w / 2 }}" y="16">{{ g.label }}</text>
+      <text class="g-n" x="{{ g.x + g.w / 2 }}" y="38">{{ g.n | number }}</text>
+      <text class="g-pct" x="{{ g.x + g.w / 2 }}" y="55">{{ pct1(g.n, s.total) }}</text>
+      <line class="g-rule" x1="{{ g.x + 4 }}" x2="{{ g.x + g.w - 4 }}" y1="66" y2="66"/>
+    </g>
+    <line class="baseline" x1="{{ g.x }}" x2="{{ g.x + g.w }}" y1="{{ BASE }}" y2="{{ BASE }}"/>
+    {% for c in g.columns %}{% set mid = c.x + s.pitch / 2 %}
+    <g class="column" data-combo="{{ c.key }}" data-names="{{ c.names }}">
+      <title>{{ c.names }}: {{ c.n | number }} ({{ pct1(c.n, s.total) }})</title>
+      <rect class="hit" x="{{ c.x }}" y="76" width="{{ s.pitch }}" height="386"/>
+      <rect class="bar" x="{{ mid - 12 }}" y="{{ (BASE - c.h) | round(1) }}" width="24" height="{{ c.h }}"/>
+      <text class="n" x="{{ mid }}" y="{{ (BASE - c.h - 6) | round(1) }}">{{ c.n | number }}</text>
+      {% for t in s.totals %}<circle class="{{ 'on' if t.y in c.dots else 'off' }}" cx="{{ mid }}" cy="{{ t.y }}" r="7"/>{% endfor %}
+      {% if c.dots | length > 1 %}<line class="link" x1="{{ mid }}" x2="{{ mid }}" y1="{{ c.dots | first }}" y2="{{ c.dots | last }}"/>{% endif %}
+    </g>
+    {% endfor %}{% endfor %}
+  </svg>
+  </div>
+</section>
+
+<section class="section">
+  <div class="list-head"><h2>By committee</h2><span class="meta">Most likely to miss two or more first; committees with fewer than 20 segments are greyed</span></div>
+  <div class="table-scroll">
+  <table class="data-table committees" id="committees">
+    <thead><tr><th scope="col">Committee</th><th scope="col" class="num">Segments</th>{% for g in s.groups %}<th scope="col" class="num">{{ g.label }}</th>{% endfor %}<th scope="col" class="num">Two or more</th></tr></thead>
+    <tbody>
+    {% for c in s.committees %}<tr{% if c.n < 20 %} class="small-n"{% endif %}>
+      <th scope="row" data-v="{{ c.name }}"><span class="mono">{{ c.id }}</span><span class="cname">{{ short(c.name) }}</span></th>
+      <td class="num" data-v="{{ c.n }}">{{ c.n | number }}</td>
+      {% for n in c.sizes %}<td class="num" data-v="{{ n }}">{{ n | number }}</td>{% endfor %}
+      <td class="num" data-v="{{ c.multiple / c.n }}">{{ pct1(c.multiple, c.n) }}</td>
+    </tr>{% endfor %}
+    </tbody>
+    <tfoot><tr class="total"><th scope="row">All</th><td class="num">{{ s.total | number }}</td>{% for n in s.counts %}<td class="num">{{ n | number }}</td>{% endfor %}<td class="num">{{ pct1(s.multiple, s.total) }}</td></tr></tfoot>
+  </table>
+  </div>
+</section>
+
+<section class="section" id="list">
+  <div class="list-head"><h2>The bills</h2><span class="meta" id="list-meta" aria-live="polite">{{ s.total | number }} bill segments, most requirements missed first</span></div>
+  <div class="table-scroll">
+  <table class="data-table bills">
+    <thead><tr><th scope="col">Bill</th><th scope="col">Committee</th><th scope="col">Missed</th><th scope="col" class="num">Days late</th><th scope="col" class="num">Days' notice</th></tr></thead>
+    <tbody id="rows">
+    {% for bill, committee, _, missed, late, notice in s.first_rows %}<tr><td class="mono"><a href="{{ url_for('bills.bill', session=data.session, bill_id=bill) }}">{{ bill }}</a></td><td>{{ short(data.committees[committee]) }}</td><td>{% for key, name in requirements if key in missed %}{{ name }}{{ ', ' if not loop.last }}{% else %}None{% endfor %}</td><td class="num">{{ late | number if late is not none else '' }}</td><td class="num">{{ notice if notice is not none else '' }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="more" id="more-wrap" hidden><button class="btn small" id="more" type="button">Show 200 more</button></p>
+</section>
+
+<div class="notes">
+  <p><strong>Who's counted:</strong> The other {{ data.left_out | number }} joint committee segments are left out because at least one requirement didn't apply. Most were never heard, never got a committee vote or report that calls for one, or were announced or heard before the Joint Rules took effect on June 26, 2025. That includes bills sent to study under <a href="{{ url_for('pages.hr27') }}">House Rule 27</a>, which don't need a vote. House and Senate committees aren't subject to all four rules, so they aren't here.</p>
+  <p><strong>Reading the columns:</strong> A segment is in exactly one column. &ldquo;Times missed&rdquo; counts every segment that missed a requirement, alone or with others, so those add up to more than the number of segments. A combination that never happened (votes and summary, with nothing else) has no column.</p>
+  <p><strong>Small misses:</strong> A report one day late counts the same as one 200 days late. Many of the one-day cases are reports the chamber logged the day after the deadline, where the committee had already voted. Votes and summaries aren't flagged until they're shown to be at least 3 days late, or can't be found.</p>
+  <p>Generated {{ generated | long_day }}. See the <a href="{{ url_for('pages.methodology') }}">methodology</a> for how each requirement is judged.</p>
+</div>
+<script type="application/json" id="data">{{ {'records': data.records, 'committees': data.committees, 'requirements': requirements} | tojson }}</script>
+</div>
+{% endblock %}

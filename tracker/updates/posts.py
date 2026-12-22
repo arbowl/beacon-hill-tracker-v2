@@ -4,7 +4,7 @@ import re
 import tomllib
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Self, cast
@@ -21,6 +21,8 @@ from pydantic import (
     ValidationError,
     model_validator,
 )
+
+from tracker.display import LEGISLATURE_TZ
 
 CONTENT_DIR = Path(__file__).resolve().parent / "content"
 NOTICE_DAYS = 14
@@ -140,7 +142,13 @@ def install(app: Flask, updates: tuple[Update, ...]) -> None:
 
 
 def published() -> tuple[Update, ...]:
-    return cast(tuple[Update, ...], current_app.config[_CONFIG_KEY])
+    """Installed updates dated today or earlier in Boston, newest first.
+
+    Checked on every call, so a post dated ahead appears on its day without a restart.
+    """
+    today = datetime.now(LEGISLATURE_TZ).date()
+    updates = cast(tuple[Update, ...], current_app.config[_CONFIG_KEY])
+    return tuple(u for u in updates if u.meta.published <= today)
 
 
 def latest() -> Update | None:

@@ -133,6 +133,38 @@ def test_update_page(client: FlaskClient, three: None):
     assert client.get("/updates/nope").status_code == 404
 
 
+def test_future_posts_are_hidden_until_their_day(
+    client: FlaskClient,
+    app: Flask,
+    tmp_path: Path,
+    pusher: Pusher,
+    monkeypatch: pytest.MonkeyPatch,
+):
+    pusher.push({"J19": bundle_dict("J19")})
+    tomorrow = TODAY + timedelta(days=1)
+    _install(
+        app,
+        tmp_path,
+        _post("current", "Current post"),
+        _post("ahead", "Ahead post", published=tomorrow, pinned_until=tomorrow),
+    )
+    pages = ("/", "/updates", "/updates?q=ahead", "/about", "/press", "/sitemap.xml")
+    for url in pages:
+        assert "/updates/ahead" not in client.get(url).get_data(as_text=True), url
+    assert client.get("/updates/ahead").status_code == 404
+    assert client.get("/updates/current").status_code == 200
+
+    class Tomorrow(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.now(tz) + timedelta(days=1)
+
+    monkeypatch.setattr(posts, "datetime", Tomorrow)
+    assert client.get("/updates/ahead").status_code == 200
+    for url in pages[1:]:
+        assert "/updates/ahead" in client.get(url).get_data(as_text=True), url
+
+
 def test_no_updates(client: FlaskClient, app: Flask, tmp_path: Path):
     _install(app, tmp_path)
     html = client.get("/updates").get_data(as_text=True)

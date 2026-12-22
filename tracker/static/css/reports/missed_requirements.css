@@ -1,0 +1,42 @@
+.missed-report .notices { display: block; }
+.missed-report .notices strong { margin-right: 8px; }
+.missed-report [hidden] { display: none; }
+.missed-report .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; padding: 20px; background: var(--c-surface); border: 1px solid var(--c-rule); margin: 24px 0; }
+.missed-report .field { margin: 0; }
+.missed-report .select { width: auto; max-width: 100%; }
+.missed-report p.aside { font-family: var(--font-serif); font-size: 15px; line-height: 1.7; max-width: 80ch; margin: 12px 0 20px; }
+
+.missed-report .upset { display: block; width: 100%; min-width: 960px; max-width: 1200px; height: auto; font-family: var(--font-ui); font-variant-numeric: tabular-nums; }
+.missed-report .upset text { fill: var(--c-text); font-size: 12px; }
+.missed-report .upset .axis-title, .missed-report .upset .g-pct { fill: var(--c-muted); }
+.missed-report .upset .axis-title { font-size: 11px; }
+.missed-report .upset .req { font-weight: 600; }
+.missed-report .upset .g-label, .missed-report .upset .g-n, .missed-report .upset .g-pct, .missed-report .upset .n { text-anchor: middle; }
+.missed-report .upset .g-label { font-weight: 600; }
+.missed-report .upset .g-n { font-size: 20px; font-weight: 600; }
+.missed-report .upset .g-rule { stroke: var(--c-text); stroke-width: 1.5; }
+.missed-report .upset .baseline { stroke: var(--c-faint); }
+.missed-report .upset .stripe { fill: var(--c-accent-tint); }
+.missed-report .upset .total-bar { fill: var(--c-accent-soft); }
+.missed-report .upset .hit { fill: transparent; }
+.missed-report .upset .bar, .missed-report .upset .on { fill: var(--c-accent); }
+.missed-report .upset .off { fill: #d6d3d1; }
+.missed-report .upset .link { stroke: var(--c-accent); stroke-width: 3; }
+.missed-report .upset [role="button"] { cursor: pointer; outline: none; }
+.missed-report .upset [role="button"]:hover .hit { fill: var(--c-text); fill-opacity: .05; }
+.missed-report .upset [role="button"]:focus-visible .hit { stroke: var(--c-link); stroke-width: 2; }
+.missed-report .upset.picked .column:not(.picked) :is(.bar, .on, .link, .off) { opacity: .3; }
+
+.missed-report .data-table td { padding: 8px 12px 8px 0; }
+.missed-report .data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.missed-report .data-table .mono { font-family: var(--font-mono); font-size: 14px; white-space: nowrap; }
+.missed-report .data-table .cname { display: block; font-family: var(--font-serif); font-size: 13px; font-weight: 400; color: var(--c-muted); }
+.missed-report .committees tbody th, .missed-report .committees tfoot th { text-transform: none; letter-spacing: 0; border-bottom: 1px solid var(--c-rule); min-width: 220px; }
+.missed-report .committees .small-n td, .missed-report .committees .small-n th { color: var(--c-faint); }
+.missed-report .committees .total th, .missed-report .committees .total td { font-weight: 600; border-top: 2px solid var(--c-text); }
+.missed-report .sort { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.missed-report .sort::after { content: ""; display: inline-block; width: 1em; }
+.missed-report [aria-sort="ascending"] .sort::after { content: " \2191"; }
+.missed-report [aria-sort="descending"] .sort::after { content: " \2193"; }
+
+.missed-report .notes { margin-top: 32px; font-size: 13px; color: var(--c-muted); max-width: 80ch; }

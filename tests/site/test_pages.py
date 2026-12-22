@@ -601,6 +601,47 @@ def test_committee_votes_report_figures_come_from_its_records(client: FlaskClien
         assert client.get(asset).status_code == 200, asset
 
 
+def test_missed_requirements_report_figures_come_from_its_records(client: FlaskClient):
+    page = client.get("/reports/missed-requirements")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    data = json.loads(
+        (
+            Path(__file__).resolve().parents[2] / "tracker/pages/data/missed-requirements-194.json"
+        ).read_text()
+    )
+    records = data["records"]
+    assert len({tuple(r[:3]) for r in records}) == len(records)
+    for bill, committee, _referred, missed, late, notice in records:
+        assert bill[0] in "HS" and committee in data["committees"]
+        assert missed == "".join(k for k in "rhvs" if k in missed)
+        assert late is None or ("r" in missed and late > 0)
+        assert notice is None or ("h" in missed and notice < 10)
+    # One column per combination, each with its own records and a dot per requirement missed.
+    combos = Counter(r[3] or "none" for r in records)
+    columns = re.findall(r'<g class="column" data-combo="(\w+)".*?</g>', html, re.S)
+    assert len(columns) == len(set(columns)) and set(columns) == set(combos)
+    for m in re.finditer(r'<g class="column" data-combo="(\w+)".*?</g>', html, re.S):
+        n = re.search(r'<text class="n"[^>]*>([\d,]+)</text>', m[0])
+        assert n is not None and int(n[1].replace(",", "")) == combos[m[1]]
+        assert m[0].count('class="on"') == (0 if m[1] == "none" else len(m[1]))
+    # The five groups, the committee table's total row and the dek agree with the records.
+    sizes = Counter(len(r[3]) for r in records)
+    shown = re.findall(r'<text class="g-n"[^>]*>([\d,]+)</text>', html)
+    assert [int(n.replace(",", "")) for n in shown] == [sizes[i] for i in range(5)]
+    rows = re.findall(r'<td class="num" data-v="(\d+)">', html)
+    assert sum(map(int, rows)) == 2 * len(records)
+    several = sizes[2] + sizes[3] + sizes[4]
+    assert f"{several:,} ({100 * several / len(records):.1f}%) missed two or more" in html
+    assert re.search(r'<style|style="', html) is None
+    assets = re.findall(
+        r'(?:href|src)="(/static/(?:css|js)/reports/missed_requirements\.[a-z]+)\?', html
+    )
+    assert len(assets) == 2
+    for asset in assets:
+        assert client.get(asset).status_code == 200, asset
+
+
 def test_rules_demo_report_says_its_rules_are_fake(client: FlaskClient):
     page = client.get("/reports/rules-demo")
     assert page.status_code == 200
