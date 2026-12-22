@@ -25,7 +25,7 @@ _(I know this because the version of the site that ran from October 2025 to Nove
 
 ## Communications
 
-I write 100% of the text on the site and official channels, such as email and social media. I've experimented with the project's voice throughout its existence, so sometimes it's adopted a more casual cadence, and other times, I've written about it more like technical documentation. At work, I encounter AI writing a lot, so sometimes I catch myself using telltale phrases and sentence patterns that resemble AI. However, I tend to find AI writing inauthentic and prone to overstating confidence, both of which are bad for a project, so I've steered away from it.
+I write 100% of the text on the site and official channels, such as email and social media. I've experimented with the project's voice throughout its existence, so sometimes it's adopted a more casual cadence, and other times, I've written about it more like technical documentation. At work, I encounter AI writing a lot, so sometimes I catch myself using telltale phrases and sentence patterns that resemble AI. However, I tend to find AI writing inauthentic and prone to overstating confidence, both of which are severely detrimental for a project like this, so I've steered away from it.
 
 ## Checking the work
 
