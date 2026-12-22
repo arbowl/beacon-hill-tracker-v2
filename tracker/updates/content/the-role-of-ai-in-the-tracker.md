@@ -29,7 +29,7 @@ I write 100% of the text on the site and official channels, such as email and so
 
 ## Checking the work
 
-This is one other area where I've made extensive use of AI. I perform manual spot-checks all the time, but it's time-consuming and requires my full attention. I can tell an AI agent to pick 100 bills at random, predict their alignment with the rules, then create a report flagging edge cases and ambiguities. I still scrutinize the findings, and all changes still go through me, but it's helped me improve accuracy at a far faster rate than any human could.
+This is one other area where I've made extensive use of AI. I perform manual spot-checks all the time, but it's time-consuming and requires my full attention. I can tell an AI agent to pick 100 bills at random, predict their alignment with the rules by comparing the raw output against the verbatim text, then create a report flagging edge cases and ambiguities. I still scrutinize the findings, and all changes still go through me, but it's helped me improve accuracy at a far faster rate than any human could.
 
 ## In conclusion
 
