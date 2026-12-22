@@ -13,7 +13,7 @@
   <p class="kicker">Analysis &middot; 194th General Court</p>
   <h1>How many rules does one bill miss?</h1>
   <p class="dek">All four tracked requirements applied to {{ s.total | number }} joint committee bill segments this session. {{ s.counts[0] | number }} ({{ pct1(s.counts[0], s.total) }}) missed none, {{ s.counts[1] | number }} ({{ pct1(s.counts[1], s.total) }}) missed one, and {{ s.multiple | number }} ({{ pct1(s.multiple, s.total) }}) missed two or more.</p>
-  <p class="notices"><strong>Method</strong>A bill segment is one bill's time in one committee. Only segments where all four requirements applied are counted, so every one of them could have missed anywhere from none to four. This counts how many requirements were missed, not how badly, and the Tracker doesn't treat any one of them as worse than another.</p>
+  <p class="notices"><strong>Method</strong>A bill segment is one bill's time in one committee. Only segments where all four requirements applied are counted, therefore, every one of them could have missed anywhere from none to four. This counts how many requirements were missed, not how badly, and the Tracker doesn't treat any one of them as worse than another.</p>
 </header>
 
 <div class="controls" id="controls" hidden>
@@ -91,9 +91,9 @@
 </section>
 
 <div class="notes">
-  <p><strong>Who's counted:</strong> The other {{ data.left_out | number }} joint committee segments are left out because at least one requirement didn't apply. Most were never heard, never got a committee vote or report that calls for one, or were announced or heard before the Joint Rules took effect on June 26, 2025. That includes bills sent to study under <a href="{{ url_for('pages.hr27') }}">House Rule 27</a>, which don't need a vote. House and Senate committees aren't subject to all four rules, so they aren't here.</p>
-  <p><strong>Reading the columns:</strong> A segment is in exactly one column. &ldquo;Times missed&rdquo; counts every segment that missed a requirement, alone or with others, so those add up to more than the number of segments. A combination that never happened (votes and summary, with nothing else) has no column.</p>
-  <p><strong>Small misses:</strong> A report one day late counts the same as one 200 days late. Many of the one-day cases are reports the chamber logged the day after the deadline, where the committee had already voted. Votes and summaries aren't flagged until they're shown to be at least 3 days late, or can't be found.</p>
+  <p><strong>Who's counted:</strong> The other {{ data.left_out | number }} joint committee segments are left out because at least one requirement didn't apply. Most were never heard, never got a committee vote or report that calls for one, or were announced or heard before the Joint Rules took effect on June 26, 2025. That includes bills sent to study under <a href="{{ url_for('pages.hr27') }}">House Rule 27</a>, which don't need a vote. House and Senate committees are ommitted here because they aren't subject to all four rules.</p>
+  <p><strong>Reading the columns:</strong> A segment is in exactly one column. &ldquo;Times missed&rdquo; counts every segment that missed a requirement, alone or with others; those add up to more than the number of segments. A combination that never happened (votes and summary, with nothing else) has no column.</p>
+  <p><strong>Small misses:</strong> A report one day late counts the same as one 200 days late. Many of the one-day cases are reports the chamber logged the day after the deadline, where the committee had already voted. Votes and summaries aren't flagged until they're shown to be at least 3 days late (or can't be found).</p>
   <p>Generated {{ generated | long_day }}. See the <a href="{{ url_for('pages.methodology') }}">methodology</a> for how each requirement is judged.</p>
 </div>
 <script type="application/json" id="data">{{ {'records': data.records, 'committees': data.committees, 'requirements': requirements} | tojson }}</script>
