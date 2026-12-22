@@ -15,7 +15,7 @@ Early on in the project's development, I ran an AI on my computer that read down
 
 ## Developing the algorithm
 
-I use AI to help _write_ the code for the algorithm, but sparingly. The project bridges legislative procedure and software engineering, an already-delicate overlap, and AI hallucinations put its integrity at risk. I only use AI to help code when I know what I want it to do and what the output should look like, which is valuable as a solo developer working on this in my spare time. These are small, surgical changes that stand on [over a year of developing the code](/updates/beacon-hill-compliance-tracker-v2) and [documenting the changes](/changelog).
+I use AI to help _write_ the code for the algorithm, but sparingly. The project bridges legislative procedure and software engineering, an already-delicate overlap, and AI hallucinations put its integrity at risk. I only use AI to help code when I know what I want it to do and what the output should look like, which is valuable as a solo developer working on this in my spare time. These are small, surgical changes that stand on [over a year of developing the code](/updates/beacon-hill-compliance-tracker-v2) and [documenting the changes](/changes).
 
 ## Developing the site
 
