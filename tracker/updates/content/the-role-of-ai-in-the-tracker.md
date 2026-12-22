@@ -11,11 +11,11 @@ The use of AI is extremely prevalent in the tech world right now. While I don't 
 
 The "algorithm" is the code on my home computer that scans the Legislature's website, processes the data, and sends reports to the site. It uses **no AI at all**. I kept AI out of the decision making on purpose: it doesn't always give the same answer to the same input, and it can hallucinate. Either one would hurt the quality of the results.
 
-Early on, I ran an AI on my computer that read downloaded documents and guessed whether each one was a summary or a vote document. It only sped up human review, and I audited 100% of its output. Once [committees made documentation easier to find](/updates/committee-votes-moved-to-web-pages) and my algorithms got better at spotting the patterns, I stopped needing it. It hasn't been used in about a year.
+Early on in the project's development, I ran an AI on my computer that read downloaded documents and guessed whether each one was a summary or a vote. It sped up (but didn't replace) human review, and I audited 100% of its output. Once [committees made documentation easier to find](/updates/committee-votes-moved-to-web-pages) and my algorithms got better at spotting the patterns, I stopped needing it. It hasn't been used in about a year. This practice was [publicly disclosed in the methodology](https://github.com/arbowl/beacon-hill-compliance-tracker/blob/main/METHODOLOGY.md).
 
 ## Developing the algorithm
 
-I use AI to _help write_ the _code_ for the algorithm, but sparingly. The project bridges legislative procedure and software engineering, and AI hallucinations put its integrity at risk. I only use AI when I know what I want it to do and what the output should look like, which is valuable as a solo developer working on this in my spare time. These are small, surgical changes that stand on [over a year of developing the code](/updates/beacon-hill-compliance-tracker-v2) and [documenting the changes](/changelog).
+I use AI to help _write_ the code for the algorithm, but sparingly. The project bridges legislative procedure and software engineering, an already-delicate overlap, and AI hallucinations put its integrity at risk. I only use AI to help code when I know what I want it to do and what the output should look like, which is valuable as a solo developer working on this in my spare time. These are small, surgical changes that stand on [over a year of developing the code](/updates/beacon-hill-compliance-tracker-v2) and [documenting the changes](/changelog).
 
 ## Developing the site
 
