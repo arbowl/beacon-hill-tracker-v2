@@ -1,6 +1,6 @@
 +++
 title = "How Many Rules Does One Bill Miss?"
-published = 2026-12-22
+published = 2026-12-23
 category = "analysis"
 summary = "When all four tracked rules applied to a bill, 15% missed none of them, 57% missed one, and 28% missed two or more."
 +++
