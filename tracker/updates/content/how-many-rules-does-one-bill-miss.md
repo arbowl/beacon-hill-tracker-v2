@@ -9,9 +9,9 @@ summary = "When all four tracked rules applied to a bill, 15% missed none of the
 
 [See the interactive report here.](/reports/missed-requirements)
 
-The Tracker labels a bill segment (one bill's time in one committee) the same way whether it missed one requirement or all of them. That's on purpose, and it isn't changing: I don't rank one kind of violation above another. But it does mean the headline number can't tell you whether a typical flagged bill missed one thing or several, so I went back and counted.
+The Tracker labels a bill segment (one bill's time in one committee) the same way whether it missed one requirement or all of them. That's on purpose; I don't rank one kind of violation above another, as that would be too subjective. But it does mean the headline number can't tell you whether a typical flagged bill missed one thing or several, so, I tallied the different permutations.
 
-I only used segments where all four requirements applied: hearing notice, summary, votes, and the reporting deadline. A bill that never got a hearing can't miss the notice rule, and including it would make multiple misses look rarer than they are.
+I only used segments where all four requirements applied: hearing notice, summary, votes, and the reporting deadline. A bill that never got a hearing can't miss the notice rule.
 
 **Key findings:**
 
@@ -23,6 +23,6 @@ I only used segments where all four requirements applied: hearing notice, summar
 
 The chart in the report is called an UpSet plot, which I hadn't used here before. Each column is one combination of missed requirements, and the dots underneath show which ones. You can filter it by committee or select a column to see the bills in it.
 
-**Caveats:** This is a count, not a severity score. A segment that missed only the deadline might have been one day late or 200, and it's in the same column either way. (193 of those 1,838 were exactly one day late. Many one-day cases are reports the chamber logged the day after the deadline, when the committee had already voted.) One poorly timed hearing announcement can also put dozens of bills in the short notice columns at once. And because a vote is only required once a committee acts, bills sent to study under [House Rule 27](/updates/house-rule-27-sent-1000-bills-to-study) without a vote aren't part of this.
+**Caveats:** This is a count and does not imply or attach severity. A segment that missed only the deadline might have been one day late or 200; eitehr way, it's in the same column. (193 of those 1,838 were, in fact, exactly one day late. Many one-day cases are reports the chamber logged the day after the deadline when the committee had already voted.) One hearing announcement with short notice can also put dozens of bills in the "short notice" columns at once. And because a vote is only required once a committee acts, bills sent to study under [House Rule 27](/updates/house-rule-27-sent-1000-bills-to-study) without a vote aren't part of this.
 
 As always, findings are based on the Tracker's findings and calculations. See the [methodology](/methodology) page for details on how the Tracker arrives at its conclusions, and see the [Legislature's official site](https://malegislature.gov/) for the authoritative record. If you see any errors, feel free to [contact](/contact) me.
