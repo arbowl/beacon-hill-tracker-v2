@@ -7,7 +7,7 @@ summary = "During a recent audit of the Tracker's results, I found an example of
 
 **The Legislature's IT department changed how votes and summaries can be posted to its website, requiring an update to the Tracker to detect it, demonstrating how the site is changing to adapt to the new rules.**
 
-Somewhere between December 21 and December 22, the Legislature added a new ["Committee"](https://malegislature.gov/Bills/194/H1768/Committee) tab to bill pages, putting vote and summary records in the same place. This is [another](committee-votes-moved-to-web-pages) way the Legislature has upgraded its website to better support adherence to the joint rules. I found it after doing one of my routine spot-checks after celebrating the holidays with my family; kudos to the Legislature's IT staff for pushing this change out during a time when lots of folks are out-of-office.
+Somewhere between December 21 and December 22, the Legislature added a new ["Committee"](https://web.archive.org/web/20261228214131/https://malegislature.gov/Bills/194/H1768/Committee) tab to bill pages, putting vote and summary records in the same place. This is [another](committee-votes-moved-to-web-pages) way the Legislature has upgraded its website to better support adherence to the joint rules. I found it after doing one of my routine spot-checks after celebrating the holidays with my family; kudos to the Legislature's IT staff for pushing this change out during a time when lots of folks are out-of-office.
 
 This was one of my recommendations from my [end-of-session report](end-of-194th-session-report):
 
