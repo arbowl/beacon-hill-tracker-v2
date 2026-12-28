@@ -124,6 +124,36 @@ def hr27_dataset(count: int, first: date, last: date, compiled: date, csv_path: 
     }
 
 
+def missing_votes_dataset(
+    count: int, first: date, last: date, compiled: date, csv_path: str
+) -> Node:
+    """The joint committee actions with no vote record found, compiled once from the Tracker."""
+    return {
+        "@type": "Dataset",
+        "name": "Joint committee actions with no vote record found, 194th General Court",
+        "description": f"{count:,} Massachusetts bills a joint committee acted on in the 194th"
+        " General Court with no committee vote record found on malegislature.gov, with the"
+        " committee, the action and its date.",
+        "url": site_url(url_for("pages.missing_votes")),
+        "keywords": [
+            "committee votes",
+            "public records request",
+            "Massachusetts Legislature",
+            "Joint Rule 1D",
+        ],
+        **_dataset_terms(),
+        "temporalCoverage": f"{first.isoformat()}/{last.isoformat()}",
+        "dateModified": compiled.isoformat(),
+        "distribution": [
+            {
+                "@type": "DataDownload",
+                "encodingFormat": "text/csv",
+                "contentUrl": site_url(csv_path),
+            }
+        ],
+    }
+
+
 def article(update: Update, url: str, image: str) -> Node:
     return {
         "@type": "Article",

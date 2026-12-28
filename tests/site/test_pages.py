@@ -1,5 +1,6 @@
 """Dashboard, bill pages, and static pages render from published data."""
 
+import csv
 import json
 import re
 from collections import Counter
@@ -637,6 +638,38 @@ def test_missed_requirements_report_figures_come_from_its_records(client: FlaskC
     assets = re.findall(
         r'(?:href|src)="(/static/(?:css|js)/reports/missed_requirements\.[a-z]+)\?', html
     )
+    assert len(assets) == 2
+    for asset in assets:
+        assert client.get(asset).status_code == 200, asset
+
+
+def test_missing_votes_report_lists_its_dataset(client: FlaskClient):
+    page = client.get("/reports/missing-votes")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    csv_href = re.search(r'href="(/documents/missing-votes_[\d-]+\.csv)"', html)
+    assert csv_href is not None
+    rows = list(csv.DictReader(client.get(csv_href[1]).get_data(as_text=True).splitlines()))
+    shown = re.findall(r'<tr data-bill="([HS]\d+)"', html)
+    assert shown == [r["bill"] for r in rows]
+    # The CSV and the JSON come from one run: each committee's rows are its missing count.
+    path = Path(__file__).resolve().parents[2] / "tracker/pages/data/missing-votes-194.json"
+    data = json.loads(path.read_text())
+    missing = {c["name"]: c["missing"] for c in data["committees"].values() if c["missing"]}
+    assert missing == Counter(r["committee"] for r in rows)
+    late = sum(c["late"] for c in data["committees"].values())
+    assert late == sum(len(f["bills"]) for f in data["late_files"])
+    # A suggested word shows as many bills as searching for it lists.
+    words = re.findall(r'data-word="([^"]+)".*?<span class="n">(\d+)</span>', html)
+    assert words
+    for word, n in words:
+        found = [r for r in rows if all(w in r["title"].lower() for w in word.lower().split())]
+        assert int(n) == len(found) > 0, word
+    # Sick leave bank bills name an employee, and the names stay out of the page and the CSV.
+    for title in (r["title"] for r in rows if "sick leave bank for" in r["title"].lower()):
+        assert "sick leave bank for [name omitted]" in title
+    assert re.search(r'<style|style="', html) is None
+    assets = re.findall(r'(?:href|src)="(/static/(?:css|js)/reports/missing_votes\.[a-z]+)\?', html)
     assert len(assets) == 2
     for asset in assets:
         assert client.get(asset).status_code == 200, asset

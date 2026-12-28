@@ -809,6 +809,103 @@ def missed_requirements() -> str:
     )
 
 
+MISSING_VOTES_DATA = Path(__file__).resolve().parent / "data" / "missing-votes-194.json"
+MISSING_VOTES_COMPILED = date(2026, 12, 28)
+MISSING_VOTES_CSV = f"missing-votes_{MISSING_VOTES_COMPILED.isoformat()}.csv"
+MISSING_VOTES_WORDS = (
+    "tax",
+    "property",
+    "sick leave",
+    "municipal",
+    "senior",
+    "vehicle",
+    "insurance",
+    "child",
+    "veteran",
+    "MBTA",
+    "housing",
+    "health",
+    "wage",
+    "school",
+    "communication",
+    "transparency",
+)
+"""Searches offered to start from, picked from the words most common in the titles."""
+MISSING_VOTES_EXAMPLE = "H2065"
+"""The bill the page compares with S1330, which has the same title and a posted vote."""
+
+
+class MissingVote(BaseModel):
+    """One bill a joint committee acted on with no vote record found, as in the CSV."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    bill: Annotated[str, StringConstraints(pattern=r"^[HS]\d+$")]
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+    committee: Annotated[str, StringConstraints(pattern=r"^Joint Committee on ")]
+    day: date = Field(alias="date")
+    action: Annotated[str, StringConstraints(min_length=1)]
+    text: Annotated[str, StringConstraints(min_length=1)]
+    same_title: Annotated[str, StringConstraints(pattern=r"^([HS]\d+( [HS]\d+)*)?$")]
+    searched: date
+    link: HttpUrl
+
+    @property
+    def committee_short(self) -> str:
+        """The committee's subject, e.g. "Judiciary"."""
+        return self.committee.removeprefix("Joint Committee on ").removeprefix("the ")
+
+    def matches(self, words: str) -> bool:
+        """Whether every word is in the bill number or title, as the page's search box does it."""
+        searched = f"{self.bill} {self.title}".lower()
+        return all(w in searched for w in words.lower().split())
+
+
+@cache
+def _missing_votes_data() -> dict[str, Any]:
+    """Vote records found and not found by committee, and the files posted late.
+
+    tools/missing_votes.py builds it, along with the CSV.
+    """
+    return cast(dict[str, Any], json.loads(MISSING_VOTES_DATA.read_text(encoding="utf-8")))
+
+
+@cache
+def _missing_votes_rows() -> tuple[MissingVote, ...]:
+    with (DOCUMENTS_DIR / MISSING_VOTES_CSV).open(encoding="utf-8", newline="") as f:
+        return tuple(MissingVote.model_validate(r) for r in csv.DictReader(f))
+
+
+@bp.get("/reports/missing-votes")
+def missing_votes() -> str:
+    data = _missing_votes_data()
+    rows = _missing_votes_rows()
+    with pool().connection() as conn:
+        tracked = bill_ids_with_pages(conn, data["session"])
+    committees = sorted(data["committees"].values(), key=lambda c: (-c["missing"], c["name"]))
+    words = [(w, sum(r.matches(w) for r in rows)) for w in MISSING_VOTES_WORDS]
+    return render_template(
+        "pages/reports/missing_votes.html",
+        data=data,
+        rows=rows,
+        tracked=tracked,
+        csv_name=MISSING_VOTES_CSV,
+        compiled=MISSING_VOTES_COMPILED,
+        example=next(r for r in rows if r.bill == MISSING_VOTES_EXAMPLE),
+        total=sum(c["segments"] for c in committees),
+        late=sum(c["late"] for c in committees),
+        committees=committees,
+        actions=Counter(r.action for r in rows).most_common(),
+        words=sorted(words, key=lambda w: -w[1]),
+        same_title=sum(bool(r.same_title) for r in rows),
+        hr27_bills=len(_hr27_rows()),
+        late_files=[
+            f | {k: date.fromisoformat(f[k]) for k in ("created", "posted") if f[k]}
+            for f in data["late_files"]
+        ],
+    )
+
+
 def report_pages() -> list[tuple[str, date]]:
     """Each page under /reports/, by endpoint, with the date its data was compiled."""
     return [
@@ -822,6 +919,7 @@ def report_pages() -> list[tuple[str, date]]:
         ("pages.extensions", date.fromisoformat(_extensions_data()["generated"])),
         ("pages.committee_votes", date.fromisoformat(_committee_votes_data()["generated"])),
         ("pages.missed_requirements", date.fromisoformat(_missed_data()["generated"])),
+        ("pages.missing_votes", MISSING_VOTES_COMPILED),
     ]
 
 
