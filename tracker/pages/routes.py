@@ -863,7 +863,7 @@ class MissingVote(BaseModel):
 
 @cache
 def _missing_votes_data() -> dict[str, Any]:
-    """Vote records found and not found by committee, and the files posted late.
+    """Vote records found and not found by committee, and the records posted late.
 
     tools/missing_votes.py builds it, along with the CSV.
     """
@@ -899,9 +899,9 @@ def missing_votes() -> str:
         words=sorted(words, key=lambda w: -w[1]),
         same_title=sum(bool(r.same_title) for r in rows),
         hr27_bills=len(_hr27_rows()),
-        late_files=[
-            f | {k: date.fromisoformat(f[k]) for k in ("created", "posted") if f[k]}
-            for f in data["late_files"]
+        late_records=[
+            r | {k: date.fromisoformat(r[k]) for k in ("acted", "day")}
+            for r in data["late_records"]
         ],
     )
 

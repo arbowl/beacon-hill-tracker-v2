@@ -38,6 +38,7 @@
     </tbody>
   </table>
   </div>
+  <p class="aside">(The vote date for S1330 comes from a copy of the page the Tracker saved on December 18, 2026. The Legislature's website has since moved votes to a new Committee tab, which doesn't show dates.)</p>
   <p class="aside">{{ same_title }} of the {{ rows | length | number }} bills below have a bill from the other branch with the same title whose vote in the same committee was posted. (The same title doesn't guarantee the same text.)</p>
 </section>
 
@@ -108,16 +109,18 @@ I looked for this record on malegislature.gov and couldn't find it. If it's alre
 </section>
 
 <section class="section">
-  <div class="list-head"><h2>Records that turned up later</h2><span class="meta">{{ late }} bills, {{ late_files | length }} files</span></div>
-  <p class="aside">A missing record isn't always missing for good. For {{ late }} more bills, the vote record was posted well after the committee acted; the median was {{ data.late_median_days | int }} days. For example, one poll file covering {{ late_files[0].bills | length }} bills was created on {{ late_files[0].created | long_day }} and posted on {{ late_files[0].posted | long_day }}. These files cover two or more bills each:</p>
+  <div class="list-head"><h2>Records that turned up later</h2><span class="meta">{{ late }} bills, {{ late_records | length }} records</span></div>
+  {% set first = late_records[0] %}
+  <p class="aside">A missing record isn't always missing for good. For {{ late }} more bills, a vote record was posted well after the committee acted. The largest one covers {{ first.bills | length }} bills the {{ short(data.committees[first.committee].name) }} committee acted on by {{ first.acted | long_day }}; {% if first.basis == 'absent' %}the Tracker still couldn't find it on {{ first.day | long_day }}, and it's there now{% else %}it was posted on {{ first.day | long_day }}{% endif %}.</p>
   <div class="table-scroll">
   <table class="data-table files">
-    <thead><tr><th scope="col">File</th><th scope="col">Committee</th><th scope="col">File created</th><th scope="col">Posted</th><th scope="col" class="num">Bills</th></tr></thead>
+    <thead><tr><th scope="col">Record</th><th scope="col">Committee</th><th scope="col">Committee acted</th><th scope="col">Posted</th><th scope="col" class="num">Bills</th></tr></thead>
     <tbody>
-    {% for f in late_files if f.bills | length > 1 %}<tr><td><a href="{{ f.url }}" rel="noopener">{{ f.name | replace('.pdf.pdf', '.pdf') | replace('.docx.docx', '.docx') }}</a></td><td>{{ short(data.committees[f.committee].name) }}</td><td class="day">{{ f.created | day if f.created else '' }}</td><td class="day">{{ f.posted | day }}</td><td class="num">{{ f.bills | length }}</td></tr>{% endfor %}
+    {% for r in late_records %}<tr><td><a href="{{ r.url }}" rel="noopener">{{ r.name | replace('.pdf.pdf', '.pdf') | replace('.docx.docx', '.docx') | replace('.docx.docx', '.docx') }}</a></td><td>{{ short(data.committees[r.committee].name) }}</td><td class="day">{{ r.acted | day }}</td><td class="day">{{ 'After ' if r.basis == 'absent' }}{{ r.day | day }}</td><td class="num">{{ r.bills | length }}</td></tr>{% endfor %}
     </tbody>
   </table>
   </div>
+  <p class="aside">&ldquo;After&rdquo; means the record has no date of its own, so the table shows the last day the Tracker looked and didn't find it.</p>
 </section>
 
 <section class="section">
@@ -140,7 +143,7 @@ I looked for this record on malegislature.gov and couldn't find it. If it's alre
 
 <div class="notes">
   <p><a class="btn small" href="{{ url_for('pages.document', filename=csv_name) }}" download>Download the full dataset (CSV)</a></p>
-  <p><strong>Where the Tracker looked:</strong> The bill's Committee Vote tab, vote files linked from the bill's page, the same tab on a bill it accompanied, files attached to the committee's hearings, and the committee's Documents tab. The CSV gives the date of the last search for each bill.</p>
+  <p><strong>Where the Tracker looked:</strong> The Committee tab on the bill's page (and the Committee Vote tab it replaced in December 2026), vote files linked from that page, the same tabs on a bill it accompanied, files attached to the committee's hearings, and the committee's Documents tab. The CSV gives the date of the last search for each bill.</p>
   <p><strong>Study orders:</strong> When a reporting deadline passes, <a href="{{ url_for('pages.hr27') }}">House Rule 27</a> and Joint Rule 10 have the chair send the bill to study, and neither one calls for a vote first. {{ data.study_after_deadline }} of the {{ (actions | first)[1] }} study orders listed here came after the deadline the Tracker calculated, but their histories don't cite either rule. The {{ hr27_bills | number }} bills whose histories do cite House Rule 27 have their own report and aren't in this one.</p>
   <p><strong>Actions:</strong> The filter groups the wording in each bill's history, and nothing else. &ldquo;Reported favorably&rdquo; includes &ldquo;ought to pass,&rdquo; which is how Joint Rule 10A words a favorable report.</p>
   <p><strong>Not included:</strong> House and Senate committees, bills a committee hasn't acted on, and votes taken before the Joint Rules took effect on June 26, 2025. I also took employees' names out of the titles of sick leave bank bills. The bill numbers still link to the originals.</p>

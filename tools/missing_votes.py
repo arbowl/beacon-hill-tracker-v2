@@ -15,8 +15,8 @@ two files, both about joint committee bill segments with a "votes posted" result
   groups those texts, "same_title" lists bills from the other chamber with the same title whose
   vote in the same committee was found, and "searched" is the day of the last search.
 - tracker/pages/data/missing-votes-194.json: segments per committee by whether a vote record was
-  found, and the files that were posted late. "study_after_deadline" counts the CSV's study orders
-  reported after the deadline the Tracker calculated.
+  found, and the records that were posted late. "study_after_deadline" counts the CSV's study
+  orders reported after the deadline the Tracker calculated.
 
 Titles of sick leave bank bills name a state employee; the name is replaced with "[name omitted]".
 After a run, set MISSING_VOTES_COMPILED in tracker/pages/routes.py to --generated's date (default:
@@ -30,15 +30,13 @@ import re
 import sqlite3
 import sys
 from collections import Counter, defaultdict
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
-from statistics import median
 from typing import Any, NamedTuple
 from urllib.parse import unquote
 
 try:
     from beacon.domain.ids import BillKey
-    from beacon.domain.local_time import local_date
     from beacon.domain.observations import Observation
     from beacon.evaluator.facts import Report, project
 except ImportError:
@@ -68,7 +66,12 @@ ACTIONS = (
     ("Placed on file", re.compile(r"placed on file", re.I)),
 )
 NOT_FOUND = re.compile(r"^No vote record found as of (\d{4}-\d\d-\d\d)$")
-POSTED_LATE = re.compile(r"^The vote record was posted on (\d{4}-\d\d-\d\d), more than 3 days")
+# "posted" and "created" give the record's own date. "absent" gives the last day a search didn't
+# find a record that was found later.
+POSTED_LATE = re.compile(
+    r"^The vote record was (posted|created|absent) on (\d{4}-\d\d-\d\d), more than 3 days"
+)
+BILL_TAB = re.compile(r"/Bills/\d+/([HS]\d+)/\w+$")
 SICK_LEAVE = re.compile(r"(sick leave bank for )[^,]+", re.I)
 
 NEWEST = """
@@ -86,6 +89,7 @@ class Segment(NamedTuple):
     detail: str
     acted: date
     report_late: bool
+    unmet: bool
 
 
 def _bill_order(bill: str) -> tuple[str, int]:
@@ -115,6 +119,7 @@ def _segments(folder: Path) -> tuple[list[Segment], dict[str, str]]:
                         votes["detail"],
                         date.fromisoformat(acted),
                         deadline is not None and acted > deadline,
+                        votes["status"] == "Unmet",
                     )
                 )
                 names[export["committee_id"]] = export["committee_name"]
@@ -179,33 +184,40 @@ def _rows(
     return rows
 
 
-def _local_day(moment: str | None) -> str | None:
-    return local_date(datetime.fromisoformat(moment)).isoformat() if moment else None
+def _record_name(url: str) -> str:
+    """The file's name, or the bill whose page has the vote."""
+    if tab := BILL_TAB.search(url):
+        return f"{tab[1]}, Committee tab"
+    return unquote(url.rsplit("/", 1)[1])
 
 
-def _late_files(db: sqlite3.Connection, late: list[Segment]) -> list[dict[str, Any]]:
-    """Each file that was posted late, when it was created and posted, and the bills it covers."""
-    files: dict[str, dict[str, Any]] = {}
+def _late_records(db: sqlite3.Connection, late: list[Segment]) -> list[dict[str, Any]]:
+    """Each vote record that was posted late, what dates it, and the bills it covers."""
+    records: dict[str, dict[str, Any]] = {}
     for s in late:
         text = _newest(db, s.bill, "document", f"document:votes:{s.committee}")
-        document = json.loads(text)["payload"]
-        posted = POSTED_LATE.match(s.detail)
-        assert posted is not None
-        file = files.setdefault(
-            document["url"],
+        url = json.loads(text)["payload"]["url"]
+        dated = POSTED_LATE.match(s.detail)
+        assert dated is not None
+        acted = s.acted.isoformat()
+        record = records.setdefault(
+            url,
             {
-                "url": document["url"],
-                "name": unquote(document["url"].rsplit("/", 1)[1]),
+                "url": url,
+                "name": _record_name(url),
                 "committee": s.committee,
-                "created": _local_day(document["created_at"]),
-                "posted": posted[1],
+                "acted": acted,
+                "basis": dated[1],
+                "day": dated[2],
                 "bills": [],
             },
         )
-        file["bills"].append(s.bill)
-    for file in files.values():
-        file["bills"].sort(key=_bill_order)
-    return sorted(files.values(), key=lambda f: (-len(f["bills"]), f["name"]))
+        # The latest action, so the gap shown is never longer than any bill's.
+        record["acted"] = max(record["acted"], acted)
+        record["bills"].append(s.bill)
+    for record in records.values():
+        record["bills"].sort(key=_bill_order)
+    return sorted(records.values(), key=lambda r: (-len(r["bills"]), r["day"], r["name"]))
 
 
 def main() -> None:
@@ -221,16 +233,14 @@ def main() -> None:
     pending = [s for s in segments if s.detail.startswith("No ") and not NOT_FOUND.match(s.detail)]
     if pending:
         sys.exit(f"{len(pending)} segments aren't settled yet, e.g. {pending[0].tenure_id}")
-    db = sqlite3.connect(f"file:{args.db.resolve()}?mode=ro", uri=True)
-    rows = _rows(db, segments, names)
     late = [s for s in segments if POSTED_LATE.match(s.detail)]
     missing = [s for s in segments if NOT_FOUND.match(s.detail)]
+    unmet = sum(s.unmet for s in segments)
+    if unmet != len(late) + len(missing):
+        sys.exit(f"{unmet} segments are Unmet, but {len(late) + len(missing)} were recognized")
+    db = sqlite3.connect(f"file:{args.db.resolve()}?mode=ro", uri=True)
+    rows = _rows(db, segments, names)
     studies = {(r["bill"], r["date"]) for r in rows if r["action"] == "Accompanied a study order"}
-    lags = [
-        (date.fromisoformat(m[1]) - s.acted).days
-        for s in late
-        if (m := POSTED_LATE.match(s.detail)) is not None
-    ]
     totals = Counter(s.committee for s in segments)
     lates, gaps = Counter(s.committee for s in late), Counter(s.committee for s in missing)
     data = {
@@ -248,8 +258,7 @@ def main() -> None:
         "study_after_deadline": sum(
             s.report_late and (s.bill, s.acted.isoformat()) in studies for s in missing
         ),
-        "late_median_days": median(lags) if lags else None,
-        "late_files": _late_files(db, late),
+        "late_records": _late_records(db, late),
     }
     JSON_OUT.write_text(
         json.dumps(data, separators=(",", ":"), ensure_ascii=False), encoding="utf-8"
@@ -263,7 +272,6 @@ def main() -> None:
     print("  by action", Counter(r["action"] for r in rows).most_common())
     print("  same title, vote found:", sum(bool(r["same_title"]) for r in rows))
     print("  study orders after the deadline:", data["study_after_deadline"])
-    print("  median days from report to late posting:", data["late_median_days"])
 
 
 if __name__ == "__main__":

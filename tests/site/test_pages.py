@@ -658,7 +658,7 @@ def test_missing_votes_report_lists_its_dataset(client: FlaskClient):
     missing = {c["name"]: c["missing"] for c in data["committees"].values() if c["missing"]}
     assert missing == Counter(r["committee"] for r in rows)
     late = sum(c["late"] for c in data["committees"].values())
-    assert late == sum(len(f["bills"]) for f in data["late_files"])
+    assert late == sum(len(r["bills"]) for r in data["late_records"])
     # A suggested word shows as many bills as searching for it lists.
     words = re.findall(r'data-word="([^"]+)".*?<span class="n">(\d+)</span>', html)
     assert words
