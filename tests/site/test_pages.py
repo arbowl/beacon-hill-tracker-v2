@@ -13,6 +13,7 @@ from flask.testing import FlaskClient
 
 from tests.conftest import Pusher, bundle_dict
 from tracker.db import Connection
+from tracker.pages.routes import HR27_VOTES
 from tracker.publish import dumps
 
 
@@ -393,6 +394,10 @@ def test_hr27_lists_every_row_of_the_dataset(client: FlaskClient):
     assert len(committees) == len(rows)
     options = re.findall(r'<option value="(Joint Committee on [^"]+)">[^<]+ \((\d+)\)', html)
     assert {c: int(n) for c, n in options} == Counter(committees)
+    # Every bill said to have a vote is in the dataset, under the committee that took it.
+    listed = {r["bill"]: r["committee"] for r in csv.DictReader(data)}
+    for votes in HR27_VOTES:
+        assert {listed.get(b) for b in votes.bills} == {votes.committee}
     for asset in re.findall(r'(?:href|src)="(/static/(?:css|js)/reports/hr27\.[a-z]+)\?', html):
         assert client.get(asset).status_code == 200, asset
 

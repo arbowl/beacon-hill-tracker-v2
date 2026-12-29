@@ -273,6 +273,32 @@ def notice_cutoff() -> str:
 HR27_SESSION = 194
 HR27_COMPILED = date(2026, 12, 16)
 HR27_CSV = f"hr27-list_{HR27_COMPILED.isoformat()}.csv"
+
+
+class Hr27Votes(NamedTuple):
+    """HR27 bills whose committee has a posted vote on sending them to study."""
+
+    committee: str
+    bills: tuple[str, ...]
+    where: str
+
+
+HR27_VOTES_CHECKED = date(2026, 12, 29)
+HR27_VOTES = (
+    Hr27Votes(
+        "Joint Committee on Housing",
+        ("H1477", "H1478", "H1526", "H1572", "H2328", "H4163", "H4410", "H4411"),
+        "Each bill had its own vote. The ones for H1572 and H4163 are on the study orders' pages,"
+        " H5678 and H5647.",
+    ),
+    Hr27Votes(
+        "Joint Committee on Public Health",
+        ("H2378", "H2462", "H4226"),
+        "The votes are on the study orders' pages: H5330 for H2378 and H2462, and H5354 for H4226.",
+    ),
+)
+"""From the client's saved bill and study order pages. Votes to report a bill favorably are left
+out: they didn't send it to study."""
 STUDY_ORDER_TEXT = re.compile(r"^Accompanied a study order, see (H\d+) \(under House Rule 27\)$")
 
 
@@ -319,6 +345,8 @@ def hr27() -> str:
         tracked=tracked,
         csv_name=HR27_CSV,
         compiled=HR27_COMPILED,
+        votes=HR27_VOTES,
+        votes_checked=HR27_VOTES_CHECKED,
         first_day=min(r.day for r in rows),
         last_day=max(r.day for r in rows),
         orders=Counter(r.study_order for r in rows),
@@ -810,7 +838,7 @@ def missed_requirements() -> str:
 
 
 MISSING_VOTES_DATA = Path(__file__).resolve().parent / "data" / "missing-votes-194.json"
-MISSING_VOTES_COMPILED = date(2026, 12, 28)
+MISSING_VOTES_COMPILED = date(2026, 12, 29)
 MISSING_VOTES_CSV = f"missing-votes_{MISSING_VOTES_COMPILED.isoformat()}.csv"
 
 

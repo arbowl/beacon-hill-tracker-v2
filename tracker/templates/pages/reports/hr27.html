@@ -14,6 +14,8 @@
   <p class="kicker">Dataset &middot; 194th General Court</p>
   <h1>Bills sent to study under House Rule 27</h1>
   <p class="dek">{{ rows | length | number }} House bills whose history shows them accompanying a study order under House Rule 27, across {{ orders | length }} study orders from {{ committees | length }} joint committees. Search by bill number or title, filter by committee, study order or date, and download any slice as CSV.</p>
+  {% set voted = votes | map(attribute='bills') | sum(start=()) | length %}
+  <p class="notices"><strong>Updated {{ votes_checked | long_day }}</strong>House Rule 27 doesn't require a committee vote, but for {{ voted }} of these bills the committee has a posted vote to send them to study anyway. They're <a href="#votes">listed at the bottom of the page</a>.</p>
   <p class="notices"><strong>Updated {{ compiled | long_day }}</strong>Added the committee that sent each bill to study, as a column and a filter. In the CSV, a committee column replaces the chamber column, which read &ldquo;House&rdquo; on every row. Rerun on bill histories collected {{ compiled | long_day }}: the bills, study orders and dates are unchanged from the December 3, 2026 version.</p>
 </header>
 <form class="controls" id="controls" role="search">
@@ -57,6 +59,14 @@
 </table>
 </div>
 <p class="empty" id="empty" hidden>No bills match these filters.</p>
+<section class="votes" id="votes">
+  <div class="list-head"><h2>Bills with a posted study vote</h2><span class="meta">{{ voted }} bills, as of {{ votes_checked | long_day }}</span></div>
+  <p>These bills went to study under House Rule 27, and their own pages say no poll was required. The committee's vote to send them to study is on the Legislature's website anyway, dated before the study order. (The dates come from copies of the pages the Tracker saved before the site moved votes to its new Committee tab, where dates aren't shown.) Another 20 bills in this dataset have a vote on reporting them favorably; those aren't counted here, because the bill went to study regardless.</p>
+  <dl>
+  {% for v in votes %}<dt>{{ v.committee | replace('Joint Committee on ', '') }} ({{ v.bills | length }})</dt>
+    <dd>{% for b in v.bills %}<a class="mono" href="https://malegislature.gov/Bills/{{ session }}/{{ b }}" rel="noopener">{{ b }}</a>{{ ', ' if not loop.last }}{% endfor %}<br>{{ v.where }}</dd>
+  {% endfor %}</dl>
+</section>
 <div class="notes">
   <p><a class="btn small" href="{{ url_for('pages.document', filename=csv_name) }}" download>Download the full dataset (CSV)</a></p>
   <p>Each row is one bill, its title, the committee that reported the study order, and the date its history shows it accompanying a study order "under House Rule 27". The CSV also carries an action count, the history's action text and a link to the bill on malegislature.gov.</p>
