@@ -11,7 +11,7 @@ from email.message import EmailMessage
 from functools import cache
 from pathlib import Path
 from statistics import median
-from typing import Annotated, Any, cast
+from typing import Annotated, Any, NamedTuple, cast
 
 from flask import (
     Blueprint,
@@ -812,27 +812,39 @@ def missed_requirements() -> str:
 MISSING_VOTES_DATA = Path(__file__).resolve().parent / "data" / "missing-votes-194.json"
 MISSING_VOTES_COMPILED = date(2026, 12, 28)
 MISSING_VOTES_CSV = f"missing-votes_{MISSING_VOTES_COMPILED.isoformat()}.csv"
-MISSING_VOTES_WORDS = (
-    "tax",
-    "property",
-    "sick leave",
-    "municipal",
-    "senior",
-    "vehicle",
-    "insurance",
-    "child",
-    "veteran",
-    "MBTA",
-    "housing",
-    "health",
-    "wage",
-    "school",
-    "communication",
-    "transparency",
+
+
+class TitleSearch(NamedTuple):
+    """A search offered to start from, and the name it goes by."""
+
+    label: str
+    query: str
+
+
+MISSING_VOTES_SEARCHES = (
+    TitleSearch("Local & special", '"sick leave" OR municipal OR "town of" OR "city of"'),
+    *(
+        TitleSearch(word, word)
+        for word in (
+            "tax",
+            "property",
+            "senior",
+            "vehicle",
+            "insurance",
+            "child",
+            "veteran",
+            "MBTA",
+            "housing",
+            "health",
+            "wage",
+            "school",
+            "communication",
+            "transparency",
+        )
+    ),
 )
-"""Searches offered to start from, picked from the words most common in the titles."""
-MISSING_VOTES_EXAMPLE = "H2065"
-"""The bill the page compares with S1330, which has the same title and a posted vote."""
+"""Picked from the words most common in the titles. "Local & special" groups bills about one
+city, town or employee with bills about municipalities in general."""
 
 
 class MissingVote(BaseModel):
@@ -855,10 +867,16 @@ class MissingVote(BaseModel):
         """The committee's subject, e.g. "Judiciary"."""
         return self.committee.removeprefix("Joint Committee on ").removeprefix("the ")
 
-    def matches(self, words: str) -> bool:
-        """Whether every word is in the bill number or title, as the page's search box does it."""
+    def matches(self, query: str) -> bool:
+        """Whether the page's search box would find this bill.
+
+        Every word or "quoted phrase" has to match, in any one of the parts separated by OR.
+        """
         searched = f"{self.bill} {self.title}".lower()
-        return all(w in searched for w in words.lower().split())
+        return any(
+            all(t.strip('"') in searched for t in re.findall(r'"[^"]+"|\S+', part.lower()))
+            for part in re.split(r"\s+OR\s+", query)
+        )
 
 
 @cache
@@ -883,7 +901,7 @@ def missing_votes() -> str:
     with pool().connection() as conn:
         tracked = bill_ids_with_pages(conn, data["session"])
     committees = sorted(data["committees"].values(), key=lambda c: (-c["missing"], c["name"]))
-    words = [(w, sum(r.matches(w) for r in rows)) for w in MISSING_VOTES_WORDS]
+    words = [(s, sum(r.matches(s.query) for r in rows)) for s in MISSING_VOTES_SEARCHES]
     return render_template(
         "pages/reports/missing_votes.html",
         data=data,
@@ -891,7 +909,6 @@ def missing_votes() -> str:
         tracked=tracked,
         csv_name=MISSING_VOTES_CSV,
         compiled=MISSING_VOTES_COMPILED,
-        example=next(r for r in rows if r.bill == MISSING_VOTES_EXAMPLE),
         total=sum(c["segments"] for c in committees),
         late=sum(c["late"] for c in committees),
         committees=committees,

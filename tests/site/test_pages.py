@@ -659,12 +659,13 @@ def test_missing_votes_report_lists_its_dataset(client: FlaskClient):
     assert missing == Counter(r["committee"] for r in rows)
     late = sum(c["late"] for c in data["committees"].values())
     assert late == sum(len(r["bills"]) for r in data["late_records"])
-    # A suggested word shows as many bills as searching for it lists.
-    words = re.findall(r'data-word="([^"]+)".*?<span class="n">(\d+)</span>', html)
-    assert words
-    for word, n in words:
-        found = [r for r in rows if all(w in r["title"].lower() for w in word.lower().split())]
-        assert int(n) == len(found) > 0, word
+    # A suggested search shows as many bills as its words or phrases find.
+    searches = re.findall(r'data-query="([^"]+)".*?<span class="n">(\d+)</span>', html)
+    assert searches
+    for query, n in searches:
+        terms = [t.strip('"').lower() for t in unescape(query).split(" OR ")]
+        found = [r for r in rows if any(t in r["title"].lower() for t in terms)]
+        assert int(n) == len(found) > 0, query
     # Sick leave bank bills name an employee, and the names stay out of the page and the CSV.
     for title in (r["title"] for r in rows if "sick leave bank for" in r["title"].lower()):
         assert "sick leave bank for [name omitted]" in title

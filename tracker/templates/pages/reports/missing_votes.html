@@ -2,9 +2,8 @@
 {% macro short(name) %}{{ name | replace('Joint Committee on the ', '') | replace('Joint Committee on ', '') }}{% endmacro %}
 {% macro official(bill_id) %}https://malegislature.gov/Bills/{{ data.session }}/{{ bill_id }}{% endmacro %}
 {% macro bill_cell(bill_id) %}{% if bill_id in tracked %}<a class="mono" href="{{ url_for('bills.bill', session=data.session, bill_id=bill_id) }}">{{ bill_id }}</a> <a class="source" href="{{ official(bill_id) }}" rel="noopener" aria-label="{{ bill_id }} on malegislature.gov">(source)</a>{% else %}<a class="mono" href="{{ official(bill_id) }}" rel="noopener">{{ bill_id }}</a>{% endif %}{% endmacro %}
-{% set found = total - rows | length %}
 {% block title %}Committee votes with no record posted | Beacon Hill Compliance Tracker{% endblock %}
-{% block description %}Search the {{ rows | length | number }} bills a Massachusetts joint committee acted on this session with no vote record found, and draft a public records request that describes the one you want.{% endblock %}
+{% block description %}Search the {{ rows | length | number }} bills a Massachusetts joint committee acted on this session with no vote record found, along with what the bill's history does say about each one.{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports/missing_votes.css', v=config.TRACKER_BUILD) }}">{% endblock %}
 {% block scripts %}<script src="{{ url_for('static', filename='js/reports/missing_votes.js', v=config.TRACKER_BUILD) }}" defer></script>{% endblock %}
 {% block structured_data %}
@@ -16,31 +15,9 @@
 <header class="page-head">
   <p class="kicker">Dataset &middot; 194th General Court</p>
   <h1>Committee votes with no record posted</h1>
-  <p class="dek">Joint committees acted on bills {{ total | number }} times this session in ways the Tracker expects a posted vote for. It found a vote record for {{ found | number }} of them. These are the other {{ rows | length | number }}, along with what the public record does say about each one, so you can ask for the rest.</p>
-  <p class="notices"><strong>Method</strong>&ldquo;No record found&rdquo; means the Tracker looked everywhere it knows committees post votes and came up empty. It can't tell whether a vote was taken and not posted, posted somewhere it doesn't look, or never taken, and this page doesn't guess.</p>
+  <p class="dek">Of the {{ total | number }} times a joint committee acted on a bill this session in a way the Tracker expects a posted vote for, there are {{ rows | length | number }} where it looked and couldn't find one. The committee, date, and wording from the bill's history are listed for each in case you want to request the vote itself.</p>
+  <p class="notices"><strong>Method</strong>The Tracker searches every place it knows committees post votes (they're <a href="#looked">listed at the bottom of the page</a>). There's no way to tell from the website whether a missing vote wasn't posted, was posted somewhere the Tracker doesn't search yet, or never happened in the first place.</p>
 </header>
-
-<section class="section">
-  <div class="list-head"><h2>What a missing record leaves out</h2></div>
-  <p class="aside">These two bills have the same title, went to the same committee, and were heard on the same day. A joint committee's House and Senate members vote separately on the bills filed in their own branch, so each one gets its own vote.</p>
-  <div class="table-scroll">
-  <table class="data-table compare">
-    <thead><tr><td></td><th scope="col">{{ bill_cell('S1330') }}</th><th scope="col">{{ bill_cell(example.bill) }}</th></tr></thead>
-    <tbody>
-      <tr><th scope="row">Title</th><td colspan="2">{{ example.title }}</td></tr>
-      <tr><th scope="row">Committee</th><td colspan="2">{{ example.committee_short }}</td></tr>
-      <tr><th scope="row">Heard</th><td colspan="2">June 10, 2025</td></tr>
-      <tr><th scope="row">Outcome</th><td>Accompanied a study order, December 8, 2025</td><td>{{ example.action }}, {{ example.day | long_day }}</td></tr>
-      <tr><th scope="row">Vote taken</th><td>November 21, 2025</td><td class="blank">No record found</td></tr>
-      <tr><th scope="row">Question</th><td>Study</td><td class="blank">No record found</td></tr>
-      <tr><th scope="row">Tally</th><td>5 Favorable, 0 Adverse, 1 Reserve Right</td><td class="blank">No record found</td></tr>
-      <tr><th scope="row">Who voted which way</th><td><a href="https://malegislature.gov/Bills/{{ data.session }}/S2809/Committee" rel="noopener">Listed by name</a></td><td class="blank">No record found</td></tr>
-    </tbody>
-  </table>
-  </div>
-  <p class="aside">(The vote date for S1330 comes from a copy of the page the Tracker saved on December 18, 2026. The Legislature's website has since moved votes to a new Committee tab, which doesn't show dates.)</p>
-  <p class="aside">{{ same_title }} of the {{ rows | length | number }} bills below have a bill from the other branch with the same title whose vote in the same committee was posted. (The same title doesn't guarantee the same text.)</p>
-</section>
 
 <section class="section" id="bills">
   <div class="list-head"><h2>Find a bill</h2><span class="meta" id="meta" aria-live="polite">{{ rows | length | number }} entries</span></div>
@@ -60,15 +37,14 @@
     </div>
   </form>
   <div class="words" id="words" role="group" aria-labelledby="words-label">
-    <p id="words-label">Not sure where to start? Pick a word from the titles:</p>
+    <p id="words-label">Common words from the titles, if you need somewhere to start. &ldquo;Local &amp; special&rdquo; is a catch-all for sick leave banks, bills about a single city or town, and anything that says &ldquo;municipal.&rdquo;</p>
     <ul>
-      {% for word, n in words %}<li><a href="{{ url_for('pages.missing_votes', q=word) }}#bills" data-word="{{ word }}"><span class="word">{{ word }}</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ (100 * n / words[0][1]) | round(1) }}" height="10"/></svg><span class="n">{{ n }}</span></a></li>{% endfor %}
+      {% for w, n in words %}<li><a href="{{ url_for('pages.missing_votes', q=w.query) }}#bills" data-query="{{ w.query }}"><span class="word">{{ w.label }}</span><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ (100 * n / words[0][1]) | round(1) }}" height="10"/></svg><span class="n">{{ n }}</span></a></li>{% endfor %}
     </ul>
   </div>
   <div class="table-scroll">
   <table class="data-table" id="table">
     <thead><tr>
-      <th scope="col" class="pick" hidden><span class="visually-hidden">Add to request</span></th>
       <th scope="col" aria-sort="ascending"><button type="button" data-key="bill">Bill</button></th>
       <th scope="col"><button type="button" data-key="title">Title</button></th>
       <th scope="col"><button type="button" data-key="committee">Committee</button></th>
@@ -78,7 +54,6 @@
     </tr></thead>
     <tbody>
     {% for r in rows %}<tr data-bill="{{ r.bill }}" data-title="{{ r.title }}" data-committee="{{ r.committee }}" data-day="{{ r.day | day }}" data-action="{{ r.action }}" data-text="{{ r.text }}" data-same="{{ r.same_title }}" data-searched="{{ r.searched | day }}" data-link="{{ r.link }}">
-      <td class="pick" hidden><input type="checkbox" aria-label="Add {{ r.bill }} to the request"></td>
       <td class="bill">{{ bill_cell(r.bill) }}</td>
       <td class="title">{{ r.title }}</td>
       <td class="committee">{{ r.committee_short }}</td>
@@ -93,25 +68,10 @@
   <p class="more" id="more-wrap" hidden><button class="btn small" id="more" type="button">Show 100 more</button> <button class="btn small" id="all" type="button">Show all</button></p>
 </section>
 
-<section class="section" id="request">
-  <div class="list-head"><h2>Turn it into a request</h2><span class="meta" id="request-meta" aria-live="polite">Example, using {{ example.bill }}</span></div>
-  <p class="aside">A records request has to describe the record well enough for somebody to go find it. The hard part here is knowing a record is missing in the first place; after that, the bill's history supplies the committee, the action, and the date.<span id="request-hint" hidden> Check the box next to any bill above and this text fills in.</span></p>
-  <pre class="snippet" id="request-text">This is a request for public records.
-
-Please send me a copy of the roll call or electronic poll showing how each member voted in committee on the following:
-
-{{ example.committee }}
-- {{ example.bill }}, "{{ example.title }}." The bill's history on malegislature.gov says "{{ example.text }}" on {{ example.day | long_day }}.
-
-I looked for this record on malegislature.gov and couldn't find it. If it's already posted, a link is fine. If no such record exists, please say so.</pre>
-  <p class="request-actions"><button class="btn primary" type="button" data-copy="request-text">Copy</button> <button class="btn" id="unpick" type="button" hidden>Clear selection</button></p>
-  <p class="aside">&ldquo;No such record exists&rdquo; is a useful answer too, because the website can't tell you that. This is a starting point and not legal advice. As of {{ compiled | long_day }}, which law covers the Legislature's records, and how far back, isn't settled.</p>
-</section>
-
 <section class="section">
   <div class="list-head"><h2>Records that turned up later</h2><span class="meta">{{ late }} bills, {{ late_records | length }} records</span></div>
   {% set first = late_records[0] %}
-  <p class="aside">A missing record isn't always missing for good. For {{ late }} more bills, a vote record was posted well after the committee acted. The largest one covers {{ first.bills | length }} bills the {{ short(data.committees[first.committee].name) }} committee acted on by {{ first.acted | long_day }}; {% if first.basis == 'absent' %}the Tracker still couldn't find it on {{ first.day | long_day }}, and it's there now{% else %}it was posted on {{ first.day | long_day }}{% endif %}.</p>
+  <p class="aside">Votes do sometimes show up late: the Tracker found {{ late }} bills where the record was posted well after the committee acted. The biggest batch is {{ first.bills | length }} bills the {{ short(data.committees[first.committee].name) }} committee acted on by {{ first.acted | long_day }}. Their shared vote was {% if first.basis == 'absent' %}added to {{ first.name | replace(', ', "'s ") }} sometime after {{ first.day | long_day }}, the last time the Tracker checked for it and found nothing{% else %}posted on {{ first.day | long_day }}{% endif %}.</p>
   <div class="table-scroll">
   <table class="data-table files">
     <thead><tr><th scope="col">Record</th><th scope="col">Committee</th><th scope="col">Committee acted</th><th scope="col">Posted</th><th scope="col" class="num">Bills</th></tr></thead>
@@ -120,7 +80,7 @@ I looked for this record on malegislature.gov and couldn't find it. If it's alre
     </tbody>
   </table>
   </div>
-  <p class="aside">&ldquo;After&rdquo; means the record has no date of its own, so the table shows the last day the Tracker looked and didn't find it.</p>
+  <p class="aside">Some records aren't dated. For those, &ldquo;After&rdquo; is the last day the Tracker looked and didn't see them.</p>
 </section>
 
 <section class="section">
@@ -143,12 +103,12 @@ I looked for this record on malegislature.gov and couldn't find it. If it's alre
 
 <div class="notes">
   <p><a class="btn small" href="{{ url_for('pages.document', filename=csv_name) }}" download>Download the full dataset (CSV)</a></p>
-  <p><strong>Where the Tracker looked:</strong> The Committee tab on the bill's page (and the Committee Vote tab it replaced in December 2026), vote files linked from that page, the same tabs on a bill it accompanied, files attached to the committee's hearings, and the committee's Documents tab. The CSV gives the date of the last search for each bill.</p>
-  <p><strong>Study orders:</strong> When a reporting deadline passes, <a href="{{ url_for('pages.hr27') }}">House Rule 27</a> and Joint Rule 10 have the chair send the bill to study, and neither one calls for a vote first. {{ data.study_after_deadline }} of the {{ (actions | first)[1] }} study orders listed here came after the deadline the Tracker calculated, but their histories don't cite either rule. The {{ hr27_bills | number }} bills whose histories do cite House Rule 27 have their own report and aren't in this one.</p>
-  <p><strong>Actions:</strong> The filter groups the wording in each bill's history, and nothing else. &ldquo;Reported favorably&rdquo; includes &ldquo;ought to pass,&rdquo; which is how Joint Rule 10A words a favorable report.</p>
-  <p><strong>Not included:</strong> House and Senate committees, bills a committee hasn't acted on, and votes taken before the Joint Rules took effect on June 26, 2025. I also took employees' names out of the titles of sick leave bank bills. The bill numbers still link to the originals.</p>
-  <p>Compiled {{ compiled | long_day }}. If you find one of these records, or get one through a request, <a href="{{ url_for('pages.contact') }}">send it to me</a> and I'll take a look. See the <a href="{{ url_for('pages.methodology') }}">methodology</a> for how votes are judged.</p>
+  <p id="looked"><strong>Where the Tracker looked:</strong> The Committee tab on the bill's page (and the Committee Vote tab it replaced in December 2026), vote files linked from that page, the same tabs on a bill it accompanied, files attached to the committee's hearings, and the committee's Documents tab. The CSV gives the date of the last search for each bill.</p>
+  <p><strong>Study orders:</strong> Neither <a href="{{ url_for('pages.hr27') }}">House Rule 27</a> nor Joint Rule 10 calls for a vote when the chair sends a bill to study for missing its reporting deadline. Most of the study orders here ({{ data.study_after_deadline }} of {{ (actions | first)[1] }}) came after the deadline the Tracker calculated, but I can't say whether either rule was the reason because the bills' histories don't cite one. When a history does cite House Rule 27, the bill is in <a href="{{ url_for('pages.hr27') }}">its own report</a> instead (there are {{ hr27_bills | number }} of those).</p>
+  <p><strong>Same title:</strong> A bill number in the last column means the other branch had a bill with the same title and its vote did get posted by the same committee. That's the case for {{ same_title }} of the {{ rows | length | number }}. House and Senate members of a joint committee vote separately on their own branch's bills, hence the two votes. Check the text before comparing them; bills can share a title and still say different things.</p>
+  <p><strong>Actions:</strong> The filter goes by the wording in the bill's history. &ldquo;Ought to pass&rdquo; counts as &ldquo;reported favorably&rdquo; per Joint Rule 10A.</p>
+  <p><strong>Not included:</strong> House and Senate committees, bills no committee has acted on yet, and anything voted on before the Joint Rules took effect on June 26, 2025. I took out the employees' names that appear in the titles of sick leave bank bills; the links still go to the originals.</p>
+  <p>Compiled {{ compiled | long_day }} using the standards in the <a href="{{ url_for('pages.methodology') }}">methodology</a>. If you track one of these down, through a records request or otherwise, please <a href="{{ url_for('pages.contact') }}">send it my way</a>.</p>
 </div>
-<div class="picked" id="picked" hidden><span id="picked-n" aria-live="polite"></span> <a class="btn small" href="#request">See the request</a></div>
 </div>
 {% endblock %}

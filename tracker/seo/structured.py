@@ -137,7 +137,6 @@ def missing_votes_dataset(
         "url": site_url(url_for("pages.missing_votes")),
         "keywords": [
             "committee votes",
-            "public records request",
             "Massachusetts Legislature",
             "Joint Rule 1D",
         ],
