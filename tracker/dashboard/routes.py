@@ -25,6 +25,7 @@ from tracker.auth.current import require_user
 from tracker.bills import queries as bill_queries
 from tracker.changes import queries as changes
 from tracker.changes.queries import ShownRelease
+from tracker.committees import queries as committee_queries
 from tracker.dashboard import figures, queries
 from tracker.dashboard.filters import CHAMBERS, PAGE_SIZE, SORT_TEXT, DashboardFilters
 from tracker.db import pool
@@ -37,6 +38,8 @@ from tracker.web import page_etag, respond_cacheable, site_status, site_url
 
 bp = Blueprint("dashboard", __name__)
 
+_SUGGESTIONS = 8
+_SUGGESTED_COMMITTEES = 3
 
 STATUS_OPTIONS = [
     (LABEL_FILTER[label], label)
@@ -202,6 +205,33 @@ def search() -> BaseResponse:
             return redirect(url_for("bills.bill", session=status.session, bill_id=found[0]), 302)
     home, query = url_for("dashboard.index"), filters.query_string()
     return redirect(f"{home}?{query}#results" if query else home, 302)
+
+
+@bp.get("/suggest")
+def suggest() -> Response:
+    """Committees and bills matching what is typed so far in the header's search box."""
+    try:
+        filters = DashboardFilters.from_args({"q": request.args.get("q", "")})
+    except ValidationError as exc:
+        abort(400, description=_describe(exc))
+    status = site_status()
+    committees, bills = [], []
+    if status is not None and filters.word_prefixes:
+        session, words = status.session, filters.word_prefixes
+        with pool().connection() as conn:
+            committees = committee_queries.suggestions(conn, session, words, _SUGGESTED_COMMITTEES)
+            room = _SUGGESTIONS - len(committees)
+            bills = bill_queries.suggestions(conn, session, filters.named_bills, words, room)
+    response = make_response(
+        render_template(
+            "partials/_suggestions.html",
+            session=status.session if status else None,
+            committees=committees,
+            bills=bills,
+        )
+    )
+    response.headers["Cache-Control"] = "public, max-age=300"
+    return response
 
 
 def download_url(session: int, filters: DashboardFilters) -> str:

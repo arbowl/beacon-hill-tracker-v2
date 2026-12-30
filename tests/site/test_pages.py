@@ -915,6 +915,32 @@ def test_search_before_any_data(client: FlaskClient):
     assert client.get("/search?q=H10").location == "/?q=H10#results"
 
 
+def _suggested(client: FlaskClient, q: str) -> list[str]:
+    return re.findall(r'href="([^"]+)"', _text(client, "/suggest", query_string={"q": q}))
+
+
+def test_suggestions_hold_while_a_word_is_typed(client: FlaskClient, published: None):
+    title = "An Act relative to increasing transparency in juvenile court proceedings"
+    bill = next(b for b in bundle_dict("J19")["bills"] if b["title"] == title)
+    for n in range(6, len("transparency") + 1):
+        q = "juvenile " + "transparency"[:n]
+        assert f"/bills/194/{bill['bill_id']}" in _suggested(client, q), q
+    assert _suggested(client, "judic")[0] == "/committees/194/J19"
+    assert not _suggested(client, "zzzz")
+
+
+def test_suggestions_for_a_number_start_with_the_bill_it_names(client: FlaskClient, pusher: Pusher):
+    pusher.push({"J45": _with_owed_nothing()})
+    # H9999 is in no list of segments, but it has a page.
+    for q in ("H9999", "h.9999", "9999", "H99"):
+        assert _suggested(client, q)[0] == "/bills/194/H9999", q
+
+
+@pytest.mark.parametrize("q", ["", "  ", "'", "a' | b", "&|!():*\\", "<->", "caf\u00e9 \u00b2"])
+def test_suggestions_accept_any_text(client: FlaskClient, published: None, q: str):
+    assert client.get("/suggest", query_string={"q": q}).status_code == 200
+
+
 def test_number_shared_by_two_bills_links_to_both(
     client: FlaskClient, pusher: Pusher, db: Connection
 ):

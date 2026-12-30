@@ -1,0 +1,7 @@
+{# Options for the header search's listbox; site.js opens it and moves between them. #}
+{% for c in committees %}
+<a role="option" id="suggest-committee-{{ c.committee_id }}" aria-selected="false" tabindex="-1" href="{{ committee_path(c.committee_id, session) }}">{{ c.name }}</a>
+{% endfor %}
+{% for b in bills %}
+<a role="option" id="suggest-bill-{{ b.bill_id }}" aria-selected="false" tabindex="-1" href="{{ url_for('bills.bill', session=session, bill_id=b.bill_id) }}"><b>{{ b.bill_id }}</b> <span>{{ b.title or '' }}</span></a>
+{% endfor %}

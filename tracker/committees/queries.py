@@ -67,6 +67,19 @@ def session_table(conn: Connection, session: int) -> list[dict[str, Any]]:
     ).fetchall()
 
 
+def suggestions(
+    conn: Connection, session: int, word_prefixes: str, limit: int
+) -> list[dict[str, Any]]:
+    """Committees with a page whose name has the words; word_prefixes is a tsquery."""
+    return conn.execute(
+        "SELECT c.committee_id, c.name FROM committees c"
+        " JOIN committee_stats s USING (session, committee_id)"
+        " WHERE c.session = %s AND to_tsvector('simple', c.name) @@ %s::tsquery"
+        " ORDER BY c.name, c.committee_id LIMIT %s",
+        (session, word_prefixes, limit),
+    ).fetchall()
+
+
 def committee_record(conn: Connection, session: int, committee_id: str) -> CommitteeRecord | None:
     """The committee's identity, counts, and referral span; None without live segments."""
     row = conn.execute(

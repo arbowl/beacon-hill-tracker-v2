@@ -14,6 +14,7 @@ from tracker.display import NotShownFilter, StatusFilter
 
 # H172, h.172, HB 172, H.B. 172. Not HD172 or SD172, which are docket numbers.
 _BILL_QUERY = re.compile(r"^\s*([HS])\s*\.?\s*(?:B\s*\.?\s*)?(\d+)\s*$", re.I)
+_WORD = re.compile(r"[^\W_]+")
 PAGE_SIZE = 50
 
 # The committee filter also takes a chamber letter, selecting all of that chamber's committees.
@@ -117,6 +118,11 @@ class DashboardFilters(BaseModel):
         if self.q.isdecimal():
             return (f"H{int(self.q)}", f"S{int(self.q)}")
         return ()
+
+    @property
+    def word_prefixes(self) -> str:
+        """A tsquery for text with a word starting with each word of q; '' if q has none."""
+        return " & ".join(f"'{word}':*" for word in _WORD.findall(self.q.lower()))
 
     @property
     def chamber(self) -> str | None:

@@ -45,8 +45,11 @@
     </nav>
     <form class="site-search" action="{{ url_for('dashboard.search') }}" method="get" role="search">
       <label class="visually-hidden" for="site-search">Search bills by number or keyword</label>
-      <input id="site-search" name="q" type="search" maxlength="100" placeholder="Bill number or keyword" autocomplete="off">
+      <input id="site-search" name="q" type="search" maxlength="100" placeholder="Bill number or keyword" autocomplete="off"
+             role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="site-suggest"
+             hx-get="{{ url_for('dashboard.suggest') }}" hx-trigger="input changed delay:200ms" hx-target="#site-suggest" hx-swap="innerHTML" hx-sync="this:replace">
       <button type="submit">Search</button>
+      <div class="suggest" id="site-suggest" role="listbox" aria-label="Suggestions" hidden></div>
     </form>
     {% if current_user() %}
     <a class="nav-account" href="{{ url_for('watch.index') }}"{% if request.endpoint == 'watch.index' %} aria-current="page"{% endif %}>Watchlist</a>

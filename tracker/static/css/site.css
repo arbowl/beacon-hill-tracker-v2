@@ -67,12 +67,18 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; line-height: 1.25
 .nav a[aria-current="page"] { border-bottom-color: var(--c-accent); }
 .nav-account { border: 1px solid var(--c-text); border-radius: 3px; white-space: nowrap; }
 .nav-account:hover { background: var(--c-text); color: var(--c-surface); }
-.site-search { display: flex; flex: 0 1 280px; min-width: 0; border: 1px solid #d6d3d1; border-radius: 3px; background: var(--c-surface); }
+.site-search { position: relative; display: flex; flex: 0 1 280px; min-width: 0; border: 1px solid #d6d3d1; border-radius: 3px; background: var(--c-surface); }
 .site-search input { flex: 1; width: 100%; min-width: 0; font: inherit; font-size: 14px; color: var(--c-text); background: none; border: 0; padding: 7px 10px; }
 .site-search button { font: inherit; font-size: 13px; font-weight: 500; color: var(--c-link); background: none; border: 0; border-left: 1px solid #d6d3d1; padding: 0 12px; cursor: pointer; }
 .site-search:focus-within { outline: 2px solid var(--c-link); border-color: var(--c-link); }
 .site-search input:focus { outline: none; }
 .site-search button:focus-visible { outline-offset: -2px; }
+.suggest { position: absolute; z-index: 30; top: calc(100% + 6px); right: -1px; width: max(100% + 2px, 440px); padding: 4px 0; background: var(--c-surface); border: 1px solid #d6d3d1; border-radius: 3px; box-shadow: 0 4px 12px rgba(28, 25, 23, .18); }
+.suggest a { display: flex; gap: 12px; padding: 8px 12px; font-size: 14px; line-height: 1.4; color: var(--c-text); text-decoration: none; }
+.suggest a:hover, .suggest a[aria-selected="true"] { background: var(--c-accent-tint); }
+.suggest b { flex: 0 0 5ch; font-family: var(--font-mono); font-weight: 500; color: var(--c-accent); }
+/* Some titles run to a paragraph. */
+.suggest span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 /* Too narrow for one row: the name and search go above the nav and account link. */
 @media (min-width: 721px) and (max-width: 1200px) {
   .site-header .container { gap: 4px 24px; padding-top: 12px; }
@@ -82,6 +88,7 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; line-height: 1.25
 }
 @media (max-width: 720px) {
   .site-search { order: 1; flex: 1 1 100%; margin-bottom: 12px; }
+  .suggest { width: calc(100% + 2px); }
   /* Safari on iPhone zooms the page when a focused input's text is under 16px. */
   .site-search input { font-size: 16px; }
   .site-header .container { gap: 4px 6px; padding-top: 12px; padding-bottom: 4px; }

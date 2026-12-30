@@ -54,6 +54,12 @@ class SegmentRef:
 
 
 @dataclass(frozen=True)
+class BillTitle:
+    bill_id: str
+    title: str | None
+
+
+@dataclass(frozen=True)
 class Cite:
     short: str
     long: str
@@ -212,6 +218,33 @@ def with_pages(conn: Connection, session: int, bill_ids: Sequence[str]) -> list[
         {"session": session, "bill_ids": list(bill_ids)},
     ).fetchall()
     return [r["bill_id"] for r in rows]
+
+
+def suggestions(
+    conn: Connection, session: int, named: Sequence[str], word_prefixes: str, limit: int
+) -> list[BillTitle]:
+    """Bills whose number starts with one of named, then those whose title has the words.
+
+    word_prefixes is a tsquery. As in the bill list's search, only bills with a live segment
+    are found by title.
+    """
+    by_number = by_title = []
+    if named:
+        by_number = conn.execute(
+            f"SELECT bill_id, max(title) AS title FROM ({_SESSION_BILLS}) b"
+            " WHERE bill_id LIKE ANY(%(patterns)s)"
+            " GROUP BY bill_id ORDER BY min(bill_num), bill_id LIMIT %(limit)s",
+            {"session": session, "patterns": [f"{b}%" for b in named], "limit": limit},
+        ).fetchall()
+    if word_prefixes and len(by_number) < limit:
+        by_title = conn.execute(
+            "SELECT DISTINCT ON (bill_num, bill_id) bill_id, title FROM current_tenures"
+            " WHERE session = %s AND title_words @@ %s::tsquery"
+            " ORDER BY bill_num, bill_id LIMIT %s",
+            (session, word_prefixes, limit),
+        ).fetchall()
+    found = {r["bill_id"]: r["title"] for r in (*by_number, *by_title)}
+    return [BillTitle(bill_id, title) for bill_id, title in found.items()][:limit]
 
 
 def bill_segments(conn: Connection, session: int, bill_id: str) -> list[dict[str, Any]]:

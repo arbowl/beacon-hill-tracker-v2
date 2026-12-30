@@ -172,6 +172,73 @@
     sync();
   }
 
+  // Suggestions under the header's search box. The handlers are on the document because htmx
+  // replaces the header when it restores a page from history.
+  var MIN_CHARS = 2;
+  function searchBox() { return document.getElementById("site-search"); }
+  function suggestions() { return document.getElementById("site-suggest"); }
+
+  function highlight(option) {
+    Array.prototype.forEach.call(suggestions().children, function (o) {
+      o.setAttribute("aria-selected", String(o === option));
+    });
+    if (option) searchBox().setAttribute("aria-activedescendant", option.id);
+    else searchBox().removeAttribute("aria-activedescendant");
+  }
+
+  function showSuggestions(open) {
+    if (!searchBox()) return;
+    suggestions().hidden = !open;
+    searchBox().setAttribute("aria-expanded", String(open));
+    highlight(null);
+  }
+
+  function tooShort() { return searchBox().value.trim().length < MIN_CHARS; }
+
+  document.addEventListener("input", function (event) {
+    if (event.target === searchBox() && tooShort()) {
+      htmx.trigger(searchBox(), "htmx:abort");
+      showSuggestions(false);
+    }
+  });
+  document.addEventListener("htmx:beforeRequest", function (event) {
+    if (event.target === searchBox() && tooShort()) event.preventDefault();
+  });
+  document.addEventListener("htmx:afterSwap", function (event) {
+    if (event.target !== suggestions()) return;
+    showSuggestions(suggestions().children.length > 0 && document.activeElement === searchBox());
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.target !== searchBox() || event.isComposing) return;
+    var list = suggestions();
+    var options = Array.prototype.slice.call(list.children);
+    var at = options.findIndex(function (o) { return o.getAttribute("aria-selected") === "true"; });
+    if (event.key === "Escape" && !list.hidden) {
+      // Without this, Escape also clears the box.
+      event.preventDefault();
+      showSuggestions(false);
+    } else if (event.key === "Enter" && at >= 0) {
+      event.preventDefault();
+      window.location.href = options[at].href;
+    } else if ((event.key === "ArrowDown" || event.key === "ArrowUp") && options.length && !tooShort()) {
+      event.preventDefault();
+      if (list.hidden) showSuggestions(true);
+      // One stop past either end is the box itself, with nothing highlighted.
+      var stops = options.length + 1;
+      var next = (at + 1 + (event.key === "ArrowDown" ? 1 : stops - 1)) % stops;
+      highlight(next ? options[next - 1] : null);
+    }
+  });
+  // Keeps focus in the box, so that pressing a suggestion does not close the list before the click.
+  document.addEventListener("mousedown", function (event) {
+    if (suggestions() && suggestions().contains(event.target)) event.preventDefault();
+  });
+  document.addEventListener("focusout", function (event) {
+    if (event.target === searchBox()) showSuggestions(false);
+  });
+  window.addEventListener("pagehide", function () { showSuggestions(false); });
+
   document.addEventListener("DOMContentLoaded", initEmbedBuilder);
   document.addEventListener("DOMContentLoaded", initCharts);
   document.addEventListener("DOMContentLoaded", initToc);

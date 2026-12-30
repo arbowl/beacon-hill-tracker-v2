@@ -84,6 +84,7 @@ def test_dashboard_at_scale(pusher: Pusher, client: FlaskClient, db: Connection)
 
     urls = ["/?" + DashboardFilters.from_args(a).query_string() for a in FILTERS]
     urls.append("/?" + second_page.query_string(after=second_page.after))
+    urls += ["/suggest?q=" + q for q in ("H1", "17", "an", "nondiscl", "joint")]
     for url in urls:
         client.get(url)
     for headers in ({}, {"HX-Request": "true"}):

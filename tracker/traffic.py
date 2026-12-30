@@ -25,7 +25,8 @@ from tracker.db import pool
 
 log = logging.getLogger(__name__)
 
-_SKIP_PATHS = frozenset({"/healthz"})
+# Health checks, and the suggestions fetched as someone types in the header's search box.
+_SKIP_PATHS = frozenset({"/healthz", "/suggest"})
 _MAX_UA = 300
 _lock = threading.Lock()
 _salt: tuple[date, bytes] | None = None
