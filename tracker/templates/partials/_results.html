@@ -12,6 +12,9 @@
       </select>
     </div>
   </div>
+  {% if named_bills %}
+  <p class="seg-note">Bill page{{ 's' if named_bills | length != 1 }}: {% for b in named_bills %}<a class="mono" href="{{ url_for('bills.bill', session=session, bill_id=b) }}">{{ b }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
   {% set quiet = owed_nothing.values() | sum if owed_nothing else 0 %}
   {% if quiet %}
   <p class="seg-note">{{ quiet | number }} more referral{{ 's' if quiet != 1 }} to this committee owe{{ 's' if quiet == 1 }} nothing under the rules tracked here{% if owed_nothing.none_yet %} ({{ owed_nothing.none_yet | number }} until the committee reports){% endif %}{% if owed_nothing.accompanied %} ({{ owed_nothing.accompanied | number }} as part of a study order or new draft checked instead){% endif %}{% if owed_nothing.record_incomplete %} ({{ owed_nothing.record_incomplete | number }} where the legislative record does not show how the bill came before the committee){% endif %}. They have no status and count toward no total; each is listed on its bill's page.</p>

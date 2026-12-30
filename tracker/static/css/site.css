@@ -67,7 +67,23 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; line-height: 1.25
 .nav a[aria-current="page"] { border-bottom-color: var(--c-accent); }
 .nav-account { border: 1px solid var(--c-text); border-radius: 3px; white-space: nowrap; }
 .nav-account:hover { background: var(--c-text); color: var(--c-surface); }
+.site-search { display: flex; flex: 0 1 280px; min-width: 0; border: 1px solid #d6d3d1; border-radius: 3px; background: var(--c-surface); }
+.site-search input { flex: 1; width: 100%; min-width: 0; font: inherit; font-size: 14px; color: var(--c-text); background: none; border: 0; padding: 7px 10px; }
+.site-search button { font: inherit; font-size: 13px; font-weight: 500; color: var(--c-link); background: none; border: 0; border-left: 1px solid #d6d3d1; padding: 0 12px; cursor: pointer; }
+.site-search:focus-within { outline: 2px solid var(--c-link); border-color: var(--c-link); }
+.site-search input:focus { outline: none; }
+.site-search button:focus-visible { outline-offset: -2px; }
+/* Too narrow for one row: the name and search go above the nav and account link. */
+@media (min-width: 721px) and (max-width: 1200px) {
+  .site-header .container { gap: 4px 24px; padding-top: 12px; }
+  .site-search { margin-left: auto; }
+  .nav { order: 1; flex: 1 0 60%; margin-left: -12px; }
+  .nav-account { order: 1; margin-bottom: 6px; }
+}
 @media (max-width: 720px) {
+  .site-search { order: 1; flex: 1 1 100%; margin-bottom: 12px; }
+  /* Safari on iPhone zooms the page when a focused input's text is under 16px. */
+  .site-search input { font-size: 16px; }
   .site-header .container { gap: 4px 6px; padding-top: 12px; padding-bottom: 4px; }
   .wordmark { flex-basis: 100%; min-width: 0; }
   .nav { margin-left: -4px; gap: 0; }
@@ -418,7 +434,7 @@ textarea.input { resize: vertical; font-family: var(--font-ui); }
 .field.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .data-table td.num, .data-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .updated span { display: block; color: var(--c-muted); }
-.seg { scroll-margin-top: 16px; }
+.seg, #results { scroll-margin-top: 16px; }
 .btn.wide { width: 100%; }
 .watch { display: inline-flex; gap: 8px; align-items: center; margin: 0; }
 .watch .muted { font-size: 13px; }

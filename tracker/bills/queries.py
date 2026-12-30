@@ -1,5 +1,6 @@
 """Bill permalink and audit-trail queries."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
@@ -182,6 +183,16 @@ def bill_ids_with_pages(conn: Connection, session: int) -> frozenset[str]:
         f"SELECT DISTINCT bill_id FROM ({_SESSION_BILLS}) b", {"session": session}
     ).fetchall()
     return frozenset(r["bill_id"] for r in rows)
+
+
+def with_pages(conn: Connection, session: int, bill_ids: Sequence[str]) -> list[str]:
+    """Those of bill_ids that have a page in the session."""
+    rows = conn.execute(
+        f"SELECT DISTINCT bill_id FROM ({_SESSION_BILLS}) b WHERE bill_id = ANY(%(bill_ids)s)"
+        " ORDER BY bill_id",
+        {"session": session, "bill_ids": list(bill_ids)},
+    ).fetchall()
+    return [r["bill_id"] for r in rows]
 
 
 def bill_segments(conn: Connection, session: int, bill_id: str) -> list[dict[str, Any]]:

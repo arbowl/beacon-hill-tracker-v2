@@ -88,8 +88,15 @@ def _where(
         conds.append(sql.SQL("bill_id LIKE %(prefix)s"))
         params["prefix"] = f.bill_prefix + "%"
     elif f.q:
-        conds.append(sql.SQL("search @@ websearch_to_tsquery('english', %(q)s)"))
-        params["q"] = f.q
+        # A bare number may be a bill's or a word in a title, such as a fiscal year.
+        conds.append(
+            sql.SQL(
+                "(search @@ websearch_to_tsquery('english', %(q)s) OR bill_id = ANY(%(named)s))"
+            )
+            if f.named_bills
+            else sql.SQL("search @@ websearch_to_tsquery('english', %(q)s)")
+        )
+        params |= {"q": f.q, "named": list(f.named_bills)}
     keyset = f.keyset
     if with_keyset and keyset is not None:
         names = SORT_KEYS[f.sort]

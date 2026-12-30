@@ -12,7 +12,8 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from tracker.display import StatusFilter
 
-_BILL_QUERY = re.compile(r"^\s*([HS])\s*\.?\s*(\d+)\s*$", re.I)
+# H172, h.172, HB 172, H.B. 172. Not HD172 or SD172, which are docket numbers.
+_BILL_QUERY = re.compile(r"^\s*([HS])\s*\.?\s*(?:B\s*\.?\s*)?(\d+)\s*$", re.I)
 PAGE_SIZE = 50
 
 # The committee filter also takes a chamber letter, selecting all of that chamber's committees.
@@ -48,7 +49,7 @@ _KEY_TYPES = {
 
 
 def normalize_bill_id(text: str) -> str | None:
-    """'h.10' -> 'H10'; None if text is not a bill number."""
+    """'h.10' or 'HB 10' -> 'H10'; None if text is not a bill number."""
     match = _BILL_QUERY.match(text)
     return f"{match[1].upper()}{int(match[2])}" if match else None
 
@@ -106,6 +107,15 @@ class DashboardFilters(BaseModel):
         if self.q.upper() in ("H", "S"):
             return self.q.upper()
         return normalize_bill_id(self.q)
+
+    @property
+    def named_bills(self) -> tuple[str, ...]:
+        """The bill IDs q could name: one for 'h.10', the House and Senate bills for '10'."""
+        if bill_id := normalize_bill_id(self.q):
+            return (bill_id,)
+        if self.q.isdecimal():
+            return (f"H{int(self.q)}", f"S{int(self.q)}")
+        return ()
 
     @property
     def chamber(self) -> str | None:

@@ -43,6 +43,11 @@
       {% endfor %}
       <a href="{{ url_for('updates.index') }}"{% if request.endpoint in ('updates.index', 'updates.show') %} aria-current="page"{% endif %}>Updates</a>
     </nav>
+    <form class="site-search" action="{{ url_for('dashboard.search') }}" method="get" role="search">
+      <label class="visually-hidden" for="site-search">Search bills by number or keyword</label>
+      <input id="site-search" name="q" type="search" maxlength="100" placeholder="Bill number or keyword" autocomplete="off">
+      <button type="submit">Search</button>
+    </form>
     {% if current_user() %}
     <a class="nav-account" href="{{ url_for('watch.index') }}"{% if request.endpoint == 'watch.index' %} aria-current="page"{% endif %}>Watchlist</a>
     {% else %}

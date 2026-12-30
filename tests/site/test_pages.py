@@ -825,6 +825,51 @@ def test_record_gap_shows_its_note(client: FlaskClient, pusher: Pusher, db: Conn
     assert (rebuilt.reason.value, rebuilt.note) == ("record_incomplete", note)
 
 
+def test_search_opens_the_one_bill_it_names(client: FlaskClient, pusher: Pusher):
+    pusher.push({"J45": _with_owed_nothing()})
+    # H9999 is in no list of segments, but it has a page.
+    for q in ("H9999", "h.9999", "HB 9999", "H.B. 9999", "9999"):
+        response = client.get("/search", query_string={"q": q})
+        assert response.status_code == 302 and response.location == "/bills/194/H9999", q
+
+
+@pytest.mark.parametrize(
+    "q, location",
+    [
+        ("cottage food", "/?q=cottage+food#results"),
+        ("H99999", "/?q=H99999#results"),
+        ("HD9999", "/?q=HD9999#results"),
+        ("  ", "/"),
+    ],
+)
+def test_search_lists_bills_when_it_names_none(
+    client: FlaskClient, published: None, q: str, location: str
+):
+    response = client.get("/search", query_string={"q": q})
+    assert response.status_code == 302 and response.location == location
+
+
+def test_search_before_any_data(client: FlaskClient):
+    assert client.get("/search?q=H10").location == "/?q=H10#results"
+
+
+def test_number_shared_by_two_bills_links_to_both(
+    client: FlaskClient, pusher: Pusher, db: Connection
+):
+    pusher.push({"J45": bundle_dict("J45")})
+    listed = db.execute(
+        "SELECT bill_id, bill_num FROM current_tenures WHERE bill_id LIKE 'H%%' LIMIT 1"
+    ).fetchone()
+    number = listed["bill_num"]
+    pusher.push({"J45": _with_owed_nothing(f"S{number}")})
+
+    assert client.get(f"/search?q={number}").location == f"/?q={number}#results"
+    html = _text(client, f"/?q={number}")
+    assert f"tenure=194/{listed['bill_id']}:" in unescape(html)
+    for bill_id in (f"H{number}", f"S{number}"):
+        assert f'<a class="mono" href="/bills/194/{bill_id}">' in html
+
+
 def test_committee_names_link_to_committee_pages(client: FlaskClient, pusher: Pusher):
     without_page = _with_owed_nothing()
     without_page["tenures"] = []

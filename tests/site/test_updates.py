@@ -168,7 +168,7 @@ def test_future_posts_are_hidden_until_their_day(
 def test_no_updates(client: FlaskClient, app: Flask, tmp_path: Path):
     _install(app, tmp_path)
     html = client.get("/updates").get_data(as_text=True)
-    assert "No updates have been posted yet" in html and "<form" not in html
+    assert "No updates have been posted yet" in html and 'action="/updates"' not in html
     assert "The latest is" not in client.get("/about").get_data(as_text=True)
 
 

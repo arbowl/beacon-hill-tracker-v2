@@ -16,6 +16,7 @@ from flask import (
     url_for,
 )
 from pydantic import ValidationError
+from werkzeug.wrappers import Response as BaseResponse
 
 from beacon_contract.v1 import ComplianceLabel
 from tracker.bills import queries as bill_queries
@@ -164,6 +165,9 @@ def index() -> Response:
             status_options=STATUS_OPTIONS,
             sort_options=list(SORT_TEXT.items()),
             page_size=PAGE_SIZE,
+            named_bills=bill_queries.with_pages(conn, session, filters.named_bills)
+            if filters.named_bills
+            else [],
             list_url=url_for("dashboard.index"),
             share_url=request.url_root.rstrip("/") + "/?" + filters.query_string()
             if filters.query_string()
@@ -175,6 +179,23 @@ def index() -> Response:
     query = filters.query_string(after=filters.after)
     response.headers["HX-Push-Url"] = f"/?{query}" if query else "/"
     return response
+
+
+@bp.get("/search")
+def search() -> BaseResponse:
+    """The header's search box: a bill's page if the text names one bill, else the bill list."""
+    try:
+        filters = DashboardFilters.from_args({"q": request.args.get("q", "")})
+    except ValidationError as exc:
+        abort(400, description=_describe(exc))
+    status = site_status()
+    if status is not None and filters.named_bills:
+        with pool().connection() as conn:
+            found = bill_queries.with_pages(conn, status.session, filters.named_bills)
+        if len(found) == 1:
+            return redirect(url_for("bills.bill", session=status.session, bill_id=found[0]), 302)
+    home, query = url_for("dashboard.index"), filters.query_string()
+    return redirect(f"{home}?{query}#results" if query else home, 302)
 
 
 def _describe(exc: ValidationError) -> str:
