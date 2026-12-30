@@ -35,7 +35,7 @@
       <thead><tr><th scope="col">Requirement</th>{% for s in status_order %}<th scope="col" class="num">{{ status_text[s] }}</th>{% endfor %}</tr></thead>
       <tbody>
         {% for row in requirements.rows %}
-        <tr><th scope="row">{{ rule_link(row.requirement, session, requirement_text[row.requirement]) }}</th>{% for n in row.counts %}<td class="num">{{ n | number }}</td>{% endfor %}</tr>
+        <tr><th scope="row">{{ rule_link(row.requirement, session, requirement_text[row.requirement]) }}</th>{% for n in row.counts %}<td class="num">{% if n and status_order[loop.index0] == unmet %}<a href="{{ list_url }}?not_shown={{ requirement_filter[row.requirement] }}#results" aria-label="{{ n | number }} not shown for {{ requirement_text[row.requirement] | lower }}: list them">{{ n | number }}</a>{% else %}{{ n | number }}{% endif %}</td>{% endfor %}</tr>
         {% endfor %}
       </tbody>
     </table>
@@ -72,6 +72,7 @@
         <legend>Compliance status</legend>
         {% include "partials/_status_radios.html" %}
       </fieldset>
+      {% include "partials/_rule_select.html" %}
       <noscript><button class="btn small" type="submit">Apply filters</button></noscript>
     </form>
   </aside>

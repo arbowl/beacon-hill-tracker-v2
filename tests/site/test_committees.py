@@ -59,13 +59,18 @@ def test_requirement_table_counts_every_checked_segment(
     assert row is not None
     rows = re.findall(
         r'<tr><th scope="row"><a href="/rules/194/[a-z-]+">([^<]+)</a></th>'
-        r'((?:<td class="num">[\d,]+</td>){4})</tr>',
+        r'((?:<td class="num">(?:<a [^>]+>)?[\d,]+(?:</a>)?</td>){4})</tr>',
         html,
     )
     assert [name for name, _ in rows] == ["Hearing notice", "Summary", "Vote", "Reported out"]
     for name, cells in rows:
         counts = [int(n.replace(",", "")) for n in re.findall(r">([\d,]+)<", cells)]
         assert sum(counts) == row["checked"], name
+        # The "not shown" count links to a list of exactly that many segments.
+        links = re.findall(r'<a href="([^"#]+)#results"[^>]*>([\d,]+)</a>', cells)
+        assert [n for _, n in links] == [f"{counts[2]:,}"] * bool(counts[2]), name
+        for url, n in links:
+            assert f" of {n}\n" in _text(client, url), name
     assert f"{row['total']:,} bill segment" in html
 
 

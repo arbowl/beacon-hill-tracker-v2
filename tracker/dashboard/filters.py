@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
-from tracker.display import StatusFilter
+from tracker.display import NotShownFilter, StatusFilter
 
 # H172, h.172, HB 172, H.B. 172. Not HD172 or SD172, which are docket numbers.
 _BILL_QUERY = re.compile(r"^\s*([HS])\s*\.?\s*(?:B\s*\.?\s*)?(\d+)\s*$", re.I)
@@ -83,6 +83,7 @@ class DashboardFilters(BaseModel):
 
     q: Annotated[str, StringConstraints(strip_whitespace=True, max_length=100)] = ""
     status: StatusFilter | None = None
+    not_shown: NotShownFilter | None = None
     committee: Annotated[str, StringConstraints(pattern=COMMITTEE_OR_CHAMBER)] | None = None
     sort: Sort = Sort.SEVERITY
     after: Annotated[str, Field(max_length=400)] | None = None
@@ -141,5 +142,5 @@ class DashboardFilters(BaseModel):
             for k, v in values.items()
             if v not in (None, "") and not (k == "sort" and v == Sort.SEVERITY)
         }
-        order = ("q", "status", "committee", "sort", "after")
+        order = ("q", "status", "not_shown", "committee", "sort", "after")
         return urlencode([(k, params[k]) for k in order if k in params])

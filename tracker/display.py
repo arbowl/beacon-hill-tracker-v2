@@ -51,6 +51,30 @@ LABEL_SEVERITY = {
     ComplianceLabel.COMPLIANT: 2,
 }
 
+
+class NotShownFilter(StrEnum):
+    """URL values for the rule filter, the same as the slugs of the rules' own pages."""
+
+    HEARING_NOTICE = "hearing-notice"
+    SUMMARY = "summary"
+    VOTE = "vote"
+    REPORTING_DEADLINE = "reporting-deadline"
+
+
+FILTER_REQUIREMENT = {
+    NotShownFilter.HEARING_NOTICE: RequirementId.HEARING_NOTICE,
+    NotShownFilter.SUMMARY: RequirementId.SUMMARY_POSTED,
+    NotShownFilter.VOTE: RequirementId.VOTES_POSTED,
+    NotShownFilter.REPORTING_DEADLINE: RequirementId.REPORT_OUT_DEADLINE,
+}
+REQUIREMENT_FILTER = {requirement: f for f, requirement in FILTER_REQUIREMENT.items()}
+NOT_SHOWN_TEXT = {
+    NotShownFilter.HEARING_NOTICE: "Hearing notice not shown",
+    NotShownFilter.SUMMARY: "Summary not shown",
+    NotShownFilter.VOTE: "Vote not shown",
+    NotShownFilter.REPORTING_DEADLINE: "On-time report not shown",
+}
+
 CHIP_TEXT = {
     RequirementStatus.MET: "Met",
     RequirementStatus.PROVISIONAL: "Pending",

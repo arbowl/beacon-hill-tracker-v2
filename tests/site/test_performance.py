@@ -53,6 +53,8 @@ FILTERS = [
     {"q": "H10"},
     {"q": "nondisclosure agreements"},
     {"q": "court", "committee": "J2"},
+    {"not_shown": "vote"},
+    {"not_shown": "summary", "committee": "J9", "sort": "due"},
 ]
 
 

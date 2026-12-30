@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 from uuid import UUID
 
 from tracker.db import Connection
+from tracker.display import NotShownFilter
 
 MIN_SEGMENTS = 20
 
@@ -55,7 +56,7 @@ def _deadline_count(conn: Connection, session: int, _now: datetime) -> Insight |
         f"{_segments(row['report_out_unmet'])} in the {row['name']} {verb} a detected missed"
         f" reporting deadline this session. {row['compliance_rate']:.0f}% of its bill segments"
         " have no detected violation.",
-        _href(committee=row["committee_id"], status="non-compliant"),
+        _href(not_shown=NotShownFilter.REPORTING_DEADLINE, committee=row["committee_id"]),
         "View these bill segments",
     )
 

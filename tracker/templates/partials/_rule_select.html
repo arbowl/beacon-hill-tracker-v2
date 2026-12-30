@@ -1,0 +1,9 @@
+<div class="field">
+  <label for="not_shown">Rule</label>
+  <select class="select" id="not_shown" name="not_shown">
+    <option value="">All rules</option>
+    {% for value, text in not_shown_options %}
+    <option value="{{ value }}"{% if filters.not_shown == value %} selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+</div>

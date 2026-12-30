@@ -25,7 +25,7 @@ from tracker.changes.queries import ShownRelease
 from tracker.dashboard import figures, queries
 from tracker.dashboard.filters import CHAMBERS, PAGE_SIZE, SORT_TEXT, DashboardFilters
 from tracker.db import pool
-from tracker.display import LABEL_FILTER, LEGISLATURE_TZ
+from tracker.display import LABEL_FILTER, LEGISLATURE_TZ, NOT_SHOWN_TEXT
 from tracker.enums import WatchKind
 from tracker.updates import posts
 from tracker.watch.button import watch_button
@@ -163,6 +163,7 @@ def index() -> Response:
                 if any(c["committee_id"][0] == letter for c in committee_rows)
             ],
             status_options=STATUS_OPTIONS,
+            not_shown_options=list(NOT_SHOWN_TEXT.items()),
             sort_options=list(SORT_TEXT.items()),
             page_size=PAGE_SIZE,
             named_bills=bill_queries.with_pages(conn, session, filters.named_bills)

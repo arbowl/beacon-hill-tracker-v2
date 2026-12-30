@@ -10,7 +10,7 @@ from pydantic.json_schema import models_json_schema
 from beacon_contract import v1
 from tracker.api import models
 from tracker.dashboard.filters import Sort
-from tracker.display import StatusFilter
+from tracker.display import NotShownFilter, StatusFilter
 
 _REF = "#/components/schemas/{model}"
 
@@ -59,6 +59,12 @@ ENDPOINTS = (
                 {"type": "string", "maxLength": 100},
             ),
             Param("status", "query", "Label to match", {"enum": [s.value for s in StatusFilter]}),
+            Param(
+                "not_shown",
+                "query",
+                "A rule whose requirement is Unmet",
+                {"enum": [f.value for f in NotShownFilter]},
+            ),
             Param("committee", "query", "A committee id", _COMMITTEE),
             Param(
                 "sort", "query", "Order; it only sorts the list", {"enum": [s.value for s in Sort]}

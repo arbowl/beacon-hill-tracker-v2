@@ -7,12 +7,25 @@ from typing import Any
 
 from psycopg import sql
 
-from beacon_contract.v1 import ComplianceLabel
+from beacon_contract.v1 import ComplianceLabel, RequirementStatus
 from tracker.dashboard.filters import PAGE_SIZE, SORT_KEYS, DashboardFilters, encode_cursor
 from tracker.db import Connection
-from tracker.display import FILTER_LABEL, LABEL_SEVERITY
+from tracker.display import (
+    CHIP_COLUMN,
+    FILTER_LABEL,
+    FILTER_REQUIREMENT,
+    LABEL_SEVERITY,
+    NotShownFilter,
+)
 
 SESSION_ROW = "*"
+# Each rule's count of unmet segments in committee_stats.
+_UNMET_COUNT = {
+    NotShownFilter.HEARING_NOTICE: "hearing_notice_unmet",
+    NotShownFilter.SUMMARY: "summary_unmet",
+    NotShownFilter.VOTE: "votes_unmet",
+    NotShownFilter.REPORTING_DEADLINE: "report_out_unmet",
+}
 
 
 @dataclass(frozen=True)
@@ -84,6 +97,10 @@ def _where(
     if with_status and f.status:
         conds.append(sql.SQL("severity = %(severity)s"))
         params["severity"] = LABEL_SEVERITY[FILTER_LABEL[f.status]]
+    if f.not_shown:
+        column = CHIP_COLUMN[FILTER_REQUIREMENT[f.not_shown]]
+        conds.append(sql.SQL("{} = %(unmet)s").format(sql.Identifier(column)))
+        params["unmet"] = RequirementStatus.UNMET
     if f.bill_prefix:
         conds.append(sql.SQL("bill_id LIKE %(prefix)s"))
         params["prefix"] = f.bill_prefix + "%"
@@ -116,6 +133,10 @@ def label_counts(conn: Connection, session: int, f: DashboardFilters) -> dict[Co
         row = stats(conn, session, f.committee)
         if row is None:
             return dict.fromkeys(ComplianceLabel, 0)
+        if f.not_shown:
+            # The contract labels every segment with an unmet requirement Non-Compliant.
+            unmet = row[_UNMET_COUNT[f.not_shown]]
+            return dict.fromkeys(ComplianceLabel, 0) | {ComplianceLabel.NON_COMPLIANT: unmet}
         return {
             ComplianceLabel.COMPLIANT: row["compliant"],
             ComplianceLabel.PROVISIONAL: row["provisional"],

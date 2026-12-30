@@ -15,13 +15,20 @@ from flask import (
 )
 from pydantic import ValidationError
 
+from beacon_contract.v1 import RequirementStatus
 from tracker.bills import queries as bill_queries
 from tracker.committees import queries
 from tracker.dashboard import queries as dashboard_queries
 from tracker.dashboard.filters import CHAMBERS, PAGE_SIZE, SORT_TEXT, DashboardFilters
 from tracker.dashboard.routes import STATUS_OPTIONS
 from tracker.db import pool
-from tracker.display import CHIP_TEXT, LEGISLATURE_TZ, REQUIREMENT_TEXT
+from tracker.display import (
+    CHIP_TEXT,
+    LEGISLATURE_TZ,
+    NOT_SHOWN_TEXT,
+    REQUIREMENT_FILTER,
+    REQUIREMENT_TEXT,
+)
 from tracker.enums import WatchKind
 from tracker.watch.button import watch_button
 from tracker.web import page_etag, respond_cacheable, site_status
@@ -98,6 +105,7 @@ def show(session: int, committee_id: str) -> Response:
             page=page,
             list_url=committee_path(committee_id, session),
             status_options=STATUS_OPTIONS,
+            not_shown_options=list(NOT_SHOWN_TEXT.items()),
             sort_options=list(SORT_TEXT.items()),
             page_size=PAGE_SIZE,
             owed_nothing=bill_queries.committee_owed_nothing(conn, session, committee_id),
@@ -109,6 +117,8 @@ def show(session: int, committee_id: str) -> Response:
             status_text=CHIP_TEXT,
             requirement_text=REQUIREMENT_TEXT,
             status_order=queries.STATUS_ORDER,
+            unmet=RequirementStatus.UNMET,
+            requirement_filter=REQUIREMENT_FILTER,
             watch=watch_button(WatchKind.COMMITTEE, session, committee_id) if current else None,
         )
     if not request.headers.get("HX-Request"):

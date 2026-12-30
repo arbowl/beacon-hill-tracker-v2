@@ -75,6 +75,36 @@ def test_filters(client: FlaskClient, published: None, db: Connection):
     assert "No bill segments match" not in _text(client, f"/?q={word}")
 
 
+@pytest.mark.parametrize(
+    "value, column",
+    [
+        ("hearing-notice", "hearing_notice"),
+        ("summary", "summary_posted"),
+        ("vote", "votes_posted"),
+        ("reporting-deadline", "report_out"),
+    ],
+)
+def test_rule_filter_lists_only_segments_without_it(
+    client: FlaskClient, published: None, db: Connection, value: str, column: str
+):
+    unmet = {
+        r["tenure_id"]
+        for r in db.execute(f"SELECT tenure_id FROM current_tenures WHERE {column} = 'Unmet'")
+    }
+    assert unmet
+    html = _text(client, f"/?not_shown={value}&sort=bill")
+    assert f"Showing {min(50, len(unmet))} of {len(unmet)}" in html
+    assert set(_segment_ids(html)) <= unmet
+    # The counts come from stored totals without a search, and from a query with one.
+    searched = _text(client, f"/?not_shown={value}&q=act")
+    n = db.execute(
+        f"SELECT count(*) AS n FROM current_tenures WHERE {column} = 'Unmet'"
+        " AND search @@ websearch_to_tsquery('english', 'act')"
+    ).fetchone()["n"]
+    assert f" of {n}\n" in searched if n else "No bill segments match" in searched
+    assert "No bill segments match" in _text(client, f"/?not_shown={value}&status=compliant")
+
+
 def test_chamber_filter(client: FlaskClient, published: None):
     html = _text(client, "/")
     assert '<option value="J">All Joint committees</option>' in html
@@ -103,6 +133,7 @@ def test_bill_chamber_search(client: FlaskClient, published: None, db: Connectio
     "query",
     [
         "status=bogus",
+        "not_shown=bogus",
         "committee=J0",
         "committee=X",
         "committee=HJ",
