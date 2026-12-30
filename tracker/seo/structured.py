@@ -153,6 +153,35 @@ def missing_votes_dataset(
     }
 
 
+def after_committee_dataset(
+    count: int, first: date, last: date, compiled: date, csv_path: str
+) -> Node:
+    """The bills sent to Ways and Means and what happened next, compiled once from the Tracker."""
+    return {
+        "@type": "Dataset",
+        "name": "Bills sent to Ways and Means and their outcomes, 194th General Court",
+        "description": f"{count:,} Massachusetts bills sent to House or Senate Ways and Means in"
+        " the 194th General Court before either chamber passed them, with how the joint committee"
+        " did on four rules and what the bill's history shows since.",
+        "url": site_url(url_for("pages.after_committee")),
+        "keywords": [
+            "Ways and Means",
+            "Massachusetts Legislature",
+            "House Rule 27",
+        ],
+        **_dataset_terms(),
+        "temporalCoverage": f"{first.isoformat()}/{last.isoformat()}",
+        "dateModified": compiled.isoformat(),
+        "distribution": [
+            {
+                "@type": "DataDownload",
+                "encodingFormat": "text/csv",
+                "contentUrl": site_url(csv_path),
+            }
+        ],
+    }
+
+
 def article(update: Update, url: str, image: str) -> Node:
     return {
         "@type": "Article",

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% macro pct(n, d) %}{{ '%.1f' | format(100 * n / d) if d else '0' }}%{% endmacro %}
+{% set A = s.all %}
+{% set M = s.results.met_all %}
+{% set OUTCOMES = (('passed', 'Passed a chamber'), ('moved', 'Redrafted, not passed'), ('idle', 'No recorded action')) %}
+{% macro outcome_bar(t) %}
+<div class="bar-row">
+  <p class="bar-label">{{ t.label }} <small>{{ t.total | number }} bills &middot; {{ pct(t.idle, t.total) }} with no recorded action</small></p>
+  <svg class="bar" viewBox="0 0 600 22" preserveAspectRatio="none" role="img" aria-label="{{ t.label }}: {{ t.passed }} passed a chamber, {{ t.moved }} redrafted, {{ t.idle }} with no recorded action">
+    {% set ns = namespace(x=0) %}
+    {% for key, name in OUTCOMES %}{% if t[key] %}{% set w = 600 * t[key] / t.total %}
+    <rect class="{{ key }}" x="{{ ns.x | round(2) }}" y="0" width="{{ w | round(2) }}" height="22"><title>{{ name }}: {{ t[key] | number }} ({{ pct(t[key], t.total) }})</title></rect>
+    {% set ns.x = ns.x + w %}{% endif %}{% endfor %}
+  </svg>
+</div>
+{% endmacro %}
+{% macro outcome_cells(t) %}
+      <td class="num">{{ t.total | number }}</td><td class="num">{{ t.passed | number }}</td><td class="num">{{ t.moved | number }}</td><td class="num">{{ t.idle | number }} <small>{{ pct(t.idle, t.total) }}</small></td><td class="num">{{ t.over_year | number }}</td><td class="num">{{ t.median if t.median is not none else '' }}</td>
+{% endmacro %}
+{% macro count(tally, key) %}{{ tally[key] | default(0) | number }}{% endmacro %}
+{% block title %}What happens after a committee approves? | Beacon Hill Compliance Tracker{% endblock %}
+{% block description %}No further action is recorded for {{ A.idle | number }} of the {{ A.total | number }} Massachusetts bills sent to Ways and Means this session before either chamber passed them. Of the {{ M.total }} whose joint committee met all four rules the Tracker checks, that's true of {{ M.idle }}.{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/reports/after_committee.css', v=config.TRACKER_BUILD) }}">{% endblock %}
+{% block structured_data %}
+{{ ld.script(ld.after_committee_dataset(A.total, s.first, s.last, compiled, url_for('pages.document', filename=csv_name))) }}
+{{ ld.script(ld.breadcrumbs(('Dashboard', url_for('dashboard.index')), ('What happens after a committee approves?', url_for('pages.after_committee')))) }}
+{% endblock %}
+{% block main %}
+<div class="after-committee">
+<header class="page-head">
+  <p class="kicker">Analysis &middot; 194th General Court</p>
+  <h1>What happens after a committee approves?</h1>
+  <p class="dek">This session, {{ A.total | number }} bills were sent to House or Senate Ways and Means before either chamber had passed them. The Legislature's website shows no action since then on {{ A.idle | number }} of those ({{ pct(A.idle, A.total) }}). That includes {{ M.idle }} of the {{ M.total }} bills whose joint committee met all four of the rules the Tracker checks.</p>
+  <p class="notices"><strong>Method</strong>I counted each bill once, starting from the day it was first sent to Ways and Means and running through {{ compiled | long_day }}. Bills that were redrafted or folded into another one are followed under the new number. &ldquo;No recorded action&rdquo; refers only to the bill's history on the Legislature's website (<a href="#idle">more on that below</a>).</p>
+</header>
+<div class="scorecard">
+  <div class="card"><p class="card-label">Sent to Ways and Means</p><p class="card-value">{{ A.total | number }}</p><p class="card-sub">before either chamber passed them</p></div>
+  <div class="card"><p class="card-label">Passed a chamber</p><p class="card-value">{{ A.passed | number }}</p><p class="card-sub">{{ pct(A.passed, A.total) }} (some under another number)</p></div>
+  <div class="card"><p class="card-label">No recorded action since</p><p class="card-value">{{ A.idle | number }}</p><p class="card-sub">{{ A.over_year | number }} for more than a year</p></div>
+  <div class="card"><p class="card-label">Median wait</p><p class="card-value">{{ A.median }} <small>days</small></p><p class="card-sub">for bills with no recorded action</p></div>
+</div>
+
+<section class="section">
+  <div class="list-head"><h2>By how the joint committee did</h2><span class="meta">Outcomes as of {{ compiled | long_day }}</span></div>
+  <ul class="legend inline">{% for key, name in OUTCOMES %}<li><span class="swatch {{ key }}"></span>{{ name }}</li>{% endfor %}</ul>
+  <div class="panel bars">
+    {% for key in ('met_all', 'no_misses', 'missed') %}{{ outcome_bar(s.results[key]) }}{% endfor %}
+  </div>
+  <p class="aside">To meet all four, a committee had to report the bill by its deadline, give enough notice of the hearing, post a summary, and post its vote. When a rule didn't apply to a bill, that was usually because its hearing was announced or held before the Joint Rules took effect on June 26, 2025.</p>
+  <p class="aside">I'd be careful about reading the differences between these groups as evidence that following the rules helps or hurts a bill's chances. The groups also differ in which committees and chambers handled the bills and how long ago they were sent.</p>
+  <div class="table-scroll">
+  <table class="data-table outcomes">
+    <thead><tr><th scope="col">Bills</th><th scope="col" class="num">Sent</th><th scope="col" class="num">Passed a chamber</th><th scope="col" class="num">Redrafted, not passed</th><th scope="col" class="num">No recorded action</th><th scope="col" class="num">Over a year</th><th scope="col" class="num">Median days</th></tr></thead>
+    <tbody>
+    {% for key, t in s.results.items() %}{% if t.total %}<tr data-result="{{ key }}"><th scope="row">{{ t.label }}</th>{{ outcome_cells(t) }}</tr>
+    {% endif %}{% endfor %}
+    <tr class="total"><th scope="row">{{ A.label }}</th>{{ outcome_cells(A) }}</tr>
+    </tbody>
+    <tbody>
+    {% for t in s.chambers + [s.merged] %}<tr><th scope="row">{{ t.label }}</th>{{ outcome_cells(t) }}</tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="aside">Only bills with no recorded action are counted in the last two columns. &ldquo;Combined&rdquo; drafts are the ones a committee made from at least three bills with different titles; each draft is a single bill in this table even if several people filed the originals.</p>
+</section>
+
+<section class="section">
+  <div class="list-head"><h2>What the rules say about Ways and Means</h2></div>
+  <div class="prose">
+    <p>The rules give joint committees a <a href="/rules/194/reporting-deadline">reporting deadline</a> for the bills they hear. House Rule 27 says that committees &ldquo;shall report on all matters referred to them&rdquo; and sets a date for House Ways and Means to report the annual budget (the second Wednesday of May). I didn't find a date for any other bill there, in the Senate Rules, or in the Joint Rules.</p>
+    <p>Members can also vote to take a bill out of Ways and Means themselves: House Rule 28 allows it by majority vote after seven days and Senate Rule 27C does after 45, except when the bill is for appropriations or capital outlay.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="list-head"><h2>When they were sent</h2><span class="meta">Bills with no recorded action, by week</span></div>
+  {% set T = s.sent %}{% set w = 720 / T.count %}{% set h = 110 %}{% set row = 160 %}{% set base = 142 %}
+  <ul class="legend inline"><li><span class="line deadline"></span>Date from the reporting rules</li><li><span class="line session"></span>End of formal sessions</li></ul>
+  <div class="panel">
+    <svg class="weeks" viewBox="0 0 720 {{ row * 2 + 22 }}" role="img" aria-label="Bills with no recorded action by the week they were sent to Ways and Means. {% for t in T.timelines %}{{ t.label }}: {{ t.total | number }}, with the most ({{ t.peak.n }}) in the week ending {{ t.peak.last | long_day }}. {% endfor %}The marked dates are listed below.">
+      {% for t in T.timelines %}
+      <g transform="translate(0 {{ loop.index0 * row }})">
+        <text class="name" x="0" y="12">{{ t.label }}</text>
+        {% for week in t.weeks %}{% if week.n %}{% set bh = h * week.n / T.peak %}
+        <rect x="{{ (loop.index0 * w + 0.75) | round(2) }}" y="{{ (base - bh) | round(1) }}" width="{{ (w - 1.5) | round(2) }}" height="{{ bh | round(1) }}"><title>{{ week.first | long_day }} to {{ week.last | long_day }}: {{ week.n }} {{ t.label }}</title></rect>
+        {% endif %}{% endfor %}
+        <line class="base" x1="0" x2="720" y1="{{ base }}" y2="{{ base }}"/>
+        {% for d in t.dates %}{% set x = (d.x * w) | round(1) %}
+        <line class="{{ 'session' if d.date.session_end else 'deadline' }}" x1="{{ x }}" x2="{{ x }}" y1="18" y2="{{ base }}"/>
+        <text class="mark{{ ' before' if loop.first }}" x="{{ x - 3 if loop.first else x + 3 }}" y="26">{{ d.date.day.strftime('%b') }} {{ d.date.day.day }}</text>
+        {% endfor %}
+      </g>
+      {% endfor %}
+      {% for m in T.months %}<text class="axis" x="{{ (m.x * w) | round(1) }}" y="{{ row * 2 }}">{{ m.day.strftime('%b') }}</text>{% if loop.first or m.day.month == 1 %}<text class="axis year" x="{{ (m.x * w) | round(1) }}" y="{{ row * 2 + 15 }}">{{ m.day.year }}</text>{% endif %}{% endfor %}
+    </svg>
+  </div>
+  {% set house, senate = T.timelines %}
+  <p class="aside">The busiest week for House bills on this chart was the one ending {{ house.peak.last | long_day }} ({{ house.peak.n }} bills). For Senate bills it was the week ending {{ senate.peak.last | long_day }} ({{ senate.peak.n }}). Each line is a fixed date from the rules; most House bills also had a deadline of their own that was counted from the day of the hearing.</p>
+  <div class="table-scroll">
+  <table class="data-table dates">
+    <thead><tr><th scope="col">Date</th><th scope="col">Bills</th><th scope="col">What it is</th><th scope="col">Rule</th></tr></thead>
+    <tbody>
+    {% for d in dates %}<tr><th scope="row">{{ d.day | long_day }} <small>{{ d.name }}</small></th><td>{{ {'H': 'House', 'S': 'Senate', 'HS': 'Both'}[d.bills] }}</td><td>{{ d.text }}</td><td class="rule">{{ d.rule }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section class="section">
+  <div class="list-head"><h2>How committees did on each rule</h2><span class="meta">Per referral: one bill in one joint committee</span></div>
+  <div class="table-scroll">
+  <table class="data-table rules">
+    <thead><tr><th scope="col">Rule</th><th scope="col" class="num">Met</th><th scope="col" class="num">Not met</th><th scope="col" class="num">Share met</th><th scope="col" class="num">Exempt</th><th scope="col" class="num">Didn't apply</th><th scope="col" class="num">Pending</th></tr></thead>
+    {% for key, label in (('all', 'All joint committee referrals'), ('sent', 'Behind the bills sent to Ways and Means'), ('merged', 'Behind the combined drafts')) %}{% set g = data.groups[key] %}
+    <tbody>
+      <tr class="group"><th scope="rowgroup" colspan="7">{{ label }} <small>{{ g.referrals | number }}; {{ count(g.results, 'met_all') }} met all four</small></th></tr>
+      {% for rule, name in rules %}{% set t = g.rules[rule] %}<tr><th scope="row">{{ name }}</th><td class="num">{{ count(t, 'met') }}</td><td class="num">{{ count(t, 'unmet') }}</td><td class="num">{{ pct(t.met, t.met + t.unmet) }}</td><td class="num">{{ count(t, 'exempt') }}</td><td class="num">{{ count(t, 'not_owed') }}</td><td class="num">{{ count(t, 'provisional') }}</td></tr>
+      {% endfor %}
+    </tbody>
+    {% endfor %}
+  </table>
+  </div>
+  <p class="aside">A bill is exempt from a rule if its hearing or vote happened before the rule took effect. Normally the Tracker counts those as compliant. I split them out for this report because the question is whether a committee actually did all four. The Legislature's website also doesn't always say when a summary or vote was posted; most of the &ldquo;met&rdquo; results for those two rules are documents that were posted with nothing to show they were late.</p>
+</section>
+
+<div class="notes">
+  <p><a class="btn small" href="{{ url_for('pages.document', filename=csv_name) }}" download>Download the full dataset (CSV)</a></p>
+  <p id="idle"><strong>No recorded action:</strong> This isn't the same as saying a bill is dead or that nobody worked on it. The language of a bill can end up in a budget or a different bill without the history ever mentioning it. The Tracker doesn't compare the text of bills and wouldn't catch that, though I did find that {{ data.same_title_passed | length }} of the {{ A.idle | number }} share a title with a different bill that passed a chamber. Entries that don't move a bill (a past hearing added to the history months later, for example) are ignored.</p>
+  <p><strong>Following a bill:</strong> If a bill passed a chamber under its own number or a later one that its history leads to, it counts as passed. House and Senate versions of the same bill are counted separately unless a committee combined them.</p>
+  <p><strong>Not included:</strong> I left out bills that make appropriations and any bill that first got to Ways and Means after a chamber had already passed it. The number that passed could be slightly low because the Tracker is missing some later versions of bills.</p>
+  <p>Compiled {{ compiled | long_day }} from {{ data.committees }} joint committees using the standards in the <a href="{{ url_for('pages.methodology') }}">methodology</a>. If you know where one of these bills ended up, please <a href="{{ url_for('pages.contact') }}">let me know</a>.</p>
+</div>
+</div>
+{% endblock %}

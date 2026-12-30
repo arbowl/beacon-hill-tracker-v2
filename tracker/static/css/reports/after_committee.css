@@ -1,0 +1,53 @@
+.after-committee { --c-passed: var(--c-accent); --c-moved: #8fb0d3; --c-idle: #a8a29e; }
+.after-committee .notices { display: block; }
+.after-committee .notices strong { margin-right: 8px; }
+.after-committee .scorecard { margin-top: 24px; }
+
+.after-committee .swatch.passed { background: var(--c-passed); }
+.after-committee .swatch.moved { background: var(--c-moved); }
+.after-committee .swatch.idle { background: var(--c-idle); }
+.after-committee .legend.inline { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 12px 0; }
+.after-committee .legend.inline li { padding: 0; }
+.after-committee .bars { gap: 18px; }
+.after-committee .bar-label { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+.after-committee .bar-label small { font-weight: 400; color: var(--c-muted); margin-left: 6px; }
+.after-committee .bar { display: block; width: 100%; height: 22px; }
+.after-committee .bar .passed { fill: var(--c-passed); }
+.after-committee .bar .moved { fill: var(--c-moved); }
+.after-committee .bar .idle { fill: var(--c-idle); }
+.after-committee .bar rect:hover { opacity: .8; }
+
+.after-committee p.aside, .after-committee .prose p { font-family: var(--font-serif); font-size: 15px; line-height: 1.7; max-width: 75ch; margin: 16px 0 0; }
+
+.after-committee .weeks { display: block; width: 100%; max-width: 1080px; height: auto; margin: 0 auto; }
+.after-committee .weeks rect { fill: var(--c-idle); }
+.after-committee .weeks rect:hover { fill: var(--c-faint); }
+.after-committee .weeks text { font-family: var(--font-ui); font-size: 9px; fill: var(--c-muted); }
+.after-committee .weeks .name { font-size: 11px; font-weight: 600; fill: var(--c-text); }
+.after-committee .weeks .mark { fill: var(--c-text); font-weight: 500; }
+.after-committee .weeks .mark.before { text-anchor: end; }
+.after-committee .weeks .year { font-weight: 600; }
+.after-committee .weeks .base { stroke: var(--c-rule); }
+.after-committee .weeks .deadline { stroke: var(--c-text); }
+.after-committee .weeks .session { stroke: var(--c-faint); stroke-dasharray: 3 3; }
+.after-committee .legend .line { display: inline-block; width: 0; height: 14px; margin-right: 8px; vertical-align: -2px; border-left: 2px solid var(--c-text); }
+.after-committee .legend .line.session { border-left: 2px dashed var(--c-faint); }
+@media (max-width: 720px) { .after-committee .panel:has(.weeks) { overflow-x: auto; } .after-committee .weeks { width: 720px; } }
+
+.after-committee .data-table { margin-top: 24px; }
+.after-committee .data-table td { padding: 8px 12px 8px 0; }
+.after-committee .data-table .num { text-align: right; white-space: nowrap; }
+.after-committee .data-table thead .num { white-space: normal; }
+.after-committee .data-table small { color: var(--c-muted); font-size: 12px; margin-left: 4px; }
+.after-committee .data-table tbody th { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 500; color: var(--c-text); border-bottom: 1px solid var(--c-rule); min-width: 200px; }
+.after-committee .data-table .group th { font-weight: 600; padding-top: 24px; }
+.after-committee .data-table .group small { font-weight: 400; }
+.after-committee .outcomes .total th, .after-committee .outcomes .total td { font-weight: 600; border-bottom: 2px solid var(--c-text); }
+
+.after-committee .notes { margin-top: 32px; font-size: 13px; color: var(--c-muted); max-width: 80ch; }
+.after-committee .dates th small { display: block; margin-left: 0; font-weight: 400; }
+.after-committee .dates tbody th, .after-committee .dates td { vertical-align: top; }
+.after-committee .dates tbody th { padding-top: 8px; padding-bottom: 8px; }
+.after-committee .dates td { min-width: 60px; }
+.after-committee .dates td:nth-child(3) { min-width: 260px; max-width: 60ch; }
+.after-committee .dates .rule { white-space: nowrap; }

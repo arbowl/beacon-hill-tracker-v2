@@ -681,6 +681,36 @@ def test_missing_votes_report_lists_its_dataset(client: FlaskClient):
         assert client.get(asset).status_code == 200, asset
 
 
+def test_after_committee_report_figures_come_from_its_csv(client: FlaskClient):
+    page = client.get("/reports/after-committee")
+    assert page.status_code == 200
+    html = page.get_data(as_text=True)
+    csv_href = re.search(r'href="(/documents/after-committee_[\d-]+\.csv)"', html)
+    assert csv_href is not None
+    rows = list(csv.DictReader(client.get(csv_href[1]).get_data(as_text=True).splitlines()))
+    assert len({r["bill"] for r in rows}) == len(rows)
+    shown = {
+        key: tuple(int(n.replace(",", "")) for n in re.findall(r'<td class="num">([\d,]+)', cells))
+        for key, cells in re.findall(r'<tr data-result="(\w+)">(.*?)</tr>', html, re.S)
+    }
+    outcomes = Counter((r["result"], r["outcome"]) for r in rows)
+    for result in {r["result"] for r in rows}:
+        passed, moved, idle = (outcomes[result, o] for o in ("passed", "moved", "idle"))
+        assert shown[result][:4] == (passed + moved + idle, passed, moved, idle)
+    # A bill only counts as meeting all four rules if none was missed.
+    assert all(bool(r["missed"]) == (r["result"] == "missed") for r in rows)
+    # The CSV and the JSON come from one run.
+    path = Path(__file__).resolve().parents[2] / "tracker/pages/data/after-committee-194.json"
+    data = json.loads(path.read_text())
+    idle_bills = {r["bill"] for r in rows if r["outcome"] == "idle"}
+    assert set(data["same_title_passed"]) <= idle_bills
+    for group in data["groups"].values():
+        assert all(sum(t.values()) == group["referrals"] for t in group["rules"].values())
+    for title in (r["title"] for r in rows if "sick leave bank for" in r["title"].lower()):
+        assert "sick leave bank for [name omitted]" in title
+    assert re.search(r'<style|style="', html) is None
+
+
 def test_rules_demo_report_says_its_rules_are_fake(client: FlaskClient):
     page = client.get("/reports/rules-demo")
     assert page.status_code == 200

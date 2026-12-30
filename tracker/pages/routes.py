@@ -6,12 +6,12 @@ import json
 import logging
 import re
 from collections import Counter
-from datetime import date
+from datetime import date, timedelta
 from email.message import EmailMessage
 from functools import cache
 from pathlib import Path
 from statistics import median
-from typing import Annotated, Any, NamedTuple, cast
+from typing import Annotated, Any, Literal, NamedTuple, cast
 
 from flask import (
     Blueprint,
@@ -31,6 +31,7 @@ from pydantic import (
     HttpUrl,
     StringConstraints,
     ValidationError,
+    field_validator,
 )
 
 from tracker import csrf
@@ -951,6 +952,235 @@ def missing_votes() -> str:
     )
 
 
+AFTER_COMMITTEE_DATA = Path(__file__).resolve().parent / "data" / "after-committee-194.json"
+AFTER_COMMITTEE_COMPILED = date(2026, 12, 30)
+AFTER_COMMITTEE_CSV = f"after-committee_{AFTER_COMMITTEE_COMPILED.isoformat()}.csv"
+AFTER_COMMITTEE_RESULTS = (
+    ("met_all", "Met all four rules"),
+    ("no_misses", "Missed none (some didn't apply)"),
+    ("missed", "Missed at least one"),
+    ("none", "No joint committee result"),
+)
+"""How the joint committees did on a bill: the CSV's result, and its label."""
+
+
+def _wednesday(year: int, month: int, nth: int) -> date:
+    """The nth Wednesday of a month, or the last for -1."""
+    days = [w[calendar.WEDNESDAY] for w in calendar.monthcalendar(year, month)]
+    return date(year, month, [d for d in days if d][nth - 1 if nth > 0 else nth])
+
+
+class RuleDate(NamedTuple):
+    """A date the rules set for every bill, and the bills it's for: "H", "S", or "HS"."""
+
+    day: date
+    name: str
+    bills: str
+    rule: str
+    text: str
+    session_end: bool = False
+
+
+AFTER_COMMITTEE_DATES = (
+    RuleDate(
+        _wednesday(2025, 11, 3),
+        "third Wednesday in November",
+        "HS",
+        "Joint Rule 12A",
+        "The last day for formal sessions in 2025, with some exceptions.",
+        session_end=True,
+    ),
+    RuleDate(
+        _wednesday(2025, 12, 1),
+        "first Wednesday in December",
+        "S",
+        "Joint Rule 10",
+        "Due date for Senate bills sent to a joint committee before October 1 (bills sent from then"
+        " on had 60 days). Health Care Financing has its own dates.",
+    ),
+    RuleDate(
+        _wednesday(2025, 12, 3),
+        "third Wednesday in December",
+        "H",
+        "House Rule 27",
+        "House bills heard before this day were due 60 days after the hearing, not counting"
+        " extensions. Bills heard from then on had 60 days or until the March date if that was"
+        " later.",
+    ),
+    RuleDate(
+        _wednesday(2026, 1, -1),
+        "last Wednesday in January",
+        "S",
+        "Joint Rule 10",
+        "When Health Care Financing had to report the Senate bills it received by December 24.",
+    ),
+    RuleDate(
+        _wednesday(2026, 3, 3),
+        "third Wednesday in March",
+        "H",
+        "House Rule 27",
+        "Last day to report any House bill heard before the December date, extended or not.",
+    ),
+    RuleDate(
+        _wednesday(2026, 5, -1),
+        "last Wednesday in May",
+        "H",
+        "House Rule 27",
+        "For House bills that started in another joint committee and went to Health Care Financing"
+        " after the March date.",
+    ),
+    RuleDate(
+        date(2026, 7, 31),
+        "last day of July",
+        "HS",
+        "Joint Rule 12A",
+        "The same for 2026: formal sessions end, with some exceptions.",
+        session_end=True,
+    ),
+)
+
+
+class Week(NamedTuple):
+    """The bills sent to Ways and Means in one week of the timeline."""
+
+    first: date
+    last: date
+    n: int
+
+
+class AfterCommittee(BaseModel):
+    """One bill sent to Ways and Means before a chamber passed it, as in the CSV."""
+
+    model_config = ConfigDict(frozen=True, extra="ignore")
+
+    bill: Annotated[str, StringConstraints(pattern=r"^[HS]\d+$")]
+    ways_and_means: Literal["House", "Senate"]
+    sent: date
+    result: Literal["met_all", "no_misses", "missed", "none"]
+    outcome: Literal["passed", "moved", "idle"]
+    merged: bool
+
+    @field_validator("merged", mode="before")
+    @classmethod
+    def _yes(cls, value: str) -> bool:
+        return value == "yes"
+
+
+@cache
+def _after_committee_data() -> dict[str, Any]:
+    """How often each rule was met, by group of joint committee referrals.
+
+    tools/after_committee.py builds it, along with the CSV.
+    """
+    return cast(dict[str, Any], json.loads(AFTER_COMMITTEE_DATA.read_text(encoding="utf-8")))
+
+
+@cache
+def _after_committee_rows() -> tuple[AfterCommittee, ...]:
+    with (DOCUMENTS_DIR / AFTER_COMMITTEE_CSV).open(encoding="utf-8", newline="") as f:
+        return tuple(AfterCommittee.model_validate(r) for r in csv.DictReader(f))
+
+
+def _after_committee_tally(label: str, rows: list[AfterCommittee]) -> dict[str, Any]:
+    """Outcomes for a group of bills, and how long the ones with no action have waited."""
+    waits = [(AFTER_COMMITTEE_COMPILED - r.sent).days for r in rows if r.outcome == "idle"]
+    outcomes = Counter(r.outcome for r in rows)
+    return {
+        "label": label,
+        "total": len(rows),
+        "passed": outcomes["passed"],
+        "moved": outcomes["moved"],
+        "idle": outcomes["idle"],
+        "over_year": sum(w > 365 for w in waits),
+        "median": round(median(waits)) if waits else None,
+    }
+
+
+def _after_committee_weeks(rows: list[AfterCommittee]) -> dict[str, Any]:
+    """Bills by the week they were sent, for a timeline of House bills and one of Senate bills.
+
+    Weeks run Thursday to Wednesday, because the rules set nearly every deadline on a Wednesday: a
+    report made on the day counts before the line and a late one after it. x is in weeks from the
+    start of the timeline.
+    """
+    start = min(r.sent for r in rows)
+    start -= timedelta((start.weekday() - calendar.THURSDAY) % 7)
+    count = (max(r.sent for r in rows) - start).days // 7 + 1
+    timelines = []
+    peaks = []
+    for prefix, label in (("H", "House bills"), ("S", "Senate bills")):
+        sent = Counter((r.sent - start).days // 7 for r in rows if r.bill[0] == prefix)
+        weeks = [
+            Week(start + timedelta(7 * i), start + timedelta(7 * i + 6), sent[i])
+            for i in range(count)
+        ]
+        peak = max(weeks, key=lambda w: w.n)
+        peaks.append(peak.n)
+        timelines.append(
+            {
+                "label": label,
+                "total": sent.total(),
+                "weeks": weeks,
+                "peak": peak,
+                "dates": [
+                    {"x": ((d.day - start).days + 1) / 7, "date": d}
+                    for d in AFTER_COMMITTEE_DATES
+                    if prefix in d.bills
+                ],
+            }
+        )
+    days = (start + timedelta(i) for i in range(7 * count))
+    return {
+        "count": count,
+        "peak": max(peaks),
+        "timelines": timelines,
+        "months": [{"x": (d - start).days / 7, "day": d} for d in days if d.day == 1],
+    }
+
+
+@cache
+def _after_committee_summary() -> dict[str, Any]:
+    """Every figure on the page that comes from the CSV."""
+    rows = _after_committee_rows()
+    return {
+        "all": _after_committee_tally("All bills", list(rows)),
+        "results": {
+            key: _after_committee_tally(label, [r for r in rows if r.result == key])
+            for key, label in AFTER_COMMITTEE_RESULTS
+        },
+        "chambers": [
+            _after_committee_tally(
+                f"{c} Ways and Means", [r for r in rows if r.ways_and_means == c]
+            )
+            for c in ("House", "Senate")
+        ],
+        "merged": _after_committee_tally(
+            "Drafts that combined three or more bills", [r for r in rows if r.merged]
+        ),
+        "sent": _after_committee_weeks([r for r in rows if r.outcome == "idle"]),
+        "first": min(r.sent for r in rows),
+        "last": max(r.sent for r in rows),
+    }
+
+
+@bp.get("/reports/after-committee")
+def after_committee() -> str:
+    return render_template(
+        "pages/reports/after_committee.html",
+        data=_after_committee_data(),
+        s=_after_committee_summary(),
+        rules=(
+            ("report_out_deadline", "Reported by the deadline"),
+            ("hearing_notice", "Enough hearing notice"),
+            ("summary_posted", "Summary posted"),
+            ("votes_posted", "Votes posted"),
+        ),
+        dates=AFTER_COMMITTEE_DATES,
+        csv_name=AFTER_COMMITTEE_CSV,
+        compiled=AFTER_COMMITTEE_COMPILED,
+    )
+
+
 def report_pages() -> list[tuple[str, date]]:
     """Each page under /reports/, by endpoint, with the date its data was compiled."""
     return [
@@ -965,6 +1195,7 @@ def report_pages() -> list[tuple[str, date]]:
         ("pages.committee_votes", date.fromisoformat(_committee_votes_data()["generated"])),
         ("pages.missed_requirements", date.fromisoformat(_missed_data()["generated"])),
         ("pages.missing_votes", MISSING_VOTES_COMPILED),
+        ("pages.after_committee", AFTER_COMMITTEE_COMPILED),
     ]
 
 
