@@ -238,6 +238,29 @@ def test_safe_next(value: str | None, expected: str | None):
     assert safe_next(value) == expected
 
 
+def test_a_new_reader_returns_to_the_page_they_signed_up_from(
+    client: FlaskClient, outbox: list[EmailMessage], published: None
+):
+    page = client.get("/?q=court&not_shown=vote").get_data(as_text=True)
+    link = re.search(r'href="(/signin\?next=[^"]+)"[^>]*>Sign in to download', page)
+    assert link and "/download/" not in page
+    signin = client.get(unescape(link[1])).get_data(as_text=True)
+    signup_url = unescape(re.search(r'href="(/signup[^"]*)"', signin)[1])
+    signup = client.get(signup_url).get_data(as_text=True)
+    fields = dict(re.findall(r'type="hidden" name="(\w+)" value="([^"]*)"', signup))
+    fields = {k: unescape(v) for k, v in fields.items()}
+    client.post("/signup", data=fields | {"email": "new@example.org"})
+    signed_in = _follow(client, _link(outbox[-1]))
+    assert signed_in.headers["Location"] == "/?q=court&not_shown=vote#results"
+    assert "/download/194.csv?q=court" in client.get("/?q=court").get_data(as_text=True)
+
+    # An address with no account is sent to sign up, and keeps its page there too.
+    client.set_cookie(COOKIE, "")
+    data = {"csrf_token": _csrf(client), "email": "other@example.org", "next": "/bills/194/H10"}
+    client.post("/signin", data=data)
+    assert "/signup?next=/bills/194/H10" in email_part(outbox[-1], "plain")
+
+
 def test_watch_from_the_bill_page_returns_there_after_sign_in(
     client: FlaskClient, db: Connection, outbox: list[EmailMessage], published: None
 ):

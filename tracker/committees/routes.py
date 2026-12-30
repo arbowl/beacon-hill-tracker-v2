@@ -20,7 +20,7 @@ from tracker.bills import queries as bill_queries
 from tracker.committees import queries
 from tracker.dashboard import queries as dashboard_queries
 from tracker.dashboard.filters import CHAMBERS, PAGE_SIZE, SORT_TEXT, DashboardFilters
-from tracker.dashboard.routes import STATUS_OPTIONS
+from tracker.dashboard.routes import STATUS_OPTIONS, download_url
 from tracker.db import pool
 from tracker.display import (
     CHIP_TEXT,
@@ -94,9 +94,8 @@ def show(session: int, committee_id: str) -> Response:
         )
         if fresh:
             return Response(status=304, headers={"ETag": f'"{etag}"'})
-        page = dashboard_queries.segment_page(
-            conn, session, filters.model_copy(update={"committee": committee_id})
-        )
+        in_committee = filters.model_copy(update={"committee": committee_id})
+        page = dashboard_queries.segment_page(conn, session, in_committee)
         context = dict(
             session=session,
             record=record,
@@ -104,6 +103,7 @@ def show(session: int, committee_id: str) -> Response:
             filters=filters,
             page=page,
             list_url=committee_path(committee_id, session),
+            download_url=download_url(session, in_committee),
             status_options=STATUS_OPTIONS,
             not_shown_options=list(NOT_SHOWN_TEXT.items()),
             sort_options=list(SORT_TEXT.items()),

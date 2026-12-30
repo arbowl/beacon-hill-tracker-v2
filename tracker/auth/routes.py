@@ -63,6 +63,10 @@ def _form_page(template: str, status: int, **context: object) -> Page:
     return render_template(template, minutes=minutes, **context), status, _NO_STORE
 
 
+def _check_email(next_path: str | None) -> Page:
+    return _form_page("auth/check_email.html", 200, next_path=next_path)
+
+
 def _send_or_error(message: EmailMessage, template: str, **context: object) -> Page:
     """Send the message and show 'check your email', or the form again with the failure."""
     try:
@@ -75,7 +79,7 @@ def _send_or_error(message: EmailMessage, template: str, **context: object) -> P
             errors=["The email could not be sent. Please try again later."],
             **context,
         )
-    return _form_page("auth/check_email.html", 200)
+    return _form_page("auth/check_email.html", 200, **context)
 
 
 def _admitted(email: str) -> bool:
@@ -116,11 +120,10 @@ def signin() -> Response | Page:
     with pool().connection() as conn:
         account = accounts.find(conn, email)
         if account is not None and account.disabled:
-            return _form_page("auth/check_email.html", 200)
+            return _check_email(next_path)
         if account is None:
-            message = compose(
-                settings, email, "no_account", signup_url=settings.site_link(url_for("auth.signup"))
-            )
+            signup_url = settings.site_link(url_for("auth.signup", next=next_path))
+            message = compose(settings, email, "no_account", signup_url=signup_url)
         else:
             token = links.issue(conn, email, _ip(), settings.login_link_minutes, None, next_path)
             message = compose(
@@ -137,9 +140,12 @@ def signin() -> Response | Page:
 @bp.route("/signup", methods=["GET", "POST"])
 def signup() -> Response | Page:
     settings = _settings()
-    context = dict(available=settings.links_configured, groups=email_kind_groups())
+    next_path = safe_next(request.values.get("next"))
+    context: dict[str, object] = dict(
+        available=settings.links_configured, next_path=next_path, groups=email_kind_groups()
+    )
     if current_user() is not None and request.method == "GET":
-        return redirect(url_for("watch.index"))
+        return redirect(next_path or url_for("watch.index"))
     if request.method == "GET":
         return _form_page("auth/signup.html", 200, email="", checked=SIGNUP_DEFAULTS, **context)
     csrf.protect()
@@ -149,7 +155,7 @@ def signup() -> Response | Page:
     if not settings.links_configured:
         return _form_page("auth/signup.html", 503, **context)
     if request.form.get("website"):
-        return _form_page("auth/check_email.html", 200)
+        return _check_email(next_path)
     try:
         form = SignUpForm.model_validate(raw)
     except ValidationError:
@@ -160,9 +166,9 @@ def signup() -> Response | Page:
     with pool().connection() as conn:
         account = accounts.find(conn, email)
         if account is not None and account.disabled:
-            return _form_page("auth/check_email.html", 200)
+            return _check_email(next_path)
         prefs = form.email_kind if account is None else None
-        token = links.issue(conn, email, _ip(), settings.login_link_minutes, prefs, None)
+        token = links.issue(conn, email, _ip(), settings.login_link_minutes, prefs, next_path)
     message = compose(
         settings,
         email,

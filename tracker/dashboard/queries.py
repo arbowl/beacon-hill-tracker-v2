@@ -17,6 +17,7 @@ from tracker.display import (
     LABEL_SEVERITY,
     NotShownFilter,
 )
+from tracker.publish.dumps import CSV_COLUMNS, CSV_GROUP, CSV_TABLES
 
 SESSION_ROW = "*"
 # Each rule's count of unmet segments in committee_stats.
@@ -188,3 +189,30 @@ def segment_page(conn: Connection, session: int, f: DashboardFilters) -> Page:
         label_counts=counts,
         other_segments=other_segments(conn, session, sorted({r["bill_id"] for r in rows})),
     )
+
+
+_VIEW_CSV = f"""
+COPY (
+  SELECT {CSV_COLUMNS},
+         ct.bill_url,
+         %(bill_pages)s || '/' || ct.bill_id || '#seg-' || lower(ct.committee_id) AS audit_url
+  FROM {CSV_TABLES}
+  WHERE ct.session = %(session)s
+    AND ct.tenure_id IN (SELECT tenure_id FROM current_tenures WHERE {{where}})
+  GROUP BY {CSV_GROUP}
+  ORDER BY {{order}}
+) TO STDOUT WITH (FORMAT csv, HEADER)
+"""
+
+
+def view_csv(conn: Connection, session: int, f: DashboardFilters, bill_pages: str) -> bytes:
+    """Every segment matching the filters, in their sort order, whatever page f.after is on.
+
+    The columns are the session dump's, then links to the bill on malegislature.gov and to the
+    segment's audit trail. bill_pages is the URL that the session's bill pages are under.
+    """
+    where, params = _where(session, f, with_status=True, with_keyset=False)
+    order = sql.SQL(", ").join(sql.Identifier("ct", k) for k in SORT_KEYS[f.sort])
+    query = sql.SQL(_VIEW_CSV).format(where=where, order=order)
+    with conn.cursor() as cur, cur.copy(query, params | {"bill_pages": bill_pages}) as copy:
+        return b"".join(copy)

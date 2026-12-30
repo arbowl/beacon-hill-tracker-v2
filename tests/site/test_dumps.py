@@ -5,6 +5,8 @@ import gzip
 import hashlib
 import io
 import json
+import re
+from html import unescape
 from typing import Any
 
 import pytest
@@ -86,6 +88,48 @@ def test_csv_dump_has_one_row_per_live_segment(
     assert h10["committee_name"] == "Joint Committee on the Judiciary"
     unobserved = next(r for r in rows if r["tenure_id"].endswith(":unobserved"))
     assert unobserved["referral_observed"] == "f" and unobserved["hearing_notice_status"] == ""
+
+
+@pytest.mark.parametrize(
+    ("page", "filters"),
+    [
+        ("/", {}),
+        ("/", {"q": "court", "sort": "bill"}),
+        ("/", {"committee": "J19", "not_shown": "reporting-deadline", "sort": "due"}),
+        ("/committees/194/J45", {"status": "provisional"}),
+    ],
+)
+def test_view_download_has_every_row_of_the_view_in_order(
+    reader: FlaskClient, published: None, page: str, filters: dict[str, str]
+):
+    html = reader.get(page, query_string=filters).get_data(as_text=True)
+    href = unescape(re.search(r'href="(/download/[^"]+)"', html)[1])
+    total = int(re.search(r"Showing [\d,]+ of ([\d,]+)", html)[1].replace(",", ""))
+    listed = re.findall(r"tenure=([^\"&]+)", unescape(html))
+    response = reader.get(href)
+    assert response.status_code == 200 and "attachment" in response.headers["Content-Disposition"]
+    rows = list(csv.DictReader(io.StringIO(response.data.decode("utf-8-sig"))))
+    assert len(rows) == total > 0
+    assert [r["tenure_id"] for r in rows][: len(listed)] == listed
+
+    dump = gzip.decompress(_download(reader, "csv.gz")[0]).decode()
+    by_id = {r["tenure_id"]: r for r in csv.DictReader(io.StringIO(dump))}
+    for row in rows:
+        assert row["bill_url"].startswith("https://malegislature.gov/")
+        path, anchor = row["audit_url"].removeprefix("http://localhost").split("#")
+        assert path == f"/bills/194/{row['bill_id']}"
+        assert anchor == f"seg-{row['committee_id'].lower()}"
+        assert by_id[row["tenure_id"]].items() <= row.items()
+
+
+def test_view_download_is_only_for_signed_in_readers(client: FlaskClient, published: None):
+    response = client.get("/download/194.csv?q=court")
+    assert response.status_code == 302 and response.headers["Location"].startswith("/signin")
+
+
+def test_view_download_rejects_what_the_list_would(reader: FlaskClient, published: None):
+    assert reader.get("/download/194.csv?status=bogus").status_code == 400
+    assert reader.get("/download/180.csv").status_code == 404
 
 
 def test_downloads_need_sign_in(client: FlaskClient, published: None):

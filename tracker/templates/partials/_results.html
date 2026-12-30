@@ -12,8 +12,18 @@
       </select>
     </div>
   </div>
-  {% if named_bills %}
-  <p class="seg-note">Bill page{{ 's' if named_bills | length != 1 }}: {% for b in named_bills %}<a class="mono" href="{{ url_for('bills.bill', session=session, bill_id=b) }}">{{ b }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+  {% if page.rows or named_bills %}
+  <div class="list-links">
+    {% if named_bills %}
+    <span>Bill page{{ 's' if named_bills | length != 1 }}: {% for b in named_bills %}<a class="mono" href="{{ url_for('bills.bill', session=session, bill_id=b) }}">{{ b }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</span>
+    {% endif %}
+    {% if page.rows and current_user() %}
+    <a class="list-get" href="{{ download_url }}">Download {% if page.total == 1 %}this row{% else %}these {{ page.total | number }} rows{% endif %}</a>
+    {% elif page.rows %}
+    {% set view = filters.query_string(after=filters.after) %}
+    <a class="list-get" href="{{ url_for('auth.signin', next=list_url ~ ('?' ~ view if view else '') ~ '#results') }}">Sign in to download this dataset</a>
+    {% endif %}
+  </div>
   {% endif %}
   {% set quiet = owed_nothing.values() | sum if owed_nothing else 0 %}
   {% if quiet %}

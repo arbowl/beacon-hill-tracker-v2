@@ -1,5 +1,7 @@
 """Dashboard and committee table."""
 
+import codecs
+import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
@@ -19,6 +21,7 @@ from pydantic import ValidationError
 from werkzeug.wrappers import Response as BaseResponse
 
 from beacon_contract.v1 import ComplianceLabel
+from tracker.auth.current import require_user
 from tracker.bills import queries as bill_queries
 from tracker.changes import queries as changes
 from tracker.changes.queries import ShownRelease
@@ -27,9 +30,10 @@ from tracker.dashboard.filters import CHAMBERS, PAGE_SIZE, SORT_TEXT, DashboardF
 from tracker.db import pool
 from tracker.display import LABEL_FILTER, LEGISLATURE_TZ, NOT_SHOWN_TEXT
 from tracker.enums import WatchKind
+from tracker.publish import dumps
 from tracker.updates import posts
 from tracker.watch.button import watch_button
-from tracker.web import page_etag, respond_cacheable, site_status
+from tracker.web import page_etag, respond_cacheable, site_status, site_url
 
 bp = Blueprint("dashboard", __name__)
 
@@ -170,6 +174,7 @@ def index() -> Response:
             if filters.named_bills
             else [],
             list_url=url_for("dashboard.index"),
+            download_url=download_url(session, filters),
             share_url=request.url_root.rstrip("/") + "/?" + filters.query_string()
             if filters.query_string()
             else request.url_root,
@@ -197,6 +202,46 @@ def search() -> BaseResponse:
             return redirect(url_for("bills.bill", session=status.session, bill_id=found[0]), 302)
     home, query = url_for("dashboard.index"), filters.query_string()
     return redirect(f"{home}?{query}#results" if query else home, 302)
+
+
+def download_url(session: int, filters: DashboardFilters) -> str:
+    """Where a signed-in reader downloads every row matching the filters."""
+    path, query = url_for("dashboard.download", session=session), filters.query_string()
+    return f"{path}?{query}" if query else path
+
+
+def _filename(live: dumps.LiveData, filters: DashboardFilters) -> str:
+    """Names the filters and the data's date, so files from different views can be told apart."""
+    chosen = (
+        filters.committee and CHAMBERS.get(filters.committee, filters.committee),
+        filters.status,
+        filters.not_shown and f"no-{filters.not_shown}",
+        re.sub(r"[^a-z0-9]+", "-", filters.q.lower()).strip("-"),
+    )
+    day = live.as_of.astimezone(LEGISLATURE_TZ).date().isoformat()
+    parts = ("beacon-hill-tracker", str(live.session), *filter(None, chosen), day)
+    return "-".join(parts) + ".csv"
+
+
+@bp.get("/download/<int:session>.csv")
+def download(session: int) -> Response:
+    """Every row of one view of the bill list, for signed-in readers."""
+    require_user()
+    try:
+        filters = DashboardFilters.from_args(request.args.to_dict())
+    except ValidationError as exc:
+        abort(400, description=_describe(exc))
+    with pool().connection() as conn:
+        live = dumps.live_data(conn, session)
+        if live is None:
+            abort(404)
+        bill_pages = site_url(url_for("bills.index", session=session))
+        data = queries.view_csv(conn, session, filters, bill_pages)
+    # Without a byte order mark, Excel misreads the curly quotes in bill titles.
+    response = Response(codecs.BOM_UTF8 + data, mimetype="text/csv")
+    response.headers["Content-Disposition"] = f'attachment; filename="{_filename(live, filters)}"'
+    response.headers["Cache-Control"] = "private, no-store"
+    return response
 
 
 def _describe(exc: ValidationError) -> str:

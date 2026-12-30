@@ -22,24 +22,29 @@ from tracker.publish import records
 DUMP_LOCK = 7_194_004
 REQUIREMENTS = ("hearing_notice", "summary_posted", "votes_posted", "report_out_deadline")
 
-_CSV_COLUMNS = ",\n".join(
+_REQUIREMENT_COLUMNS = ",\n".join(
     f"max(r.{field}::text) FILTER (WHERE r.requirement = '{req}') AS {req}_{field}"
     for req in REQUIREMENTS
     for field in ("status", "reason", "due", "completed_on")
 )
+# Documented on the Methodology page, and shared with the dashboard's download of one view.
+CSV_COLUMNS = f"""
+         ct.session, ct.tenure_id, ct.bill_id, ct.title, ct.committee_id, ct.committee_name,
+         ct.referred_on, ct.referral_observed, ct.label,
+         {_REQUIREMENT_COLUMNS},
+         rc.as_of AS data_as_of, rc.evaluation_run_id, rc.ruleset_id, rc.ruleset_version"""
+CSV_TABLES = """
+  current_tenures ct
+  JOIN run_committees rc ON rc.run_id = ct.run_id AND rc.committee_id = ct.committee_id
+  LEFT JOIN requirements r ON r.run_id = ct.run_id AND r.tenure_id = ct.tenure_id"""
+# The primary keys of ct and rc.
+CSV_GROUP = "ct.session, ct.tenure_id, rc.run_id, rc.committee_id"
 _CSV = f"""
 COPY (
-  SELECT ct.session, ct.tenure_id, ct.bill_id, ct.title, ct.committee_id, ct.committee_name,
-         ct.referred_on, ct.referral_observed, ct.label,
-         {_CSV_COLUMNS},
-         rc.as_of AS data_as_of, rc.evaluation_run_id, rc.ruleset_id, rc.ruleset_version
-  FROM current_tenures ct
-  JOIN run_committees rc ON rc.run_id = ct.run_id AND rc.committee_id = ct.committee_id
-  LEFT JOIN requirements r ON r.run_id = ct.run_id AND r.tenure_id = ct.tenure_id
+  SELECT {CSV_COLUMNS}
+  FROM {CSV_TABLES}
   WHERE ct.session = %s
-  GROUP BY ct.session, ct.tenure_id, ct.bill_id, ct.bill_num, ct.title, ct.committee_id,
-           ct.committee_name, ct.referred_on, ct.referral_observed, ct.label, rc.as_of,
-           rc.evaluation_run_id, rc.ruleset_id, rc.ruleset_version
+  GROUP BY {CSV_GROUP}
   ORDER BY ct.committee_id, ct.bill_num, ct.bill_id, ct.tenure_id
 ) TO STDOUT WITH (FORMAT csv, HEADER)
 """

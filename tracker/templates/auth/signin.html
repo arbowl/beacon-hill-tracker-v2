@@ -14,7 +14,7 @@
       <input class="input" id="email" name="email" type="email" autocomplete="email" required maxlength="320" value="{{ form.email or '' }}" placeholder="you@example.org">
     </div>
     <button class="btn primary wide" type="submit"{% if not available %} disabled{% endif %}>Email me a sign-in link</button>
-    <p class="form-note">No account yet? <a href="{{ url_for('auth.signup') }}">Create one</a>.</p>
+    <p class="form-note">No account yet? <a href="{{ url_for('auth.signup', next=next_path) }}">Create one</a>.</p>
   </form>
 </div>
 {% endblock %}

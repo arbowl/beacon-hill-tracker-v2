@@ -219,6 +219,9 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; line-height: 1.25
 .list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 2px solid var(--c-text); }
 .list-head h2 { font-size: 20px; }
 .list-head .meta { font-size: 13px; color: var(--c-muted); }
+.list-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 8px 0 0; font-size: 13px; color: var(--c-muted); }
+.list-get { margin-left: auto; }
+@media (max-width: 520px) { .list-get { margin-left: 0; } }
 .list-head select { font: inherit; font-size: 13px; border: 1px solid #d6d3d1; border-radius: 3px; padding: 4px 6px; background: var(--c-surface); }
 
 /* Bill segment rows */

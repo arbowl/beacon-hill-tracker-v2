@@ -8,6 +8,7 @@
     <p class="dek">Watch bills and committees and get alerts when something changes. There is no password: the Tracker emails you a sign-in link.</p>
     {% include "auth/_errors.html" %}
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if next_path %}<input type="hidden" name="next" value="{{ next_path }}">{% endif %}
     <div class="field">
       <label for="email">Email address</label>
       <input class="input" id="email" name="email" type="email" autocomplete="email" required maxlength="320" value="{{ email }}" placeholder="you@example.org">
@@ -25,7 +26,7 @@
       <input id="website" name="website" tabindex="-1" autocomplete="off">
     </div>
     <button class="btn primary wide" type="submit"{% if not available %} disabled{% endif %}>Email me a sign-in link</button>
-    <p class="form-note">Already have an account? <a href="{{ url_for('auth.signin') }}">Sign in</a>. You can change these choices any time on your watchlist.</p>
+    <p class="form-note">Already have an account? <a href="{{ url_for('auth.signin', next=next_path) }}">Sign in</a>. You can change these choices any time on your watchlist.</p>
   </form>
 </div>
 {% endblock %}
