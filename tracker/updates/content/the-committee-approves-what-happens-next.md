@@ -1,6 +1,6 @@
 +++
 title = "The Committee Approves; What Happens Next?"
-published = 2026-12-26
+published = 2026-12-30
 category = "analysis"
 summary = "This session, 2,397 bills were sent to Ways and Means before either chamber had passed them. For 94.5% of those, the public record stops there."
 +++
@@ -15,7 +15,7 @@ Of the rest, 126 passed a chamber, and five were redrafted without a record of t
 
 ## Example
 
-[H2325](https://malegislature.gov/Bills/194/H2325), "An Act relative to ice cream truck vending," was heard by the Joint Committee on Municipalities and Regional Government on July 22, 2025. Notice of the hearing went up 13 days ahead (the rules require 10) and both the summary and the committee's vote are posted. The committee had until September 20 to report the bill and sent it to House Ways and Means with a favorable report on August 14. Nothing has been added to its history in the 503 days since.
+[H2325](https://web.archive.org/web/20260412124125/https://malegislature.gov/Bills/194/H2325), "An Act relative to ice cream truck vending," was heard by the Joint Committee on Municipalities and Regional Government on July 22, 2025. Notice of the hearing went up 13 days ahead (the rules require 10) and both the summary and the committee's vote are posted. The committee had until September 20 to report the bill and sent it to House Ways and Means with a favorable report on August 14. Nothing has been added to its history in the 503 days since.
 
 ## Is there a deadline for Ways and Means?
 
