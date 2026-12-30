@@ -36,8 +36,9 @@ _PAGES = (
     "updates.index",
 )
 
-# Every bill page links to its own copy of these, and neither belongs in a search index.
-_NOT_CRAWLED = ("/embed", "/signin")
+# Every bill page links to its own copy of these, and none belong in a search index. The bare
+# contact page is in the sitemap, so only its per-segment links are listed.
+_NOT_CRAWLED = ("/embed", "/signin", "/contact?segment=")
 # Crawlers that fetch every bill's share image, at about 50 KB each. Others still may:
 # link previews need the images.
 _NO_BILL_CARDS = ("meta-webindexer", "Amazonbot")

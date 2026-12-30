@@ -8,7 +8,7 @@ import re
 from collections import Counter
 from datetime import date, timedelta
 from email.message import EmailMessage
-from functools import cache
+from functools import cache, partial
 from pathlib import Path
 from statistics import median
 from typing import Annotated, Any, Literal, NamedTuple, cast
@@ -35,12 +35,13 @@ from pydantic import (
 )
 
 from tracker import csrf
-from tracker.bills.queries import bill_ids_with_pages
+from tracker.bills.queries import SegmentRef, bill_ids_with_pages, live_segment
 from tracker.config import Settings
 from tracker.db import pool
-from tracker.display import clause_long
+from tracker.display import LABEL_TEXT, clause_long, moment
 from tracker.mail import MailNotConfigured, send
 from tracker.pages import coverage
+from tracker.web import site_url
 
 bp = Blueprint("pages", __name__)
 log = logging.getLogger(__name__)
@@ -1235,44 +1236,69 @@ def _over_limit(ip: str, limit: int) -> bool:
     return row is not None and row["n"] > limit
 
 
+def _segment() -> SegmentRef | None:
+    """The bill segment whose audit trail the form was opened from, if any."""
+    segment_id = request.values.get("segment")
+    if not segment_id:
+        return None
+    with pool().connection() as conn:
+        return live_segment(conn, segment_id)
+
+
+def _contact_email(
+    settings: Settings, form: ContactForm, segment: SegmentRef | None
+) -> EmailMessage:
+    sender = form.name or form.email
+    body = f"From: {form.name or '(no name)'} <{form.email}>\n\n{form.message}\n"
+    subject = f"Tracker contact: {sender}"
+    if segment is not None:
+        subject = f"Tracker finding: {segment.bill_id} ({segment.committee_id}), {sender}"
+        path = url_for("bills.bill", session=segment.session, bill_id=segment.bill_id)
+        body += (
+            f"\n{segment.bill_id} in the {segment.committee_name}\n"
+            f"{site_url(path)}#seg-{segment.committee_id.lower()}\n"
+            f"Shown as: {LABEL_TEXT[segment.label]}, data as of {moment(segment.as_of)}\n"
+            f"Segment: {segment.tenure_id}\n"
+        )
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["From"] = settings.mail_from
+    message["To"] = settings.webmaster_email
+    message["Reply-To"] = str(form.email)
+    message.set_content(body)
+    return message
+
+
 @bp.route("/contact", methods=["GET", "POST"])
 def contact() -> tuple[str, int] | str:
     settings = _settings()
+    segment = _segment()
+    page = partial(render_template, "pages/contact.html", segment=segment)
     if request.method == "GET":
-        return render_template("pages/contact.html", available=settings.contact_configured, form={})
+        return page(available=settings.contact_configured, form={})
     csrf.protect()
     if not settings.contact_configured:
-        return render_template("pages/contact.html", available=False, form=request.form), 503
+        return page(available=False, form=request.form), 503
     if request.form.get("website"):
         return render_template("pages/contact_sent.html")
     try:
         form = ContactForm.model_validate(request.form.to_dict())
     except ValidationError as exc:
         errors = sorted({_FIELD_TEXT[str(e["loc"][0])] for e in exc.errors() if e["loc"]})
-        return render_template(
-            "pages/contact.html", available=True, errors=errors, form=request.form
-        ), 422
+        return page(available=True, errors=errors, form=request.form), 422
     if _over_limit(request.remote_addr or "0.0.0.0", settings.contact_limit_per_hour):
-        return render_template(
-            "pages/contact.html",
+        return page(
             available=True,
             errors=["Too many messages from this network. Please try again in an hour."],
             form=request.form,
         ), 429
-    message = EmailMessage()
-    message["Subject"] = f"Tracker contact: {form.name or form.email}"
-    message["From"] = settings.mail_from
-    message["To"] = settings.webmaster_email
-    message["Reply-To"] = str(form.email)
-    message.set_content(f"From: {form.name or '(no name)'} <{form.email}>\n\n{form.message}\n")
     try:
-        send(settings, message)
+        send(settings, _contact_email(settings, form, segment))
     except MailNotConfigured:
-        return render_template("pages/contact.html", available=False, form=request.form), 503
+        return page(available=False, form=request.form), 503
     except OSError:
         log.exception("contact form email failed")
-        return render_template(
-            "pages/contact.html",
+        return page(
             available=True,
             errors=["The message could not be sent. Please try again later."],
             form=request.form,

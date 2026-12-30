@@ -1,11 +1,14 @@
 """Bill permalink and audit-trail queries."""
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
 from beacon_contract.v1 import (
+    UNOBSERVED,
+    ComplianceLabel,
     ProvisionalReason,
     RequirementId,
     RequirementStatus,
@@ -25,12 +28,28 @@ from tracker.display import (
 
 ClauseKey = tuple[str, str, int | None, str]
 _REQUIREMENT_ORDER = {r: i for i, r in enumerate(RequirementId)}
+_SEGMENT_ID = re.compile(
+    rf"(\d{{3}})/[HS]\d+:[HSJ]\d+:(?:\d{{4}}-\d{{2}}-\d{{2}}|{UNOBSERVED})", re.ASCII
+)
 
 
 @dataclass(frozen=True)
 class BillRef:
     session: int
     bill_id: str
+    as_of: datetime
+
+
+@dataclass(frozen=True)
+class SegmentRef:
+    """A live bill segment and the finding currently published for it."""
+
+    tenure_id: str
+    session: int
+    bill_id: str
+    committee_id: str
+    committee_name: str
+    label: ComplianceLabel
     as_of: datetime
 
 
@@ -201,6 +220,30 @@ def bill_segments(conn: Connection, session: int, bill_id: str) -> list[dict[str
         " ORDER BY referred_on NULLS LAST, committee_id",
         (session, bill_id),
     ).fetchall()
+
+
+def live_segment(conn: Connection, tenure_id: str) -> SegmentRef | None:
+    """The segment with this ID, or None if the ID is malformed or not live."""
+    match = _SEGMENT_ID.fullmatch(tenure_id)
+    if match is None:
+        return None
+    row = conn.execute(
+        "SELECT t.tenure_id, t.session, t.bill_id, t.committee_id, t.committee_name, t.label,"
+        " cc.as_of FROM current_tenures t JOIN committee_current cc USING (session, committee_id)"
+        " WHERE t.session = %s AND t.tenure_id = %s",
+        (int(match[1]), tenure_id),
+    ).fetchone()
+    if row is None:
+        return None
+    return SegmentRef(
+        tenure_id=row["tenure_id"],
+        session=row["session"],
+        bill_id=row["bill_id"],
+        committee_id=row["committee_id"],
+        committee_name=row["committee_name"],
+        label=ComplianceLabel(row["label"]),
+        as_of=row["as_of"],
+    )
 
 
 def bill_owed_nothing(conn: Connection, session: int, bill_id: str) -> list[dict[str, Any]]:

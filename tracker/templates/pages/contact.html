@@ -5,7 +5,11 @@
 <header class="page-head">
   <p class="kicker">Contact</p>
   <h1>Get in touch</h1>
+  {% if segment %}
+  <p class="dek">This is about <a href="{{ url_for('bills.bill', session=segment.session, bill_id=segment.bill_id) }}#seg-{{ segment.committee_id | lower }}">{{ segment.bill_id }}</a> in the {{ segment.committee_name }}. I'll go back through the record for it by hand. If you've seen something the Tracker didn't pick up, a link to it helps. I usually reply within a day.</p>
+  {% else %}
   <p class="dek">Send corrections or questions here; data requests are fine too. If you think a finding is wrong, the bill number and committee help most (a link to the bill's page works just as well). I usually reply within a day.</p>
+  {% endif %}
 </header>
 <div class="form-narrow">
   {% if not available %}
@@ -17,6 +21,7 @@
   <br />
   <form method="post" action="{{ url_for('pages.contact') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if segment %}<input type="hidden" name="segment" value="{{ segment.tenure_id }}">{% endif %}
     <div class="field">
       <label for="name">Name (optional)</label>
       <input class="input" id="name" name="name" maxlength="200" value="{{ form.name or '' }}" autocomplete="name">

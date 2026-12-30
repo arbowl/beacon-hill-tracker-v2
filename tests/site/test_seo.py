@@ -40,6 +40,8 @@ def test_robots_limits_crawlers_and_names_the_sitemap(client: FlaskClient):
     for agent in ("Googlebot", "meta-webindexer", "Amazonbot"):
         assert not robots.can_fetch(agent, "/embed?kind=bill&bill=H10")
         assert not robots.can_fetch(agent, f"/signin?next={bill}")
+        assert not robots.can_fetch(agent, "/contact?segment=194/H10:J45:2025-02-27")
+        assert robots.can_fetch(agent, "/contact")
     for agent in ("AwarioBot", "ElevenlabsCrawler", "MJ12bot", "ShapBot"):
         assert not robots.can_fetch(agent, bill)
 

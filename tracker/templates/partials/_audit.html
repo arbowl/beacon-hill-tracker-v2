@@ -60,4 +60,5 @@
       <dt>Observations</dt><dd>{% for o in audit.provenance.observations %}{{ o }}{% if not loop.last %}<br>{% endif %}{% endfor %}</dd>
     </dl>
   </details>
+  <p class="ask"><a href="{{ url_for('pages.contact', segment=audit.provenance.tenure_id) }}">Ask about this finding</a></p>
 </div>

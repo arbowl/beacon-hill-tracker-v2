@@ -301,6 +301,7 @@ h1, h2, h3 { font-family: var(--font-serif); font-weight: 700; line-height: 1.25
 .provenance dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 8px 0 0; }
 .provenance dt { color: var(--c-muted); }
 .provenance dd { margin: 0; font-family: var(--font-mono); overflow-wrap: anywhere; }
+.ask { font-size: 13px; margin: 0; padding: 12px 20px; border-top: 1px solid var(--c-rule); background: var(--c-bg); }
 
 .pager { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; font-size: 14px; }
 .btn { display: inline-block; font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; padding: 8px 16px; border-radius: 3px; border: 1px solid var(--c-text); background: var(--c-surface); color: var(--c-text); cursor: pointer; }

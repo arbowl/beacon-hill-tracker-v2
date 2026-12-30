@@ -5,8 +5,10 @@ import json
 import re
 from collections import Counter
 from datetime import date
+from email.message import EmailMessage
 from html import unescape
 from pathlib import Path
+from urllib.parse import unquote
 
 import pytest
 from flask.testing import FlaskClient
@@ -369,6 +371,35 @@ def test_contact_form(client: FlaskClient, app, published: None):
         },
     )
     assert bot.status_code == 200
+
+
+def test_audit_trail_link_names_its_segment_in_the_email(
+    client: FlaskClient, app, published: None, monkeypatch: pytest.MonkeyPatch
+):
+    sent: list[EmailMessage] = []
+    monkeypatch.setattr(
+        "tracker.pages.routes.send", lambda _settings, message: sent.append(message)
+    )
+    app.config["TRACKER_SETTINGS"] = app.config["TRACKER_SETTINGS"].model_copy(
+        update={"smtp_host": "localhost", "mail_from": "a@b.org", "webmaster_email": "c@d.org"}
+    )
+
+    def write_from(url: str) -> EmailMessage:
+        fields = dict(re.findall(r'type="hidden" name="(\w+)" value="([^"]+)"', _text(client, url)))
+        data = fields | {"email": "x@y.org", "message": "The hearing was moved."}
+        assert client.post("/contact", data=data).status_code == 200
+        return sent[-1]
+
+    segment_id = "194/H4319:J45:unobserved"
+    links = re.findall(r'href="(/contact\?[^"]+)"', _text(client, "/bills/194/H4319"))
+    link = next(unescape(u) for u in links if unquote(u).endswith(segment_id))
+    email = write_from(link)
+    assert "H4319" in email["Subject"] and "J45" in email["Subject"]
+    assert segment_id in email.get_content()
+    assert "/bills/194/H4319#seg-j45" in email.get_content()
+
+    for stale in ("194/H9999:J45:2025-02-27", "nonsense"):
+        assert "Segment:" not in write_from(f"/contact?segment={stale}").get_content()
 
 
 def test_documents_served_under_site_csp(client: FlaskClient):
