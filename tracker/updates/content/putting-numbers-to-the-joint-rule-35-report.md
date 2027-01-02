@@ -9,8 +9,6 @@ url = "https://www.statehousenews.com/joint-committee-on-rules-jr-35-report/pdf_
 
 **The Joint Committee on Rules has finished its review of the 2025-2026 Joint Rules. The report covers what changed, and what the public thought of it, but it has no figures on how often the rules were followed. The Tracker has those for four of the reforms it highlights.**
 
-[Read the Legislature's report here.](https://www.statehousenews.com/joint-committee-on-rules-jr-35-report/pdf_570db255-3963-4ca5-ae7b-40196534500b.html) The first eight of its 102 pages are the committee's own; the rest is testimony.
-
 Joint Rule 35 allows the Rules committees of both branches to review the joint rules near the end of the two-year session, [hold a public hearing](/updates/hearing-on-joint-rules-testimony), and issue a report. The hearing was on November 17, 2026, and I was one of the twenty or so people who testified. Both chairs are named on the report, though it's written mostly from the House's point of view.
 
 ## How often the rules were followed
