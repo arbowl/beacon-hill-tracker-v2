@@ -25,7 +25,7 @@ These count joint committee bill segments (one bill's time in one committee) as 
 Some extra context for the report:
 
 - **Deadlines:** The report describes the House deadline as 60 days after a hearing, plus 30 more at the chair's discretion. The House can also extend it past that by order. When I [looked at extensions](/updates/did-extensions-help), 13.5% of the extended bills were reported by their new deadline.
-- **Votes:** The 89.5% only covers bills where a posted vote was expected. Another 1,013 House bills were [sent to study under House Rule 27](/updates/house-rule-27-sent-1000-bills-to-study)without a vote. The report lists that rule among the most common comments it heard as a "loophole."
+- **Votes:** The 89.5% only covers bills where a posted vote was expected. Another 1,013 House bills were [sent to study under House Rule 27](/updates/house-rule-27-sent-1000-bills-to-study) without a vote. The report lists that rule among the most common comments it heard as a "loophole."
 
 ## Suggestions the Tracker has data on
 
