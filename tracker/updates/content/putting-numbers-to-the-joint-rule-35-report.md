@@ -9,7 +9,7 @@ summary = "The Joint Committee on Rules reviewed the 2025-2026 Joint Rules witho
 
 [Read the Legislature's report here.](https://www.statehousenews.com/joint-committee-on-rules-jr-35-report/pdf_570db255-3963-4ca5-ae7b-40196534500b.html) The first eight of its 102 pages are the committee's own; the rest is testimony.
 
-Joint Rule 35 allows the Rules committees of both branches to review the joint rules near the end of the two-year session, [hold a public hearing](/hearing-on-joint-rules-testimony), and issue a report. The hearing was on November 17, 2026, and I was one of the twenty or so people who testified. Both chairs are named on the report, though it's written mostly from the House's point of view.
+Joint Rule 35 allows the Rules committees of both branches to review the joint rules near the end of the two-year session, [hold a public hearing](/updates/hearing-on-joint-rules-testimony), and issue a report. The hearing was on November 17, 2026, and I was one of the twenty or so people who testified. Both chairs are named on the report, though it's written mostly from the House's point of view.
 
 ## How often the rules were followed
 
@@ -31,15 +31,15 @@ Some extra context for the report:
 
 The report also lists suggestions from the hearing without endorsing them. The Tracker takes no position on them either, but this session's record shows what a few would have meant in practice:
 
-- **A deadline for Ways and Means:** As far as I can tell, there isn't one now for most bills. Of the 2,397 bills sent to House or Senate Ways and Means before either chamber had passed them, 2,266 (94.5%) had [no action since](/the-committee-approves-what-happens-next) as of December 30.
+- **A deadline for Ways and Means:** As far as I can tell, there isn't one now for most bills. Of the 2,397 bills sent to House or Senate Ways and Means before either chamber had passed them, 2,266 (94.5%) had [no action since](/updates/the-committee-approves-what-happens-next) as of December 30.
 - **A September 30 deadline for conference committees:** By State House News Service's count, twelve conference committees formed by July 31, 2026 were still working after that date. None had reported by September 30. Six reported in December and the other six were still open as of January 1.
 - **48 hours to read a conference report:** The current rule is 24. The House voted on five conference reports on December 29, between 24 and 29 hours after each was filed.
 - **In-house compliance tracking:** The first item on the report's list of common comments asks for a system to make sure committees post information online on time. I wrote in the [End-of-Session Report](/documents/end-of-session-report.pdf) that the best outcome for the Tracker would be to not need it at all.
 
 ## What comes next
 
-The report's conclusion names "legislative website functionality" as one of the practical challenges left to work on. That was the main point of [my testimony](/hearing-on-joint-rules-testimony) too: there's often a gap between what a committee believes it has done and what shows up on the public record. The committee says it's still going through suggestions as it develops the rules for next session. It looks like they [did make some progress last week](/the-legislature-is-still-updating-the-site).
+The report's conclusion names "legislative website functionality" as one of the practical challenges left to work on. That was the main point of [my testimony](updates//hearing-on-joint-rules-testimony) too: there's often a gap between what a committee believes it has done and what shows up on the public record. The committee says it's still going through suggestions as it develops the rules for next session. It looks like they [did make some progress last week](updates//the-legislature-is-still-updating-the-site).
 
-**A note on the 52% figure:** Many of the submissions attached to the report cite a 52% compliance rate from the Tracker. That number was true in November, [but has since changed](/why-the-compliance-rate-changed); in part because many deadlines have been crossed in the month since the hearing, and in part because I stopped tracking bill segments in the headline compliance number that don't actually have any rules apply to them.
+**A note on the 52% figure:** Many of the submissions attached to the report cite a 52% compliance rate from the Tracker. That number was true in November, [but has since changed](/updates/why-the-compliance-rate-changed); in part because many deadlines have been crossed in the month since the hearing, and in part because I stopped tracking bill segments in the headline compliance number that don't actually have any rules apply to them.
 
 _Conference committee dates come from [the State House News Service scorecard](https://www.statehousenews.com/news/2025-2026-shns-conference-committee-scorecard/article_110c32e2-f852-11ef-9820-f3a0536d3607.html), and the vote times are from the House's roll call records. For everything else, see the [methodology](/methodology)._
