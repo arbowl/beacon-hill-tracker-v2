@@ -1,7 +1,7 @@
 +++
 title = "Putting Numbers to the Joint Rule 35 Report"
 published = 2027-01-02
-category = "analysis"
+category = "in_the_news"
 summary = "The Joint Committee on Rules reviewed the 2025-2026 Joint Rules without saying how often they were followed. Here is what the Tracker found for the four it checks."
 +++
 
