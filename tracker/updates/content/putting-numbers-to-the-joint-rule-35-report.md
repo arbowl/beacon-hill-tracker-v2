@@ -38,7 +38,7 @@ The report also lists suggestions from the hearing without endorsing them. The T
 
 ## What comes next
 
-The report's conclusion names "legislative website functionality" as one of the practical challenges left to work on. That was the main point of [my testimony](updates//hearing-on-joint-rules-testimony) too: there's often a gap between what a committee believes it has done and what shows up on the public record. The committee says it's still going through suggestions as it develops the rules for next session. It looks like they [did make some progress last week](updates//the-legislature-is-still-updating-the-site).
+The report's conclusion names "legislative website functionality" as one of the practical challenges left to work on. That was the main point of [my testimony](/updates/hearing-on-joint-rules-testimony) too: there's often a gap between what a committee believes it has done and what shows up on the public record. The committee says it's still going through suggestions as it develops the rules for next session. It looks like they [did make some progress last week]/(updates/the-legislature-is-still-updating-the-site).
 
 **A note on the 52% figure:** Many of the submissions attached to the report cite a 52% compliance rate from the Tracker. That number was true in November, [but has since changed](/updates/why-the-compliance-rate-changed); in part because many deadlines have been crossed in the month since the hearing, and in part because I stopped tracking bill segments in the headline compliance number that don't actually have any rules apply to them.
 
